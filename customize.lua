@@ -1,5 +1,5 @@
 local TH = getgenv().TeungHeui
-assert(TH and TH.MainGui, "[TH] customize.lua: gui.lua must be loaded first!")
+assert(TH and TH.MainGui, "")
 
 local Players = TH.Players
 local Player = TH.Player
@@ -14,7 +14,6 @@ local CreateSlider = TH.CreateSlider
 local CustomizePage = TH.CreatePage("Customize")
 local tCustom = Themes[TH.currentTheme]
 
--- ==== Movement section ====
 local MovementHeader = Instance.new("TextLabel")
 MovementHeader.Size = UDim2.new(1, 0, 0, 22)
 MovementHeader.BackgroundTransparency = 1
