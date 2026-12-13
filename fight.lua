@@ -47,17 +47,17 @@ AutoHitLbl.TextXAlignment = Enum.TextXAlignment.Left
 AutoHitLbl.ZIndex = 6
 AutoHitLbl.Parent = AutoHitRow
 
-local AutoHitStatus = Instance.new("TextLabel")
-AutoHitStatus.Size = UDim2.new(0, 40, 1, 0)
-AutoHitStatus.Position = UDim2.new(1, -50, 0, 0)
-AutoHitStatus.BackgroundTransparency = 1
-AutoHitStatus.Text = "OFF"
-AutoHitStatus.TextColor3 = tFight.subText
-AutoHitStatus.Font = Enum.Font.GothamBold
-AutoHitStatus.TextSize = 9
-AutoHitStatus.TextXAlignment = Enum.TextXAlignment.Right
-AutoHitStatus.ZIndex = 6
-AutoHitStatus.Parent = AutoHitRow
+local AutoHitOpen = Instance.new("TextLabel")
+AutoHitOpen.Size = UDim2.new(0, 40, 1, 0)
+AutoHitOpen.Position = UDim2.new(1, -50, 0, 0)
+AutoHitOpen.BackgroundTransparency = 1
+AutoHitOpen.Text = "MỞ"
+AutoHitOpen.TextColor3 = tFight.subText
+AutoHitOpen.Font = Enum.Font.GothamBold
+AutoHitOpen.TextSize = 9
+AutoHitOpen.TextXAlignment = Enum.TextXAlignment.Right
+AutoHitOpen.ZIndex = 6
+AutoHitOpen.Parent = AutoHitRow
 
 local AutoHitBtn = Instance.new("TextButton")
 AutoHitBtn.Size = UDim2.new(1, 0, 1, 0)
@@ -66,60 +66,123 @@ AutoHitBtn.Text = ""
 AutoHitBtn.ZIndex = 7
 AutoHitBtn.Parent = AutoHitRow
 
+local autoHitGui = nil
 local autoHitEnabled = false
 
-local function GetAutoHitTool()
-    local char = Player.Character
-    if not char then return nil end
-    local tool = char:FindFirstChildOfClass("Tool")
-    if tool then return tool end
-    local bp = Player:FindFirstChild("Backpack")
-    if bp then
-        for _, t in ipairs(bp:GetChildren()) do
-            if t:IsA("Tool") then return t end
+local function CreateAutoHitGui()
+    if autoHitGui and autoHitGui.Parent then return autoHitGui end
+
+    local player = TH.Player
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "AutoHitHub"
+    gui.ResetOnSpawn = false
+    gui.Parent = player:WaitForChild("PlayerGui")
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 100, 0, 44)
+    frame.Position = UDim2.new(0.5, -50, 0.5, -22)
+    frame.BackgroundColor3 = Color3.fromRGB(24, 24, 29)
+    frame.BackgroundTransparency = 0.05
+    frame.BorderSizePixel = 0
+    frame.Active = true
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(212, 175, 55)
+    stroke.Thickness = 2
+    stroke.Transparency = 0.35
+    stroke.Parent = frame
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 1, 0)
+    btn.BackgroundTransparency = 1
+    btn.Text = "PVP: OFF"
+    btn.TextColor3 = Color3.fromRGB(212, 175, 55)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 16
+    btn.BorderSizePixel = 0
+    btn.AutoButtonColor = false
+    btn.Parent = frame
+
+    local dragHint = Instance.new("TextLabel")
+    dragHint.Size = UDim2.new(0, 12, 0, 12)
+    dragHint.Position = UDim2.new(1, -14, 0, 2)
+    dragHint.BackgroundTransparency = 1
+    dragHint.Text = "🤜🏻"
+    dragHint.TextColor3 = Color3.fromRGB(155, 155, 165)
+    dragHint.Font = Enum.Font.GothamBold
+    dragHint.TextSize = 9
+    dragHint.Parent = frame
+
+    local dragging, dragInput, dragStart, startPos, didMove = false, nil, nil, nil, false
+
+    btn.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+            dragStart = input.Position
+            startPos = frame.Position
+            didMove = false
+            dragging = true
         end
-    end
-    return nil
+    end)
+
+    TH.UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            if delta.Magnitude > 5 then
+                didMove = true
+                frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            end
+        end
+    end)
+
+    TH.UserInputService.InputEnded:Connect(function(input)
+        if input == dragInput then
+            local wasClick = not didMove
+            dragging = false
+            dragInput = nil
+            if wasClick then
+                autoHitEnabled = not autoHitEnabled
+                btn.Text = autoHitEnabled and "PVP: ON" or "PVP: OFF"
+                if autoHitEnabled then
+                    TH.tween(frame, 0.2, {BackgroundColor3 = Color3.fromRGB(30, 40, 30)})
+                    TH.tween(stroke, 0.2, {Color = Color3.fromRGB(100, 255, 100), Transparency = 0.05})
+                    btn.TextColor3 = Color3.fromRGB(100, 255, 100)
+                    task.spawn(function()
+                        while autoHitEnabled do
+                            local char = TH.Player.Character
+                            if char then
+                                local tool = char:FindFirstChildOfClass("Tool")
+                                if tool then
+                                    pcall(function()
+                                        for i = 1, 7 do tool:Activate() end
+                                    end)
+                                end
+                                pcall(function()
+                                    local grab = game:GetService("ReplicatedStorage"):FindFirstChild("JALADADEPELOEVENT")
+                                    if grab then grab:FireServer() end
+                                end)
+                            end
+                            task.wait(0.1)
+                        end
+                    end)
+                else
+                    TH.tween(frame, 0.2, {BackgroundColor3 = Color3.fromRGB(24, 24, 29)})
+                    TH.tween(stroke, 0.2, {Color = Color3.fromRGB(212, 175, 55), Transparency = 0.35})
+                    btn.TextColor3 = Color3.fromRGB(212, 175, 55)
+                end
+            end
+        end
+    end)
+
+    autoHitGui = gui
+    return gui
 end
 
 AutoHitBtn.MouseButton1Click:Connect(function()
-    autoHitEnabled = not autoHitEnabled
-    if autoHitEnabled then
-        AutoHitStatus.Text = "ON"
-        AutoHitStatus.TextColor3 = Themes[TH.currentTheme].accent
-        tween(AutoHitRow, 0.2, {BackgroundTransparency = 0.15})
-        task.spawn(function()
-            while autoHitEnabled do
-                local char = Player.Character
-                if char then
-                    local tool = GetAutoHitTool()
-                    if tool then
-                        if tool.Parent ~= char then
-                            local hum = char:FindFirstChildOfClass("Humanoid")
-                            if hum then hum:EquipTool(tool) else tool.Parent = char end
-                            task.wait(0.1)
-                        end
-                        pcall(function()
-                            for i = 1, 7 do
-                                if tool:IsDescendantOf(char) then
-                                    tool:Activate()
-                                end
-                            end
-                        end)
-                            end
-                    pcall(function()
-                        local grab = TH.ReplicatedStorage and TH.ReplicatedStorage:FindFirstChild("JALADADEPELOEVENT")
-                        if grab then grab:FireServer() end
-                    end)
-                end
-                task.wait(0.1)
-            end
-        end)
-    else
-        AutoHitStatus.Text = "OFF"
-        AutoHitStatus.TextColor3 = Themes[TH.currentTheme].subText
-        tween(AutoHitRow, 0.2, {BackgroundTransparency = 0.3})
-    end
+    local gui = CreateAutoHitGui()
+    gui.Enabled = true
 end)
 
 local AntiStompRow = Instance.new("Frame")
