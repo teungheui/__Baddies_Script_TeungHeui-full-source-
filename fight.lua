@@ -24,6 +24,104 @@ FightHeader.ZIndex = 5
 FightHeader.Parent = FightPage
 FightHeader.LayoutOrder = 1
 
+local AutoHitRow = Instance.new("Frame")
+AutoHitRow.Size = UDim2.new(1, 0, 0, 30)
+AutoHitRow.BackgroundColor3 = tFight.elementBackground
+AutoHitRow.BackgroundTransparency = 0.3
+AutoHitRow.BorderSizePixel = 0
+AutoHitRow.ZIndex = 5
+AutoHitRow.Parent = FightPage
+AutoHitRow.LayoutOrder = 1.5
+addCorner(AutoHitRow, 6)
+addStroke(AutoHitRow, tFight.elementStroke, 1, 0.4)
+
+local AutoHitLbl = Instance.new("TextLabel")
+AutoHitLbl.Size = UDim2.new(1, -60, 1, 0)
+AutoHitLbl.Position = UDim2.new(0, 10, 0, 0)
+AutoHitLbl.BackgroundTransparency = 1
+AutoHitLbl.Text = "🤜🏻  Auto Đánh"
+AutoHitLbl.TextColor3 = tFight.text
+AutoHitLbl.Font = Enum.Font.GothamBold
+AutoHitLbl.TextSize = 10
+AutoHitLbl.TextXAlignment = Enum.TextXAlignment.Left
+AutoHitLbl.ZIndex = 6
+AutoHitLbl.Parent = AutoHitRow
+
+local AutoHitStatus = Instance.new("TextLabel")
+AutoHitStatus.Size = UDim2.new(0, 40, 1, 0)
+AutoHitStatus.Position = UDim2.new(1, -50, 0, 0)
+AutoHitStatus.BackgroundTransparency = 1
+AutoHitStatus.Text = "OFF"
+AutoHitStatus.TextColor3 = tFight.subText
+AutoHitStatus.Font = Enum.Font.GothamBold
+AutoHitStatus.TextSize = 9
+AutoHitStatus.TextXAlignment = Enum.TextXAlignment.Right
+AutoHitStatus.ZIndex = 6
+AutoHitStatus.Parent = AutoHitRow
+
+local AutoHitBtn = Instance.new("TextButton")
+AutoHitBtn.Size = UDim2.new(1, 0, 1, 0)
+AutoHitBtn.BackgroundTransparency = 1
+AutoHitBtn.Text = ""
+AutoHitBtn.ZIndex = 7
+AutoHitBtn.Parent = AutoHitRow
+
+local autoHitEnabled = false
+
+local function GetAutoHitTool()
+    local char = Player.Character
+    if not char then return nil end
+    local tool = char:FindFirstChildOfClass("Tool")
+    if tool then return tool end
+    local bp = Player:FindFirstChild("Backpack")
+    if bp then
+        for _, t in ipairs(bp:GetChildren()) do
+            if t:IsA("Tool") then return t end
+        end
+    end
+    return nil
+end
+
+AutoHitBtn.MouseButton1Click:Connect(function()
+    autoHitEnabled = not autoHitEnabled
+    if autoHitEnabled then
+        AutoHitStatus.Text = "ON"
+        AutoHitStatus.TextColor3 = Themes[TH.currentTheme].accent
+        tween(AutoHitRow, 0.2, {BackgroundTransparency = 0.15})
+        task.spawn(function()
+            while autoHitEnabled do
+                local char = Player.Character
+                if char then
+                    local tool = GetAutoHitTool()
+                    if tool then
+                        if tool.Parent ~= char then
+                            local hum = char:FindFirstChildOfClass("Humanoid")
+                            if hum then hum:EquipTool(tool) else tool.Parent = char end
+                            task.wait(0.1)
+                        end
+                        pcall(function()
+                            for i = 1, 7 do
+                                if tool:IsDescendantOf(char) then
+                                    tool:Activate()
+                                end
+                            end
+                        end)
+                            end
+                    pcall(function()
+                        local grab = TH.ReplicatedStorage and TH.ReplicatedStorage:FindFirstChild("JALADADEPELOEVENT")
+                        if grab then grab:FireServer() end
+                    end)
+                end
+                task.wait(0.1)
+            end
+        end)
+    else
+        AutoHitStatus.Text = "OFF"
+        AutoHitStatus.TextColor3 = Themes[TH.currentTheme].subText
+        tween(AutoHitRow, 0.2, {BackgroundTransparency = 0.3})
+    end
+end)
+
 local AntiStompRow = Instance.new("Frame")
 AntiStompRow.Size = UDim2.new(1, 0, 0, 30)
 AntiStompRow.BackgroundColor3 = tFight.elementBackground
