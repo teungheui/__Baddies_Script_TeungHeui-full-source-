@@ -736,6 +736,576 @@ LockAimBtn.MouseButton1Click:Connect(function()
     updateAimLockVisuals()
 end)
 
+local ComboBtn = Instance.new("TextButton")
+ComboBtn.Size = UDim2.new(1, 0, 0, 34)
+ComboBtn.BackgroundColor3 = tAim.elementBackground
+ComboBtn.BackgroundTransparency = 0.1
+ComboBtn.Text = "⚡  COMBO"
+ComboBtn.TextColor3 = tAim.accent
+ComboBtn.Font = Enum.Font.GothamBold
+ComboBtn.TextSize = 11
+ComboBtn.BorderSizePixel = 0
+ComboBtn.AutoButtonColor = false
+ComboBtn.ZIndex = 5
+ComboBtn.Parent = AimPage
+setLO(ComboBtn, 8)
+addCorner(ComboBtn, 6)
+local ComboStroke = addStroke(ComboBtn, tAim.accent, 1, 0.3)
+
+ComboBtn.MouseEnter:Connect(function()
+    tween(ComboBtn, 0.15, {BackgroundTransparency = 0})
+    tween(ComboStroke, 0.15, {Transparency = 0})
+end)
+ComboBtn.MouseLeave:Connect(function()
+    if not comboOn then
+        tween(ComboBtn, 0.15, {BackgroundTransparency = 0.1})
+        tween(ComboStroke, 0.15, {Transparency = 0.3})
+    end
+end)
+
+local comboOn = false
+local comboGui = nil
+local comboEnabled = false
+local comboConfig = {
+    slots = {
+        [1] = {"", "", "", "", ""},
+        [2] = {"", "", "", "", ""},
+    },
+    triggerW = 100,
+    triggerH = 42,
+    transparency = 0.4,
+    triggerPos = {},
+}
+
+local function canFile() return type(readfile) == "function" and type(writefile) == "function" end
+local COMBO_SAVE = "TH_ComboDeck.json"
+
+local function saveComboCfg()
+    if not canFile() then return end
+    task.delay(0.5, function()
+        pcall(function() writefile(COMBO_SAVE, HttpService:JSONEncode(comboConfig)) end)
+    end)
+end
+
+local function loadComboCfg()
+    if not canFile() then return end
+    local ok, raw = pcall(function()
+        if type(isfile) == "function" and not isfile(COMBO_SAVE) then return nil end
+        return readfile(COMBO_SAVE)
+    end)
+    if not ok or type(raw) ~= "string" then return end
+    local ok2, data = pcall(HttpService.JSONDecode, HttpService, raw)
+    if not ok2 or type(data) ~= "table" then return end
+    if type(data.slots) == "table" then
+        for i = 1, 2 do
+            if type(data.slots[i]) == "table" then
+                for s = 1, 5 do
+                    if type(data.slots[i][s]) == "string" then comboConfig.slots[i][s] = data.slots[i][s] end
+                end
+            end
+        end
+    end
+    if type(data.triggerW) == "number" then comboConfig.triggerW = math.clamp(data.triggerW, 60, 200) end
+    if type(data.triggerH) == "number" then comboConfig.triggerH = math.clamp(data.triggerH, 30, 90) end
+    if type(data.transparency) == "number" then comboConfig.transparency = math.clamp(data.transparency, 0, 0.9) end
+    if type(data.triggerPos) == "table" then comboConfig.triggerPos = data.triggerPos end
+end
+loadComboCfg()
+
+local function listTools()
+    local seen, out = {}, {}
+    local bp = Player:FindFirstChildOfClass("Backpack")
+    local char = Player.Character
+    for _, c in ipairs({ bp, char }) do
+        if c then
+            for _, ch in ipairs(c:GetChildren()) do
+                if ch:IsA("Tool") and not seen[ch.Name] then
+                    seen[ch.Name] = true
+                    table.insert(out, ch.Name)
+                end
+            end
+        end
+    end
+    table.sort(out)
+    return out
+end
+
+local function findToolByName(name)
+    if name == "" then return nil end
+    local want = name:lower()
+    local char = Player.Character
+    local bp = Player:FindFirstChildOfClass("Backpack")
+    for _, c in ipairs({ char, bp }) do
+        if c then
+            for _, ch in ipairs(c:GetChildren()) do
+                if ch:IsA("Tool") and ch.Name:lower() == want then return ch end
+            end
+        end
+    end
+    return nil
+end
+
+local comboRunning = false
+local comboCancel = false
+
+local function runCombo(index, onState)
+    if comboRunning then comboCancel = true return end
+    comboRunning, comboCancel = true, false
+    if onState then onState(true) end
+    task.spawn(function()
+        pcall(function()
+            for s = 1, 5 do
+                if comboCancel then break end
+                local name = comboConfig.slots[index][s]
+                if name ~= "" then
+                    local char = Player.Character
+                    local hum = char and char:FindFirstChildOfClass("Humanoid")
+                    if not hum or hum.Health <= 0 then break end
+                    local tool = findToolByName(name)
+                    if tool then
+                        if tool.Parent ~= char then
+                            hum:EquipTool(tool)
+                            task.wait(0.01)
+                        end
+                        if tool.Parent == char then tool:Activate() end
+                        task.wait(0.01)
+                    end
+                end
+            end
+        end)
+        comboRunning, comboCancel = false, false
+        if onState then onState(false) end
+    end)
+end
+
+local function createComboGui()
+    if comboGui and comboGui.Parent then
+        comboGui.Enabled = true
+        return comboGui
+    end
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "TH_ComboMacro"
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.DisplayOrder = 2001
+    gui.Parent = PlayerGui
+
+    local COLORS = {
+        bg = tAim.background,
+        panel = tAim.elementBackground,
+        accent = tAim.accent,
+        text = tAim.text,
+        sub = tAim.subText,
+        dark = tAim.elementBackground,
+    }
+
+    local window = Instance.new("Frame")
+    window.Name = "Window"
+    window.Size = UDim2.fromOffset(420, 380)
+    window.AnchorPoint = Vector2.new(0.5, 0.5)
+    window.Position = UDim2.fromScale(0.5, 0.45)
+    window.BorderSizePixel = 0
+    window.Active = true
+    window.BackgroundColor3 = COLORS.bg
+    window.BackgroundTransparency = comboConfig.transparency
+    window.Parent = gui
+    addCorner(window, 14)
+
+    local header = Instance.new("Frame")
+    header.Size = UDim2.new(1, 0, 0, 40)
+    header.BackgroundTransparency = 1
+    header.Parent = window
+
+    local titleLbl = Instance.new("TextLabel")
+    titleLbl.Text = "⚡ COMBO MACRO"
+    titleLbl.TextSize = 15
+    titleLbl.Font = Enum.Font.GothamBold
+    titleLbl.TextColor3 = COLORS.accent
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.Position = UDim2.fromOffset(14, 0)
+    titleLbl.Size = UDim2.new(1, -60, 1, 0)
+    titleLbl.Parent = header
+
+    local closeBtn = Instance.new("TextButton")
+    closeBtn.Text = "×"
+    closeBtn.TextSize = 20
+    closeBtn.Font = Enum.Font.GothamBold
+    closeBtn.Size = UDim2.fromOffset(32, 26)
+    closeBtn.Position = UDim2.new(1, -42, 0, 7)
+    closeBtn.BackgroundColor3 = COLORS.panel
+    closeBtn.TextColor3 = COLORS.text
+    closeBtn.BorderSizePixel = 0
+    closeBtn.Parent = header
+    addCorner(closeBtn, 8)
+
+    local lockIndicator = Instance.new("TextLabel")
+    lockIndicator.Text = "🔓"
+    lockIndicator.TextSize = 12
+    lockIndicator.Font = Enum.Font.GothamBold
+    lockIndicator.BackgroundTransparency = 1
+    lockIndicator.Position = UDim2.new(1, -70, 0, 10)
+    lockIndicator.Size = UDim2.fromOffset(20, 20)
+    lockIndicator.TextColor3 = COLORS.sub
+    lockIndicator.Parent = header
+
+    local dragging, dragInput, dragStart, startPos, didMove = false, nil, nil, nil, false
+    header.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if isAimLocked then return end
+            dragInput = input
+            dragStart = input.Position
+            startPos = window.Position
+            didMove = false
+            dragging = true
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if not gui.Parent then return end
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            if delta.Magnitude > 5 then
+                didMove = true
+                window.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            end
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if input == dragInput then
+            dragging = false
+            dragInput = nil
+        end
+    end)
+
+    local body = Instance.new("Frame")
+    body.Size = UDim2.new(1, -20, 1, -100)
+    body.Position = UDim2.fromOffset(10, 46)
+    body.BackgroundTransparency = 1
+    body.Parent = window
+
+    local bodyLayout = Instance.new("UIListLayout")
+    bodyLayout.FillDirection = Enum.FillDirection.Horizontal
+    bodyLayout.Padding = UDim.new(0, 8)
+    bodyLayout.Parent = body
+
+    local slotButtons = {[1] = {}, [2] = {}}
+
+    for comboIdx = 1, 2 do
+        local col = Instance.new("Frame")
+        col.Size = UDim2.new(0.5, -4, 1, 0)
+        col.BackgroundColor3 = COLORS.panel
+        col.BackgroundTransparency = 0.4
+        col.BorderSizePixel = 0
+        col.Parent = body
+        addCorner(col, 8)
+
+        local colTitle = Instance.new("TextLabel")
+        colTitle.Size = UDim2.new(1, 0, 0, 24)
+        colTitle.BackgroundTransparency = 1
+        colTitle.Text = "COMBO " .. comboIdx
+        colTitle.TextColor3 = COLORS.accent
+        colTitle.Font = Enum.Font.GothamBold
+        colTitle.TextSize = 11
+        colTitle.Parent = col
+
+        local slotLayout = Instance.new("UIListLayout")
+        slotLayout.Padding = UDim.new(0, 5)
+        slotLayout.Parent = col
+
+        local slotPad = Instance.new("UIPadding")
+        slotPad.PaddingTop = UDim.new(0, 26)
+        slotPad.PaddingLeft = UDim.new(0, 5)
+        slotPad.PaddingRight = UDim.new(0, 5)
+        slotPad.Parent = col
+
+        for s = 1, 5 do
+            local slotBtn = Instance.new("TextButton")
+            slotBtn.Size = UDim2.new(1, 0, 0, 36)
+            slotBtn.BackgroundColor3 = COLORS.dark
+            slotBtn.BackgroundTransparency = 0.2
+            slotBtn.Text = comboConfig.slots[comboIdx][s] ~= "" and comboConfig.slots[comboIdx][s] or "Slot " .. s .. ": chọn tool..."
+            slotBtn.TextColor3 = comboConfig.slots[comboIdx][s] ~= "" and COLORS.text or COLORS.sub
+            slotBtn.Font = Enum.Font.Gotham
+            slotBtn.TextSize = 10
+            slotBtn.BorderSizePixel = 0
+            slotBtn.TextTruncate = Enum.TextTruncate.AtEnd
+            slotBtn.Parent = col
+            addCorner(slotBtn, 6)
+            slotButtons[comboIdx][s] = slotBtn
+
+            slotBtn.MouseButton1Click:Connect(function()
+                if isAimLocked then return end
+                local picker = Instance.new("Frame")
+                picker.Size = UDim2.fromScale(1, 1)
+                picker.BackgroundColor3 = COLORS.bg
+                picker.BackgroundTransparency = 0.05
+                picker.BorderSizePixel = 0
+                picker.ZIndex = 50
+                picker.Parent = gui
+                addCorner(picker, 14)
+
+                local pTitle = Instance.new("TextLabel")
+                pTitle.Size = UDim2.new(1, -20, 0, 26)
+                pTitle.Position = UDim2.fromOffset(10, 6)
+                pTitle.BackgroundTransparency = 1
+                pTitle.Text = "Chọn tool cho Combo " .. comboIdx .. " - Slot " .. s
+                pTitle.TextColor3 = COLORS.text
+                pTitle.Font = Enum.Font.GothamBold
+                pTitle.TextSize = 12
+                pTitle.TextXAlignment = Enum.TextXAlignment.Left
+                pTitle.ZIndex = 51
+                pTitle.Parent = picker
+
+                local pClose = Instance.new("TextButton")
+                pClose.Size = UDim2.fromOffset(50, 24)
+                pClose.Position = UDim2.new(1, -60, 0, 8)
+                pClose.BackgroundColor3 = COLORS.panel
+                pClose.Text = "Đóng"
+                pClose.TextColor3 = COLORS.text
+                pClose.TextSize = 11
+                pClose.Font = Enum.Font.GothamBold
+                pClose.BorderSizePixel = 0
+                pClose.ZIndex = 51
+                pClose.Parent = picker
+                addCorner(pClose, 6)
+                pClose.MouseButton1Click:Connect(function() picker:Destroy() end)
+
+                local scroll = Instance.new("ScrollingFrame")
+                scroll.Size = UDim2.new(1, -20, 1, -44)
+                scroll.Position = UDim2.fromOffset(10, 38)
+                scroll.BackgroundTransparency = 1
+                scroll.BorderSizePixel = 0
+                scroll.ScrollBarThickness = 3
+                scroll.ScrollBarImageColor3 = COLORS.accent
+                scroll.CanvasSize = UDim2.new()
+                scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+                scroll.ZIndex = 51
+                scroll.Parent = picker
+
+                local listLayout = Instance.new("UIListLayout")
+                listLayout.Padding = UDim.new(0, 4)
+                listLayout.Parent = scroll
+
+                local function makeEntry(text, value)
+                    local b = Instance.new("TextButton")
+                    b.Size = UDim2.new(1, -6, 0, 32)
+                    b.BackgroundColor3 = COLORS.panel
+                    b.Text = text
+                    b.TextColor3 = COLORS.text
+                    b.TextSize = 12
+                    b.Font = Enum.Font.GothamMedium
+                    b.BorderSizePixel = 0
+                    b.ZIndex = 52
+                    b.Parent = scroll
+                    addCorner(b, 6)
+                    b.MouseButton1Click:Connect(function()
+                        comboConfig.slots[comboIdx][s] = value
+                        slotBtn.Text = value ~= "" and value or ("Slot " .. s .. ": chọn tool...")
+                        slotBtn.TextColor3 = value ~= "" and COLORS.text or COLORS.sub
+                        saveComboCfg()
+                        picker:Destroy()
+                    end)
+                end
+
+                makeEntry("None (xóa slot)", "")
+                for _, n in ipairs(listTools()) do makeEntry(n, n) end
+            end)
+        end
+    end
+
+    local footer = Instance.new("Frame")
+    footer.Size = UDim2.new(1, -20, 0, 44)
+    footer.Position = UDim2.new(0, 10, 1, -52)
+    footer.BackgroundTransparency = 1
+    footer.Parent = window
+
+    local footerLayout = Instance.new("UIListLayout")
+    footerLayout.FillDirection = Enum.FillDirection.Horizontal
+    footerLayout.Padding = UDim.new(0, 6)
+    footerLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+    footerLayout.Parent = footer
+
+    local sizeLbl = Instance.new("TextLabel")
+    sizeLbl.Size = UDim2.fromOffset(110, 30)
+    sizeLbl.BackgroundTransparency = 1
+    sizeLbl.Text = "Trigger: " .. comboConfig.triggerW .. "x" .. comboConfig.triggerH
+    sizeLbl.TextColor3 = COLORS.sub
+    sizeLbl.Font = Enum.Font.Gotham
+    sizeLbl.TextSize = 10
+    sizeLbl.Parent = footer
+
+    local minusBtn = Instance.new("TextButton")
+    minusBtn.Size = UDim2.fromOffset(30, 30)
+    minusBtn.BackgroundColor3 = COLORS.panel
+    minusBtn.Text = "−"
+    minusBtn.TextColor3 = COLORS.text
+    minusBtn.TextSize = 16
+    minusBtn.Font = Enum.Font.GothamBold
+    minusBtn.BorderSizePixel = 0
+    minusBtn.Parent = footer
+    addCorner(minusBtn, 6)
+
+    local plusBtn = Instance.new("TextButton")
+    plusBtn.Size = UDim2.fromOffset(30, 30)
+    plusBtn.BackgroundColor3 = COLORS.panel
+    plusBtn.Text = "+"
+    plusBtn.TextColor3 = COLORS.text
+    plusBtn.TextSize = 16
+    plusBtn.Font = Enum.Font.GothamBold
+    plusBtn.BorderSizePixel = 0
+    plusBtn.Parent = footer
+    addCorner(plusBtn, 6)
+
+    local resetBtn = Instance.new("TextButton")
+    resetBtn.Size = UDim2.fromOffset(80, 30)
+    resetBtn.BackgroundColor3 = COLORS.panel
+    resetBtn.Text = "Reset Pos"
+    resetBtn.TextColor3 = COLORS.text
+    resetBtn.TextSize = 10
+    resetBtn.Font = Enum.Font.GothamBold
+    resetBtn.BorderSizePixel = 0
+    resetBtn.Parent = footer
+    addCorner(resetBtn, 6)
+
+    local triggers = {}
+
+    local function layoutTriggers()
+        for i, t in ipairs(triggers) do
+            t.Size = UDim2.fromOffset(comboConfig.triggerW, comboConfig.triggerH)
+        end
+    end
+
+    local function updateSizeLbl()
+        sizeLbl.Text = "Trigger: " .. comboConfig.triggerW .. "x" .. comboConfig.triggerH
+    end
+
+    minusBtn.MouseButton1Click:Connect(function()
+        comboConfig.triggerW = math.clamp(comboConfig.triggerW - 10, 60, 200)
+        comboConfig.triggerH = math.clamp(math.floor(comboConfig.triggerH * 0.8 + 5), 30, 90)
+        updateSizeLbl()
+        layoutTriggers()
+        saveComboCfg()
+    end)
+
+    plusBtn.MouseButton1Click:Connect(function()
+        comboConfig.triggerW = math.clamp(comboConfig.triggerW + 10, 60, 200)
+        comboConfig.triggerH = math.clamp(math.floor(comboConfig.triggerH * 1.2), 30, 90)
+        updateSizeLbl()
+        layoutTriggers()
+        saveComboCfg()
+    end)
+
+    resetBtn.MouseButton1Click:Connect(function()
+        window.Position = UDim2.fromScale(0.5, 0.45)
+        for i, t in ipairs(triggers) do
+            t.Position = UDim2.new(0.5, (i - 1.5) * 130, 1, -24)
+        end
+        comboConfig.triggerPos = {}
+        saveComboCfg()
+    end)
+
+    for i = 1, 2 do
+        local tb = Instance.new("TextButton")
+        tb.Size = UDim2.fromOffset(comboConfig.triggerW, comboConfig.triggerH)
+        tb.AnchorPoint = Vector2.new(0.5, 1)
+        tb.Position = UDim2.new(0.5, (i - 1.5) * 130, 1, -24)
+        tb.BackgroundColor3 = COLORS.bg
+        tb.Text = "COMBO " .. i
+        tb.TextColor3 = COLORS.text
+        tb.TextSize = 13
+        tb.Font = Enum.Font.GothamBold
+        tb.BackgroundTransparency = 0.35
+        tb.BorderSizePixel = 0
+        tb.AutoButtonColor = false
+        tb.ZIndex = 10
+        tb.Parent = gui
+        addCorner(tb, 20)
+        triggers[i] = tb
+
+        local tDrag, tInput, tStart, tPos, tMoved = false, nil, nil, nil, false
+        tb.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                if isAimLocked then return end
+                tInput = input
+                tStart = input.Position
+                tPos = tb.Position
+                tMoved = false
+                tDrag = true
+            end
+        end)
+        UserInputService.InputChanged:Connect(function(input)
+            if not gui.Parent then return end
+            if input == tInput and tDrag then
+                local d = input.Position - tStart
+                if d.Magnitude > 5 then
+                    tMoved = true
+                    tb.Position = UDim2.new(tPos.X.Scale, tPos.X.Offset + d.X, tPos.Y.Scale, tPos.Y.Offset + d.Y)
+                end
+            end
+        end)
+        UserInputService.InputEnded:Connect(function(input)
+            if input == tInput then
+                local wasClick = not tMoved
+                tDrag = false
+                tInput = nil
+                if wasClick then
+                    if isAimLocked then
+                        runCombo(i, function(active)
+                            tb.BackgroundTransparency = active and 0.1 or 0.35
+                        end)
+                    end
+                end
+            end
+        end)
+    end
+    layoutTriggers()
+
+    local function refreshLock()
+        if isAimLocked then
+            lockIndicator.Text = "🔒"
+            lockIndicator.TextColor3 = COLORS.accent
+        else
+            lockIndicator.Text = "🔓"
+            lockIndicator.TextColor3 = COLORS.sub
+        end
+    end
+    refreshLock()
+
+    comboGui = gui
+    return gui
+end
+
+ComboBtn.MouseButton1Click:Connect(function()
+    comboOn = not comboOn
+    if comboOn then
+        ComboBtn.Text = "⚡  COMBO ON"
+        ComboBtn.BackgroundColor3 = tAim.accent
+        ComboBtn.TextColor3 = tAim.tabSelectedText
+        tween(ComboStroke, 0.2, {Color = tAim.accentLight, Transparency = 0})
+        createComboGui()
+    else
+        ComboBtn.Text = "⚡  COMBO OFF"
+        ComboBtn.BackgroundColor3 = tAim.elementBackground
+        ComboBtn.TextColor3 = tAim.accent
+        tween(ComboStroke, 0.2, {Color = tAim.accent, Transparency = 0.3})
+        if comboGui and comboGui.Parent then comboGui:Destroy() end
+        comboGui = nil
+    end
+end)
+
+table.insert(TH.themeRefreshers, function(t)
+    ComboBtn.BackgroundColor3 = comboOn and t.accent or t.elementBackground
+    ComboBtn.TextColor3 = comboOn and t.tabSelectedText or t.accent
+    ComboStroke.Color = comboOn and t.accentLight or t.accent
+    if comboGui and comboGui.Parent then
+        for _, c in ipairs(comboGui:GetDescendants()) do
+            if c:IsA("UIStroke") then c.Color = t.elementStroke end
+        end
+    end
+end)
+
 table.insert(TH.themeRefreshers, function(t)
     AimHeader.TextColor3 = t.accent
     TargetSectionLbl.TextColor3 = t.subText
