@@ -160,67 +160,163 @@ NailsBtn.Text = ""
 NailsBtn.ZIndex = 7
 NailsBtn.Parent = NailsRow
 
+local TOOL_KEYWORD = "punch"
 local nailsRunning = false
+local originalBags = {}
 
-local function getNailsTool()
+local function GetAllBags()
+    local list = {}
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and obj.Name == "Part" then
+            local bb = obj:FindFirstChild("BillboardGui")
+            if bb then
+                table.insert(list, {part = obj, bb = bb})
+            end
+        end
+    end
+    return list
+end
+
+local function GetText(bb)
+    for _, d in ipairs(bb:GetDescendants()) do
+        if d:IsA("TextLabel") and d.Text ~= "" then return d.Text end
+    end
+    return nil
+end
+
+local function IsMax(text)
+    if not text then return false end
+    if string.find(string.lower(text), "max") then return true end
+    local cur, mx = text:match("(%d+)%s*/%s*(%d+)")
+    if cur and mx then return tonumber(cur) >= tonumber(mx) end
+    return false
+end
+
+local function AllBagsMaxed()
+    local bags = GetAllBags()
+    if #bags == 0 then return false end
+    for _, bag in ipairs(bags) do
+        if not IsMax(GetText(bag.bb)) then return false end
+    end
+    return true
+end
+
+local function GetNailsTool()
     local char = Player.Character
     if not char then return nil end
     for _, t in ipairs(char:GetChildren()) do
-        if t:IsA("Tool") and string.find(string.lower(t.Name), "punch") then
-            return t
-        end
+        if t:IsA("Tool") and string.find(string.lower(t.Name), TOOL_KEYWORD) then return t end
     end
     local bp = Player:FindFirstChild("Backpack")
     if bp then
         for _, t in ipairs(bp:GetChildren()) do
-            if t:IsA("Tool") and string.find(string.lower(t.Name), "punch") then
-                return t
-            end
+            if t:IsA("Tool") and string.find(string.lower(t.Name), TOOL_KEYWORD) then return t end
         end
     end
     return nil
 end
 
-local function equipNailsTool(tool)
+local function MoveBags()
+    local bags = GetAllBags()
+    if #bags == 0 then return end
     local char = Player.Character
     if not char then return end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        hum:EquipTool(tool)
-    else
-        tool.Parent = char
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    if next(originalBags) == nil then
+        for i, bag in ipairs(bags) do
+            originalBags[i] = {
+                part = bag.part,
+                cframe = bag.part.CFrame,
+                trans = bag.part.Transparency,
+                bb = bag.bb,
+                bb_enabled = bag.bb.Enabled
+            }
+        end
+    end
+
+    local look = hrp.CFrame.LookVector
+    local flatLook = Vector3.new(look.X, 0, look.Z).Unit
+    local targetPos = hrp.Position + flatLook * 5
+
+    for i, bag in ipairs(bags) do
+        pcall(function()
+            bag.part.Anchored = true
+            bag.part.CFrame = CFrame.new(targetPos)
+            bag.part.Transparency = 1
+            bag.part.CanCollide = false
+            bag.bb.Enabled = false
+        end)
     end
 end
 
-NailsBtn.MouseButton1Click:Connect(function()
-    nailsRunning = not nailsRunning
-    if nailsRunning then
-        NailsStatus.Text = "ON"
-        NailsStatus.TextColor3 = Themes[TH.currentTheme].accent
-        tween(NailsRow, 0.2, {BackgroundTransparency = 0.15})
-        task.spawn(function()
-            while nailsRunning do
-                local char = Player.Character
-                if not char then task.wait(0.5) continue end
-                local tool = getNailsTool()
-                if not tool then task.wait(0.5) continue end
-                if tool.Parent ~= char then
-                    equipNailsTool(tool)
-                    task.wait(0.1)
-                end
-                pcall(function()
-                    if tool:IsDescendantOf(char) then
-                        tool:Activate()
-                    end
-                end)
-                task.wait(0.1)
-            end
-        end)
-    else
-        NailsStatus.Text = "OFF"
-        NailsStatus.TextColor3 = Themes[TH.currentTheme].subText
-        tween(NailsRow, 0.2, {BackgroundTransparency = 0.3})
+local function RestoreBags()
+    for i, d in pairs(originalBags) do
+        if d.part and d.part.Parent then
+            pcall(function()
+                d.part.CFrame = d.cframe
+                d.part.Transparency = d.trans
+                d.part.Anchored = false
+                if d.bb then d.bb.Enabled = d.bb_enabled end
+            end)
+        end
     end
+    originalBags = {}
+end
+
+local function StopFarmNails()
+    nailsRunning = false
+    NailsStatus.Text = "OFF"
+    NailsStatus.TextColor3 = Themes[TH.currentTheme].subText
+    tween(NailsRow, 0.2, {BackgroundTransparency = 0.3})
+    RestoreBags()
+end
+
+local function StartFarmNails()
+    if nailsRunning then return end
+    if AllBagsMaxed() then return end
+    nailsRunning = true
+    NailsStatus.Text = "ON"
+    NailsStatus.TextColor3 = Themes[TH.currentTheme].accent
+    tween(NailsRow, 0.2, {BackgroundTransparency = 0.15})
+    task.spawn(function()
+        while nailsRunning do
+            local char = Player.Character
+            if char then
+                MoveBags()
+                local tool = GetNailsTool()
+                if tool then
+                    if tool.Parent ~= char then
+                        local hum = char:FindFirstChildOfClass("Humanoid")
+                        if hum then hum:EquipTool(tool) else tool.Parent = char end
+                        task.wait(0.1)
+                    end
+                    pcall(function() if tool:IsDescendantOf(char) then tool:Activate() end end)
+                end
+                if AllBagsMaxed() then
+                    StopFarmNails()
+                    break
+                end
+            end
+            task.wait(0.1)
+        end
+    end)
+end
+
+local function ToggleFarmNails()
+    if nailsRunning then
+        StopFarmNails()
+    else
+        StartFarmNails()
+    end
+end
+
+NailsBtn.MouseButton1Click:Connect(ToggleFarmNails)
+
+TH.UserInputService.InputBegan:Connect(function(input, gp)
+    if gp then return end
+    if input.KeyCode == Enum.KeyCode.F then ToggleFarmNails() end
 end)
 
 table.insert(TH.themeRefreshers, function(t)
