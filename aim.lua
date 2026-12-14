@@ -811,25 +811,58 @@ local function loadComboCfg()
 end
 loadComboCfg()
 
+local function getToolIcon(tool)
+    if not tool or not tool:IsA("Tool") then
+        return ""
+    end
+
+    local ok, icon = pcall(function()
+        return tool.TextureId
+    end)
+
+    if ok and type(icon) == "string" and icon ~= "" then
+        return icon
+    end
+
+    for _, obj in ipairs(tool:GetDescendants()) do
+        if obj:IsA("Decal") and obj.Texture ~= "" then
+            return obj.Texture
+        elseif obj:IsA("Texture") and obj.Texture ~= "" then
+            return obj.Texture
+        elseif obj:IsA("SpecialMesh") and obj.TextureId ~= "" then
+            return obj.TextureId
+        elseif obj:IsA("MeshPart") and obj.TextureID ~= "" then
+            return obj.TextureID
+        end
+    end
+
+    return ""
+end
+
 local function listTools()
     local seen, out = {}, {}
     local bp = Player:FindFirstChildOfClass("Backpack")
     local char = Player.Character
+
     for _, c in ipairs({bp, char}) do
         if c then
             for _, ch in ipairs(c:GetChildren()) do
                 if ch:IsA("Tool") and not seen[ch.Name] then
                     seen[ch.Name] = true
-                    local icon = ""
-                    if ch:FindFirstChild("TextureId") then icon = ch.TextureId
-                    elseif ch:FindFirstChild("Icon") then icon = ch.Icon
-                    elseif ch:FindFirstChild("Texture") then icon = ch.Texture end
-                    table.insert(out, {name = ch.Name, icon = icon})
+
+                    table.insert(out, {
+                        name = ch.Name,
+                        icon = getToolIcon(ch)
+                    })
                 end
             end
         end
     end
-    table.sort(out, function(a,b) return a.name < b.name end)
+
+    table.sort(out, function(a, b)
+        return a.name < b.name
+    end)
+
     return out
 end
 
