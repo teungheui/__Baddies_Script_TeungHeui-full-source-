@@ -989,7 +989,7 @@ local function createSlotBtn(idx, slotIdx)
     btn.AutoButtonColor = false
     btn.ZIndex = 6
     btn.LayoutOrder = slotIdx
-    btn.Parent = comboState[idx].container.slotList
+    btn.Parent = comboState[idx].slotList
     addCorner(btn, 5)
 
     btn.MouseButton1Click:Connect(function()
