@@ -1092,7 +1092,9 @@ local function createSlotBtn(idx, slotIdx)
     btn.Size = UDim2.new(1, -20, 1, 0)
     btn.BackgroundColor3 = tAim.elementBackground
     btn.BackgroundTransparency = 0.2
-    btn.Text = (comboState[idx].slots[slotIdx] ~= "" and "  " .. comboState[idx].slots[slotIdx] or "  Slot " .. slotIdx .. ": Trống")
+    btn.Text = comboState[idx].slots[slotIdx] ~= ""
+        and comboState[idx].slots[slotIdx]
+        or "Slot " .. slotIdx .. ": Trống"
     btn.TextColor3 = comboState[idx].slots[slotIdx] ~= "" and tAim.text or tAim.subText
     btn.Font = Enum.Font.GothamBold
     btn.TextSize = 9
@@ -1149,7 +1151,7 @@ end
 
     btn.MouseButton1Click:Connect(function()
         openToolPicker(idx, slotIdx, function(v, iconId)
-            btn.Text = (v ~= "" and "  " .. v or "  Slot " .. slotIdx .. ": Trống")
+            btn.Text = v ~= "" and v or "Slot " .. slotIdx .. ": Trống"
             btn.TextColor3 = v ~= "" and tAim.text or tAim.subText
             updateIcon()
         end)
@@ -1173,7 +1175,7 @@ end
     
     delBtn.MouseButton1Click:Connect(function()
         comboState[idx].slots[slotIdx] = ""
-        btn.Text = "  Slot " .. slotIdx .. ": Trống"
+        btn.Text = "Slot " .. slotIdx .. ": Trống"
         btn.TextColor3 = tAim.subText
         updateIcon()
         saveComboCfg()
