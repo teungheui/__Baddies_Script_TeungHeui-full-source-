@@ -1065,7 +1065,7 @@ for idx = 1, 2 do
     slotList.ZIndex = 6
     slotList.LayoutOrder = 2
     slotList.Parent = col
-    col.slotList = slotList
+    comboState[idx].slotList = slotList
 
     local slLayout = Instance.new("UIListLayout")
     slLayout.Padding = UDim.new(0, 4)
