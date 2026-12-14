@@ -841,20 +841,19 @@ end
 
 local function isHiddenTool(name)
     name = string.lower(name)
-
     local blockedNames = {
         "tradesign",
         "wallet",
         "knuckles",
-        "text"
+        "text",
+        "phone" -- Thêm Phone vào danh sách cấm
     }
-
     for _, blocked in ipairs(blockedNames) do
+        -- Sửa lại dùng so khớp chính xác (plain text) để không bị lỗi oan cho RPG
         if string.find(name, blocked, 1, true) then
             return true
         end
     end
-
     return false
 end
 
@@ -1018,33 +1017,48 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
     local ll = Instance.new("UIListLayout")
     ll.Padding = UDim.new(0, 3)
     ll.Parent = scroll
+    
+    local padScroll = Instance.new("UIPadding")
+    padScroll.PaddingTop = UDim.new(0, 4)
+    padScroll.PaddingBottom = UDim.new(0, 4)
+    padScroll.Parent = scroll
 
     local function entry(text, value, iconId)
         local b = Instance.new("TextButton")
         b.Size = UDim2.new(1, -6, 0, 30)
         b.BackgroundColor3 = tAim.elementBackground
         b.BackgroundTransparency = 0.3
-        b.Text = "      " .. text -- Thêm khoảng trắng dự phòng nếu ảnh lỗi
-        b.TextColor3 = tAim.text
-        b.TextSize = 10
-        b.Font = Enum.Font.Gotham
-        b.TextXAlignment = Enum.TextXAlignment.Left
+        b.Text = ""
         b.BorderSizePixel = 0
         b.ZIndex = 302
         b.Parent = scroll
         addCorner(b, 4)
 
-        if iconId and iconId ~= "" then
-            b.Text = "       " .. text -- Thụt lề chữ vào nếu có ảnh
+        local hasIcon = iconId and iconId ~= ""
+
+        if hasIcon then
             local img = Instance.new("ImageLabel")
-            img.Size = UDim2.fromOffset(16, 16) -- Thu nhỏ icon
-            img.Position = UDim2.new(0, 8, 0.5, -8) -- Căn giữa hoàn hảo (Y = 50% trừ nửa chiều cao)
+            img.Size = UDim2.fromOffset(20, 20)
+            img.Position = UDim2.new(0, 6, 0.5, -10)
             img.BackgroundTransparency = 1
             img.Image = iconId
             img.ScaleType = Enum.ScaleType.Fit
             img.ZIndex = 303
             img.Parent = b
         end
+
+        local nameLabel = Instance.new("TextLabel")
+        nameLabel.BackgroundTransparency = 1
+        nameLabel.Position = UDim2.new(0, hasIcon and 32 or 8, 0, 0)
+        nameLabel.Size = UDim2.new(1, hasIcon and -36 or -12, 1, 0)
+        nameLabel.Text = text
+        nameLabel.TextColor3 = tAim.text
+        nameLabel.TextSize = 10
+        nameLabel.Font = Enum.Font.Gotham
+        nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+        nameLabel.TextYAlignment = Enum.TextYAlignment.Center
+        nameLabel.ZIndex = 303
+        nameLabel.Parent = b
 
         b.MouseButton1Click:Connect(function()
             if value ~= "" then
@@ -1079,67 +1093,81 @@ local function createSlotBtn(idx, slotIdx)
     btn.Size = UDim2.new(1, -20, 1, 0)
     btn.BackgroundColor3 = tAim.elementBackground
     btn.BackgroundTransparency = 0.2
-    btn.Text = comboState[idx].slots[slotIdx] ~= ""
-        and comboState[idx].slots[slotIdx]
-        or "Slot " .. slotIdx .. ": Trống"
-    btn.TextColor3 = comboState[idx].slots[slotIdx] ~= "" and tAim.text or tAim.subText
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 9
-    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.Text = ""
     btn.BorderSizePixel = 0
     btn.AutoButtonColor = false
     btn.ZIndex = 6
     btn.Parent = container
     addCorner(btn, 5)
 
-local slotPad = Instance.new("UIPadding")
-slotPad.PaddingLeft = UDim.new(0, 8)
-slotPad.Parent = btn
+    -- Tạo label text và image căn chỉnh hoàn hảo bằng Frame thay vì UIPadding
+    local contentFrame = Instance.new("Frame")
+    contentFrame.Size = UDim2.new(1, -8, 1, 0)
+    contentFrame.Position = UDim2.new(0, 8, 0, 0)
+    contentFrame.BackgroundTransparency = 1
+    contentFrame.ZIndex = 6
+    contentFrame.Parent = btn
 
-local function updateIcon()
-    for _, c in ipairs(btn:GetChildren()) do
-        if c:IsA("ImageLabel") then
-            c:Destroy()
+    local slotImg = Instance.new("ImageLabel")
+    slotImg.Size = UDim2.new(0, 16, 0, 16)
+    slotImg.Position = UDim2.new(0, 0, 0.5, -8)
+    slotImg.BackgroundTransparency = 1
+    slotImg.Visible = false
+    slotImg.ZIndex = 7
+    slotImg.Parent = contentFrame
+
+    local slotText = Instance.new("TextLabel")
+    slotText.Size = UDim2.new(1, 0, 1, 0)
+    slotText.Position = UDim2.new(0, 0, 0, 0)
+    slotText.BackgroundTransparency = 1
+    slotText.Text = ""
+    slotText.TextColor3 = tAim.text
+    slotText.Font = Enum.Font.GothamBold
+    slotText.TextSize = 9
+    slotText.TextXAlignment = Enum.TextXAlignment.Left
+    slotText.TextYAlignment = Enum.TextYAlignment.Center
+    slotText.ZIndex = 7
+    slotText.Parent = contentFrame
+
+    local function updateIcon()
+        local name = comboState[idx].slots[slotIdx]
+        if name == "" then
+            slotImg.Visible = false
+            slotText.Position = UDim2.new(0, 0, 0, 0)
+            slotText.Size = UDim2.new(1, 0, 1, 0)
+            slotText.Text = "Slot " .. slotIdx .. ": Trống"
+            slotText.TextColor3 = tAim.subText
+            return
         end
+
+        slotText.Text = name
+        slotText.TextColor3 = tAim.text
+
+        local tool = findToolByName(name)
+        if not tool then
+            slotImg.Visible = false
+            slotText.Position = UDim2.new(0, 0, 0, 0)
+            slotText.Size = UDim2.new(1, 0, 1, 0)
+            return
+        end
+
+        local icon = getToolIcon(tool)
+        if icon == "" then
+            slotImg.Visible = false
+            slotText.Position = UDim2.new(0, 0, 0, 0)
+            slotText.Size = UDim2.new(1, 0, 1, 0)
+            return
+        end
+
+        slotImg.Image = icon
+        slotImg.Visible = true
+        slotText.Position = UDim2.new(0, 22, 0, 0)
+        slotText.Size = UDim2.new(1, -22, 1, 0)
     end
-
-    local name = comboState[idx].slots[slotIdx]
-
-    if name == "" then
-        slotPad.PaddingLeft = UDim.new(0, 8)
-        return
-    end
-
-    local tool = findToolByName(name)
-    if not tool then
-        slotPad.PaddingLeft = UDim.new(0, 8)
-        return
-    end
-
-    local icon = getToolIcon(tool)
-
-    if icon == "" then
-        slotPad.PaddingLeft = UDim.new(0, 8)
-        return
-    end
-
-    local img = Instance.new("ImageLabel")
-    img.Size = UDim2.fromOffset(16, 16)
-    img.Position = UDim2.new(0, 6, 0.5, -8)
-    img.BackgroundTransparency = 1
-    img.Image = icon
-    img.ScaleType = Enum.ScaleType.Fit
-    img.ZIndex = 7
-    img.Parent = btn
-
-    slotPad.PaddingLeft = UDim.new(0, 28)
-end
     updateIcon()
 
     btn.MouseButton1Click:Connect(function()
         openToolPicker(idx, slotIdx, function(v, iconId)
-            btn.Text = v ~= "" and v or "Slot " .. slotIdx .. ": Trống"
-            btn.TextColor3 = v ~= "" and tAim.text or tAim.subText
             updateIcon()
         end)
     end)
@@ -1162,8 +1190,6 @@ end
     
     delBtn.MouseButton1Click:Connect(function()
         comboState[idx].slots[slotIdx] = ""
-        btn.Text = "Slot " .. slotIdx .. ": Trống"
-        btn.TextColor3 = tAim.subText
         updateIcon()
         saveComboCfg()
     end)
@@ -1184,7 +1210,7 @@ end
 
 for idx = 1, 2 do
     local col = Instance.new("Frame")
-    col.Size = UDim2.new(0.5, -3, 0, 220)
+    col.Size = UDim2.new(0.5, -3, 0, 260) -- Tăng chiều cao lên 260 để chứa đủ nút khoá
     col.BackgroundColor3 = tAim.elementBackground
     col.BackgroundTransparency = 0.4
     col.BorderSizePixel = 0
