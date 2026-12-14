@@ -901,7 +901,6 @@ local SNOW_NAME = "Snowball Launcher"
 
 local autoSnowReload = false
 local snowReloading = false
-local snowReloadCooldown = false
 
 local function findToolByName(name)
     local char = Player.Character
@@ -918,47 +917,28 @@ local function findToolByName(name)
     return nil
 end
 
-local function restoreOldTool(oldTool)
-    pcall(function()
-        local char = Player.Character
-        if not char then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then return end
-
-        if oldTool and oldTool.Parent ~= char then
-            if oldTool:IsA("Tool") then
-                hum:EquipTool(oldTool)
-                if string.find(string.lower(oldTool.Name), "board") then
-                    pcall(function() oldTool:Activate() end)
-                end
-            end
-        elseif oldTool and oldTool.Parent == char then
-            if string.find(string.lower(oldTool.Name), "board") then
-                pcall(function() oldTool:Activate() end)
-            end
+local function getEquippedBoard()
+    local char = Player.Character
+    if not char then return nil end
+    for _, tool in ipairs(char:GetChildren()) do
+        if tool:IsA("Tool") and string.find(string.lower(tool.Name), "board") then
+            return tool
         end
-    end)
+    end
+    return nil
 end
 
-local function doSnowReload(goldenTool, snowTool, oldTool)
-    if snowReloading or snowReloadCooldown then return end
+local function doSnowReload(goldenTool, snowTool)
+    if snowReloading then return end
     snowReloading = true
-    snowReloadCooldown = true
 
     task.spawn(function()
         local char = Player.Character
-        if not char then
-            snowReloading = false
-            snowReloadCooldown = false
-            return
-        end
+        if not char then snowReloading = false return end
         local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then
-            snowReloading = false
-            snowReloadCooldown = false
-            return
-        end
+        if not hum then snowReloading = false return end
 
+        local board = getEquippedBoard()
         local origSpeed = hum.WalkSpeed
         local speedConn
         speedConn = RunService.Stepped:Connect(function()
@@ -967,84 +947,56 @@ local function doSnowReload(goldenTool, snowTool, oldTool)
             end
         end)
 
-        local isBoardEquipped = oldTool and oldTool:IsA("Tool") and string.find(string.lower(oldTool.Name), "board")
-
         if goldenTool and snowTool then
-            if not isBoardEquipped then
-                if snowTool.Parent ~= char then hum:EquipTool(snowTool) end
-            else
-                snowTool.Parent = char
-            end
+            snowTool.Parent = char
             goldenTool.Parent = char
-
-            if snowReloadRemote then
-                pcall(function() snowReloadRemote:FireServer() end)
-            end
-
-            if not isBoardEquipped then
-                pcall(function() hum:UnequipTools() end)
-            else
-                local bp = Player:FindFirstChild("Backpack") or char
-                if goldenTool.Parent == char then goldenTool.Parent = bp end
-                if snowTool.Parent == char then snowTool.Parent = bp end
-            end
-        else
-            local toolToUse = snowTool or goldenTool
-            if toolToUse then
-                if not isBoardEquipped then
-                    if toolToUse.Parent ~= char then hum:EquipTool(toolToUse) end
-                else
-                    toolToUse.Parent = char
-                end
-                if snowReloadRemote then
-                    pcall(function() snowReloadRemote:FireServer() end)
-                end
-                if not isBoardEquipped then
-                    pcall(function() hum:UnequipTools() end)
-                else
-                    local bp = Player:FindFirstChild("Backpack") or char
-                    if toolToUse.Parent == char then toolToUse.Parent = bp end
-                end
-            end
+        elseif snowTool then
+            snowTool.Parent = char
+        elseif goldenTool then
+            goldenTool.Parent = char
         end
+
+        if snowReloadRemote then
+            pcall(function() snowReloadRemote:FireServer() end)
+        end
+
+        task.wait(0.2)
+
+        local bp = Player:FindFirstChild("Backpack") or char
+        if goldenTool and goldenTool.Parent == char then goldenTool.Parent = bp end
+        if snowTool and snowTool.Parent == char then snowTool.Parent = bp end
 
         if speedConn then speedConn:Disconnect() end
 
-        restoreOldTool(oldTool)
+        if board and board.Parent == char then
+            pcall(function() board:Activate() end)
+        end
 
         snowReloading = false
-        task.wait(0.1)
-        snowReloadCooldown = false
     end)
 end
 
 task.spawn(function()
     while true do
         task.wait(0.05)
-        if autoSnowReload and not snowReloading and not snowReloadCooldown and snowReloadRemote then
+        if autoSnowReload and not snowReloading and snowReloadRemote then
             local golden = findToolByName(GOLDEN_NAME)
             local snow = findToolByName(SNOW_NAME)
-
-            local char = Player.Character
-            local oldTool = nil
-            if char then
-                oldTool = char:FindFirstChildOfClass("Tool")
-            end
 
             if golden and snow then
                 local ammo = snow:GetAttribute("Ammo")
                 if ammo and ammo <= 0 then
-                    doSnowReload(golden, snow, oldTool)
+                    doSnowReload(golden, snow)
                 end
             elseif snow then
                 local ammo = snow:GetAttribute("Ammo")
                 if ammo and ammo <= 0 then
-                    doSnowReload(nil, snow, oldTool)
+                    doSnowReload(nil, snow)
                 end
             elseif golden then
                 local ammo = golden:GetAttribute("Ammo")
                 if ammo and ammo <= 0 then
-                    doSnowReload(golden, nil, oldTool)
+                    doSnowReload(golden, nil)
                 end
             end
         end
