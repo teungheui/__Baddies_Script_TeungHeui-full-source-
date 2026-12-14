@@ -1021,35 +1021,40 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
 
 local function entry(text, value, iconId)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -6, 0, 30)
-    b.BackgroundColor3 = tAim.elementBackground
-    b.BackgroundTransparency = 0.3
-    b.Text = text
-    b.TextColor3 = tAim.text
-    b.TextSize = 10
-    b.Font = Enum.Font.Gotham
-    b.TextXAlignment = Enum.TextXAlignment.Left
-    b.BorderSizePixel = 0
-    b.ZIndex = 302
-    b.Parent = scroll
-    addCorner(b, 4)
+b.Size = UDim2.new(1, -6, 0, 30)
+b.BackgroundColor3 = tAim.elementBackground
+b.BackgroundTransparency = 0.3
+b.Text = ""
+b.BorderSizePixel = 0
+b.ZIndex = 302
+b.Parent = scroll
+addCorner(b, 4)
 
-    local pad = Instance.new("UIPadding")
-    pad.PaddingLeft = UDim.new(0, 8)
-    pad.Parent = b
+local hasIcon = iconId and iconId ~= ""
 
-    if iconId and iconId ~= "" then
-        local img = Instance.new("ImageLabel")
-        img.Size = UDim2.fromOffset(20, 20)
-        img.Position = UDim2.new(0, 6, 0.5, -9)
-        img.BackgroundTransparency = 1
-        img.Image = iconId
-        img.ScaleType = Enum.ScaleType.Fit
-        img.ZIndex = 303
-        img.Parent = b
+if hasIcon then
+    local img = Instance.new("ImageLabel")
+    img.Size = UDim2.fromOffset(20, 20)
+    img.Position = UDim2.new(0, 5, 0.5, -10)
+    img.BackgroundTransparency = 1
+    img.Image = iconId
+    img.ScaleType = Enum.ScaleType.Fit
+    img.ZIndex = 303
+    img.Parent = b
+end
 
-        pad.PaddingLeft = UDim.new(0, 32)
-    end
+local nameLabel = Instance.new("TextLabel")
+nameLabel.BackgroundTransparency = 1
+nameLabel.Position = UDim2.new(0, hasIcon and 32 or 8, 0, 0)
+nameLabel.Size = UDim2.new(1, hasIcon and -36 or -12, 1, 0)
+nameLabel.Text = text
+nameLabel.TextColor3 = tAim.text
+nameLabel.TextSize = 10
+nameLabel.Font = Enum.Font.Gotham
+nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+nameLabel.TextYAlignment = Enum.TextYAlignment.Center
+nameLabel.ZIndex = 303
+nameLabel.Parent = b
 
     b.MouseButton1Click:Connect(function()
         if value ~= "" then
