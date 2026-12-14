@@ -1020,7 +1020,7 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
     ll.Parent = scroll
 
 local function entry(text, value, iconId)
-    local b = Instance.new("TextButton")
+local b = Instance.new("TextButton")
 b.Size = UDim2.new(1, -6, 0, 30)
 b.BackgroundColor3 = tAim.elementBackground
 b.BackgroundTransparency = 0.3
@@ -1035,7 +1035,7 @@ local hasIcon = iconId and iconId ~= ""
 if hasIcon then
     local img = Instance.new("ImageLabel")
     img.Size = UDim2.fromOffset(20, 20)
-    img.Position = UDim2.new(0, 5, 0.5, -10)
+    img.Position = UDim2.new(0, 0, 0.5, -10)
     img.BackgroundTransparency = 1
     img.Image = iconId
     img.ScaleType = Enum.ScaleType.Fit
