@@ -776,8 +776,8 @@ local HttpService = game:GetService("HttpService")
 local comboRunning = {[1] = false, [2] = false}
 
 local comboState = {
-    [1] = {slots = {""}, toggleOn = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil},
-    [2] = {slots = {""}, toggleOn = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil},
+    [1] = {slots = {""}, toggleOn = false, locked = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, lockBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil},
+    [2] = {slots = {""}, toggleOn = false, locked = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, lockBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil},
 }
 
 local function canFile() return type(readfile) == "function" and type(writefile) == "function" end
@@ -789,7 +789,8 @@ local function saveComboCfg()
         for i = 1, 2 do data[i] = {slots = comboState[i].slots} end
         pcall(function() writefile(COMBO_SAVE, HttpService:JSONEncode(data)) end)
     end)
-end
+en
+
 
 local function loadComboCfg()
     if not canFile() then return end
@@ -1116,6 +1117,55 @@ for idx = 1, 2 do
     comboState[idx].toggleBtn = toggleBtn
     comboState[idx].btnStroke = toggleStroke
 
+local lockBtn = Instance.new("TextButton")
+lockBtn.Size = UDim2.new(1, 0, 0, 25)
+lockBtn.BackgroundColor3 = tAim.elementBackground
+lockBtn.BackgroundTransparency = 0.1
+lockBtn.Text = "🔓 MỞ KHOÁ COMBO"
+lockBtn.TextColor3 = tAim.accent
+lockBtn.Font = Enum.Font.GothamBold
+lockBtn.TextSize = 9
+lockBtn.BorderSizePixel = 0
+lockBtn.AutoButtonColor = false
+lockBtn.ZIndex = 6
+lockBtn.LayoutOrder = 5
+lockBtn.Parent = col
+
+addCorner(lockBtn, 5)
+
+local lockStroke = addStroke(lockBtn, tAim.accent, 1, 0.3)
+
+comboState[idx].lockBtn = lockBtn
+comboState[idx].lockStroke = lockStroke
+
+lockBtn.MouseButton1Click:Connect(function()
+    local cfg = comboState[idx]
+
+    cfg.locked = not cfg.locked
+
+    if cfg.locked then
+        lockBtn.Text = "🔒 ĐÃ KHOÁ COMBO"
+        lockBtn.BackgroundColor3 = tAim.accent
+        lockBtn.TextColor3 = tAim.tabSelectedText
+        tween(lockStroke, 0.2, {
+            Color = tAim.accentLight or tAim.accent,
+            Transparency = 0
+        })
+    else
+        lockBtn.Text = "🔓 MỞ KHOÁ COMBO"
+        lockBtn.BackgroundColor3 = tAim.elementBackground
+        lockBtn.TextColor3 = tAim.accent
+        tween(lockStroke, 0.2, {
+            Color = tAim.accent,
+            Transparency = 0.3
+        })
+    end
+
+    if cfg.guiRefresh then
+        cfg.guiRefresh()
+    end
+end)
+
     toggleBtn.MouseEnter:Connect(function()
         tween(toggleBtn, 0.15, {BackgroundTransparency = 0})
         tween(toggleStroke, 0.15, {Transparency = 0})
@@ -1184,7 +1234,7 @@ local function createComboExecGui(idx)
             dragStart = input.Position
             startPos = frame.Position
             didMove = false
-            dragging = not isAimLocked
+            dragging = not comboState[idx].locked
         end
     end)
     UserInputService.InputChanged:Connect(function(input)
@@ -1203,10 +1253,11 @@ local function createComboExecGui(idx)
         local wasClick = not didMove
         dragging = false
         dragInput = nil
-        if wasClick and isAimLocked then
-            task.spawn(function() fireComboOnce(idx) end)
+        if wasClick and comboState[idx].locked then
+             task.spawn(function()
+                   fireComboOnce(idx)
+             end)
         end
-    end)
 
     local function refresh()
         if isAimLocked then
