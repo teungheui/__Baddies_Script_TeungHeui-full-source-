@@ -736,7 +736,7 @@ LockAimBtn.MouseButton1Click:Connect(function()
     updateAimLockVisuals()
 end)
 
--- KHU VỰC COMBO (ĐÃ FIX FULL NÚT BẤM & KÍCH THƯỚC)
+-- KHU VỰC COMBO
 local ComboDivider = Instance.new("Frame")
 ComboDivider.Size = UDim2.new(1, 0, 0, 1)
 ComboDivider.BackgroundColor3 = tAim.elementStroke
@@ -759,7 +759,7 @@ ComboHeader.Parent = AimPage
 setLO(ComboHeader, 9)
 
 local ComboConfigRow = Instance.new("Frame")
-ComboConfigRow.Size = UDim2.new(1, 0, 0, 260) -- Tăng chiều cao để chứa đủ nút
+ComboConfigRow.Size = UDim2.new(1, 0, 0, 260)
 ComboConfigRow.BackgroundTransparency = 1
 ComboConfigRow.ZIndex = 5
 ComboConfigRow.Parent = AimPage
@@ -789,8 +789,7 @@ local function saveComboCfg()
         for i = 1, 2 do data[i] = {slots = comboState[i].slots} end
         pcall(function() writefile(COMBO_SAVE, HttpService:JSONEncode(data)) end)
     end)
-end
-
+end -- Đã sửa lỗi thiếu chữ 'd'
 
 local function loadComboCfg()
     if not canFile() then return end
@@ -1006,7 +1005,6 @@ end
 function updateAddBtnVisibility(idx)
     local cfg = comboState[idx]
     if not cfg.addBtn then return end
-    -- Luôn hiện nút Thêm Slot nếu chưa đạt max
     cfg.addBtn.Visible = (#cfg.slots < MAX_SLOTS)
 end
 
@@ -1024,7 +1022,7 @@ end
 
 for idx = 1, 2 do
     local col = Instance.new("Frame")
-    col.Size = UDim2.new(0.5, -3, 0, 240) -- Tăng chiều cao cột
+    col.Size = UDim2.new(0.5, -3, 0, 240)
     col.BackgroundColor3 = tAim.elementBackground
     col.BackgroundTransparency = 0.4
     col.BorderSizePixel = 0
@@ -1117,54 +1115,40 @@ for idx = 1, 2 do
     comboState[idx].toggleBtn = toggleBtn
     comboState[idx].btnStroke = toggleStroke
 
-local lockBtn = Instance.new("TextButton")
-lockBtn.Size = UDim2.new(1, 0, 0, 25)
-lockBtn.BackgroundColor3 = tAim.elementBackground
-lockBtn.BackgroundTransparency = 0.1
-lockBtn.Text = "🔓 MỞ KHOÁ COMBO"
-lockBtn.TextColor3 = tAim.accent
-lockBtn.Font = Enum.Font.GothamBold
-lockBtn.TextSize = 9
-lockBtn.BorderSizePixel = 0
-lockBtn.AutoButtonColor = false
-lockBtn.ZIndex = 6
-lockBtn.LayoutOrder = 5
-lockBtn.Parent = col
+    local lockBtn = Instance.new("TextButton")
+    lockBtn.Size = UDim2.new(1, 0, 0, 25)
+    lockBtn.BackgroundColor3 = tAim.elementBackground
+    lockBtn.BackgroundTransparency = 0.1
+    lockBtn.Text = "🔓 MỞ KHOÁ COMBO"
+    lockBtn.TextColor3 = tAim.accent
+    lockBtn.Font = Enum.Font.GothamBold
+    lockBtn.TextSize = 9
+    lockBtn.BorderSizePixel = 0
+    lockBtn.AutoButtonColor = false
+    lockBtn.ZIndex = 6
+    lockBtn.LayoutOrder = 5
+    lockBtn.Parent = col
+    addCorner(lockBtn, 5)
+    local lockStroke = addStroke(lockBtn, tAim.accent, 1, 0.3)
+    comboState[idx].lockBtn = lockBtn
+    comboState[idx].lockStroke = lockStroke
 
-addCorner(lockBtn, 5)
-
-local lockStroke = addStroke(lockBtn, tAim.accent, 1, 0.3)
-
-comboState[idx].lockBtn = lockBtn
-comboState[idx].lockStroke = lockStroke
-
-lockBtn.MouseButton1Click:Connect(function()
-    local cfg = comboState[idx]
-
-    cfg.locked = not cfg.locked
-
-    if cfg.locked then
-        lockBtn.Text = "🔒 ĐÃ KHOÁ COMBO"
-        lockBtn.BackgroundColor3 = tAim.accent
-        lockBtn.TextColor3 = tAim.tabSelectedText
-        tween(lockStroke, 0.2, {
-            Color = tAim.accentLight or tAim.accent,
-            Transparency = 0
-        })
-    else
-        lockBtn.Text = "🔓 MỞ KHOÁ COMBO"
-        lockBtn.BackgroundColor3 = tAim.elementBackground
-        lockBtn.TextColor3 = tAim.accent
-        tween(lockStroke, 0.2, {
-            Color = tAim.accent,
-            Transparency = 0.3
-        })
-    end
-
-    if cfg.guiRefresh then
-        cfg.guiRefresh()
-    end
-end)
+    lockBtn.MouseButton1Click:Connect(function()
+        local cfg = comboState[idx]
+        cfg.locked = not cfg.locked
+        if cfg.locked then
+            lockBtn.Text = "🔒 ĐÃ KHOÁ COMBO"
+            lockBtn.BackgroundColor3 = tAim.accent
+            lockBtn.TextColor3 = tAim.tabSelectedText
+            tween(lockStroke, 0.2, {Color = tAim.accentLight or tAim.accent, Transparency = 0})
+        else
+            lockBtn.Text = "🔓 MỞ KHOÁ COMBO"
+            lockBtn.BackgroundColor3 = tAim.elementBackground
+            lockBtn.TextColor3 = tAim.accent
+            tween(lockStroke, 0.2, {Color = tAim.accent, Transparency = 0.3})
+        end
+        if cfg.guiRefresh then cfg.guiRefresh() end
+    end)
 
     toggleBtn.MouseEnter:Connect(function()
         tween(toggleBtn, 0.15, {BackgroundTransparency = 0})
@@ -1258,9 +1242,10 @@ local function createComboExecGui(idx)
                    fireComboOnce(idx)
              end)
         end
+    end) -- Đã sửa lỗi thiếu ngoặc đóng ở đây
 
     local function refresh()
-        if isAimLocked then
+        if comboState[idx].locked then
             stroke.Color = accent
             stroke.Transparency = 0.05
             dragHint.Text = "🔒"
@@ -1385,6 +1370,17 @@ table.insert(TH.themeRefreshers, function(t)
                 cfg.toggleBtn.BackgroundColor3 = t.elementBackground
                 cfg.toggleBtn.TextColor3 = t.accent
                 if cfg.btnStroke then cfg.btnStroke.Color = t.accent end
+            end
+        end
+        if cfg.lockBtn then
+            if cfg.locked then
+                cfg.lockBtn.BackgroundColor3 = t.accent
+                cfg.lockBtn.TextColor3 = t.tabSelectedText
+                if cfg.lockStroke then cfg.lockStroke.Color = t.accentLight or t.accent end
+            else
+                cfg.lockBtn.BackgroundColor3 = t.elementBackground
+                cfg.lockBtn.TextColor3 = t.accent
+                if cfg.lockStroke then cfg.lockStroke.Color = t.accent end
             end
         end
     end
