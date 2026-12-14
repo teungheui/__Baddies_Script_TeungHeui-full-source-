@@ -940,14 +940,6 @@ local function fireComboOnce(idx)
             end
         end)
         
-        task.wait(0.1)
-        if oldTool then
-            hum:EquipTool(oldTool)
-        else
-            local currentTool = char:FindFirstChildOfClass("Tool")
-            if currentTool then hum:UnequipTools() end
-        end
-        
         if speedConn then speedConn:Disconnect() end
         comboRunning[idx] = false
     end)
