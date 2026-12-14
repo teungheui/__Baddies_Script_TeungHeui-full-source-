@@ -39,7 +39,7 @@ local AutoHitLbl = Instance.new("TextLabel")
 AutoHitLbl.Size = UDim2.new(1, -90, 1, 0)
 AutoHitLbl.Position = UDim2.new(0, 10, 0, 0)
 AutoHitLbl.BackgroundTransparency = 1
-AutoHitLbl.Text = "🤜🏻  Auto Đánh"
+AutoHitLbl.Text = "🤜🏻  Auto Đánhh"
 AutoHitLbl.TextColor3 = tFight.text
 AutoHitLbl.Font = Enum.Font.GothamBold
 AutoHitLbl.TextSize = 10
@@ -147,7 +147,7 @@ local function CreateAutoHitGui()
     dragHint.Size = UDim2.new(0, 12, 0, 12)
     dragHint.Position = UDim2.new(1, -14, 0, 2)
     dragHint.BackgroundTransparency = 1
-    dragHint.Text = "🔓"
+    dragHint.Text = "🔒"
     dragHint.TextColor3 = Color3.fromRGB(155, 155, 165)
     dragHint.Font = Enum.Font.GothamBold
     dragHint.TextSize = 9
