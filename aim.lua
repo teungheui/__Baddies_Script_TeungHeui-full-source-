@@ -855,8 +855,8 @@ local function isHiddenTool(name)
         "knuckles",
         "text",
         "phone",
-        "park bench",
-        "trash can"
+        "Park Bench",
+        "Trash Can"
     }
     for _, blocked in ipairs(blockedNames) do
         if string.find(name, blocked, 1, true) then
