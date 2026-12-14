@@ -927,7 +927,7 @@ ComboDivider.BackgroundTransparency = 0.3
 ComboDivider.BorderSizePixel = 0
 ComboDivider.ZIndex = 5
 ComboDivider.Parent = AimPage
-setLO(ComboDivider, 8)
+setLO(ComboDivider, 9)
 
 local ComboHeader = Instance.new("TextLabel")
 ComboHeader.Size = UDim2.new(1, 0, 0, 20)
@@ -939,14 +939,14 @@ ComboHeader.TextSize = 12
 ComboHeader.TextXAlignment = Enum.TextXAlignment.Left
 ComboHeader.ZIndex = 5
 ComboHeader.Parent = AimPage
-setLO(ComboHeader, 9)
+setLO(ComboHeader, 10)
 
 local ComboConfigRow = Instance.new("Frame")
 ComboConfigRow.Size = UDim2.new(1, 0, 0, 260) -- Tăng chiều cao lên 260 để cân đối
 ComboConfigRow.BackgroundTransparency = 1
 ComboConfigRow.ZIndex = 5
 ComboConfigRow.Parent = AimPage
-setLO(ComboConfigRow, 10)
+setLO(ComboConfigRow, 11)
 
 local ConfigLayout = Instance.new("UIListLayout")
 ConfigLayout.FillDirection = Enum.FillDirection.Horizontal
