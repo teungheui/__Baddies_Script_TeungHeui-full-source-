@@ -767,7 +767,7 @@ ComboHeader.Parent = AimPage
 setLO(ComboHeader, 9)
 
 local ComboConfigRow = Instance.new("Frame")
-ComboConfigRow.Size = UDim2.new(1, 0, 0, 240) -- Thu gọn chiều cao
+ComboConfigRow.Size = UDim2.new(1, 0, 0, 260) -- Tăng chiều cao lên 260 để cân đối
 ComboConfigRow.BackgroundTransparency = 1
 ComboConfigRow.ZIndex = 5
 ComboConfigRow.Parent = AimPage
@@ -854,9 +854,7 @@ local function isHiddenTool(name)
         "wallet",
         "knuckles",
         "text",
-        "phone",
-        "Park Bench",
-        "Trash Can"
+        "phone"
     }
     for _, blocked in ipairs(blockedNames) do
         if string.find(name, blocked, 1, true) then
@@ -1220,7 +1218,7 @@ end
 
 for idx = 1, 2 do
     local col = Instance.new("Frame")
-    col.Size = UDim2.new(0.5, -3, 0, 235) -- Thu gọn chiều cao
+    col.Size = UDim2.new(0.5, -3, 0, 260) -- Tăng chiều cao lên 260
     col.BackgroundColor3 = tAim.elementBackground
     col.BackgroundTransparency = 0.4
     col.BorderSizePixel = 0
@@ -1283,7 +1281,7 @@ for idx = 1, 2 do
     toggleBtn.LayoutOrder = 4
     toggleBtn.Parent = col
     addCorner(toggleBtn, 5)
-    local toggleStroke = addStroke(toggleBtn, tAim.accent, 1, 0.3)
+    local toggleStroke = addStroke(toggleBtn, Color3.fromRGB(255, 255, 255), 1, 0.3) -- Viền trắng
     comboState[idx].toggleBtn = toggleBtn
     comboState[idx].btnStroke = toggleStroke
 
@@ -1301,7 +1299,7 @@ for idx = 1, 2 do
     lockBtn.LayoutOrder = 5
     lockBtn.Parent = col
     addCorner(lockBtn, 5)
-    local lockStroke = addStroke(lockBtn, tAim.accent, 1, 0.3)
+    local lockStroke = addStroke(lockBtn, Color3.fromRGB(255, 255, 255), 1, 0.3) -- Viền trắng
     comboState[idx].lockBtn = lockBtn
     comboState[idx].lockStroke = lockStroke
 
@@ -1312,12 +1310,12 @@ for idx = 1, 2 do
             lockBtn.Text = "🔒 ĐÃ KHOÁ COMBO"
             lockBtn.BackgroundColor3 = tAim.accent
             lockBtn.TextColor3 = tAim.tabSelectedText
-            tween(lockStroke, 0.2, {Color = tAim.accentLight or tAim.accent, Transparency = 0})
+            tween(lockStroke, 0.2, {Color = Color3.fromRGB(255, 255, 255), Transparency = 0}) -- Trắng khi tương tác
         else
             lockBtn.Text = "🔓 MỞ KHOÁ COMBO"
             lockBtn.BackgroundColor3 = tAim.elementBackground
             lockBtn.TextColor3 = tAim.accent
-            tween(lockStroke, 0.2, {Color = tAim.accent, Transparency = 0.3})
+            tween(lockStroke, 0.2, {Color = Color3.fromRGB(255, 255, 255), Transparency = 0.3}) -- Trắng khi tương tác
         end
         if cfg.guiRefresh then cfg.guiRefresh() end
     end)
@@ -1446,13 +1444,13 @@ for idx = 1, 2 do
             cfg.toggleBtn.Text = "⚡ COMBO " .. idx .. ": ON"
             cfg.toggleBtn.BackgroundColor3 = tAim.accent
             cfg.toggleBtn.TextColor3 = tAim.tabSelectedText
-            tween(cfg.btnStroke, 0.2, {Color = tAim.accentLight or tAim.accent, Transparency = 0})
+            tween(cfg.btnStroke, 0.2, {Color = Color3.fromRGB(255, 255, 255), Transparency = 0}) -- Viền trắng
             createComboExecGui(idx)
         else
             cfg.toggleBtn.Text = "⚡ COMBO " .. idx .. ": OFF"
             cfg.toggleBtn.BackgroundColor3 = tAim.elementBackground
             cfg.toggleBtn.TextColor3 = tAim.accent
-            tween(cfg.btnStroke, 0.2, {Color = tAim.accent, Transparency = 0.3})
+            tween(cfg.btnStroke, 0.2, {Color = Color3.fromRGB(255, 255, 255), Transparency = 0.3}) -- Viền trắng
             if cfg.gui and cfg.gui.Parent then cfg.gui:Destroy() end
             cfg.gui = nil
             aimGuiRefs["combo" .. idx] = nil
@@ -1531,22 +1529,22 @@ table.insert(TH.themeRefreshers, function(t)
             if cfg.toggleOn then
                 cfg.toggleBtn.BackgroundColor3 = t.accent
                 cfg.toggleBtn.TextColor3 = t.tabSelectedText
-                if cfg.btnStroke then cfg.btnStroke.Color = t.accentLight or t.accent end
+                if cfg.btnStroke then cfg.btnStroke.Color = Color3.fromRGB(255, 255, 255) end -- Viền trắng
             else
                 cfg.toggleBtn.BackgroundColor3 = t.elementBackground
                 cfg.toggleBtn.TextColor3 = t.accent
-                if cfg.btnStroke then cfg.btnStroke.Color = t.accent end
+                if cfg.btnStroke then cfg.btnStroke.Color = Color3.fromRGB(255, 255, 255) end -- Viền trắng
             end
         end
         if cfg.lockBtn then
             if cfg.locked then
                 cfg.lockBtn.BackgroundColor3 = t.accent
                 cfg.lockBtn.TextColor3 = t.tabSelectedText
-                if cfg.lockStroke then cfg.lockStroke.Color = t.accentLight or t.accent end
+                if cfg.lockStroke then cfg.lockStroke.Color = Color3.fromRGB(255, 255, 255) end -- Viền trắng
             else
                 cfg.lockBtn.BackgroundColor3 = t.elementBackground
                 cfg.lockBtn.TextColor3 = t.accent
-                if cfg.lockStroke then cfg.lockStroke.Color = t.accent end
+                if cfg.lockStroke then cfg.lockStroke.Color = Color3.fromRGB(255, 255, 255) end -- Viền trắng
             end
         end
     end
