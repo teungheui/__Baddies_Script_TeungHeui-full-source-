@@ -736,7 +736,7 @@ LockAimBtn.MouseButton1Click:Connect(function()
     updateAimLockVisuals()
 end)
 
--- KHU VỰC COMBO
+-- KHU VỰC COMBO (ĐÃ FIX FULL NÚT BẤM)
 local ComboDivider = Instance.new("Frame")
 ComboDivider.Size = UDim2.new(1, 0, 0, 1)
 ComboDivider.BackgroundColor3 = tAim.elementStroke
@@ -776,7 +776,6 @@ local COMBO_SAVE = "TH_ComboDeck.json"
 local HttpService = game:GetService("HttpService")
 local comboRunning = {[1] = false, [2] = false}
 
--- Trạng thái lưu trữ của Combo
 local comboState = {
     [1] = {slots = {""}, toggleOn = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil},
     [2] = {slots = {""}, toggleOn = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil},
@@ -847,7 +846,6 @@ local function findToolByName(name)
     return nil
 end
 
--- Hàm thực thi combo
 local function fireComboOnce(idx)
     if comboRunning[idx] then return end
     comboRunning[idx] = true
@@ -875,7 +873,6 @@ local function fireComboOnce(idx)
     end)
 end
 
--- Hàm hiển thị thông báo (Toast)
 local function showToast(text)
     local toast = Instance.new("TextLabel")
     toast.Size = UDim2.new(0, 220, 0, 28)
@@ -897,7 +894,6 @@ local function showToast(text)
     end)
 end
 
--- Hàm mở bảng chọn vũ khí cho Slot
 local function openToolPicker(comboIdx, slotIdx, onPicked)
     local picker = Instance.new("Frame")
     picker.Size = UDim2.fromScale(0.55, 0.65)
@@ -1025,7 +1021,6 @@ function rebuildSlots(idx)
     updateAddBtnVisibility(idx)
 end
 
--- Khởi tạo GUI cấu hình Combo
 for idx = 1, 2 do
     local col = Instance.new("Frame")
     col.Size = UDim2.new(0.5, -3, 0, 120)
@@ -1137,7 +1132,6 @@ for idx = 1, 2 do
     rebuildSlots(idx)
 end
 
--- TẠO GUI NHỎ BÊN NGOÀI CHO COMBO (Có kéo thả và khóa)
 local function createComboExecGui(idx)
     if comboState[idx].gui and comboState[idx].gui.Parent then return comboState[idx].gui end
 
@@ -1186,15 +1180,13 @@ local function createComboExecGui(idx)
     dragHint.Parent = frame
 
     local dragging, dragInput, dragStart, startPos, didMove = false, nil, nil, nil, false
-    
-    -- Logic kéo thả
     fireBtn.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragInput = input
             dragStart = input.Position
             startPos = frame.Position
             didMove = false
-            dragging = not isAimLocked -- Chỉ kéo được khi chưa khóa
+            dragging = not isAimLocked
         end
     end)
     UserInputService.InputChanged:Connect(function(input)
@@ -1213,14 +1205,11 @@ local function createComboExecGui(idx)
         local wasClick = not didMove
         dragging = false
         dragInput = nil
-        
-        -- Chỉ kích hoạt combo khi đã khóa (isAimLocked == true) và là click (không phải kéo)
         if wasClick and isAimLocked then
             task.spawn(function() fireComboOnce(idx) end)
         end
     end)
 
-    -- Hàm cập nhật trạng thái khóa/mở khóa
     local function refresh()
         if isAimLocked then
             stroke.Color = accent
@@ -1244,7 +1233,6 @@ local function createComboExecGui(idx)
     return gui
 end
 
--- Xử lý sự kiện Bật/Tắt Combo
 for idx = 1, 2 do
     local cfg = comboState[idx]
     cfg.toggleBtn.MouseButton1Click:Connect(function()
@@ -1266,93 +1254,6 @@ for idx = 1, 2 do
         end
     end)
 end
-
--- Cập nhật màu sắc khi đổi Theme
-table.insert(TH.themeRefreshers, function(t)
-    AimHeader.TextColor3 = t.accent
-    TargetSectionLbl.TextColor3 = t.subText
-    ToolsSectionLbl.TextColor3 = t.subText
-    TargetSelectBtn.BackgroundColor3 = t.elementBackground
-    if TH.aim.SelectedTarget then
-        TargetSelectBtn.TextColor3 = t.accent
-        TargetSelectStroke.Color = t.accent
-        TargetSelectStroke.Transparency = 0.2
-    else
-        TargetSelectBtn.TextColor3 = t.subText
-        TargetSelectStroke.Color = t.elementStroke
-        TargetSelectStroke.Transparency = 0.4
-    end
-    TargetListFrame.BackgroundColor3 = t.background
-    for _, c in ipairs(TargetListFrame:GetDescendants()) do
-        if c:IsA("UIStroke") then c.Color = t.elementStroke end
-    end
-    TargetScroll.ScrollBarImageColor3 = t.accent
-    for _, c in ipairs(TargetScroll:GetChildren()) do
-        if c:IsA("TextButton") then
-            c.BackgroundColor3 = t.elementBackground
-            c.TextColor3 = (c.Text:gsub("%s", "") == (TH.aim.SelectedTarget and TH.aim.SelectedTarget.DisplayName or "\0")) and t.accent or t.text
-        end
-    end
-    if snowAimOn then
-        SnowAimBtn.BackgroundColor3 = t.accent
-        SnowAimBtn.TextColor3 = t.tabSelectedText
-        SnowAimStroke.Color = t.accentLight
-    else
-        SnowAimBtn.BackgroundColor3 = t.elementBackground
-        SnowAimBtn.TextColor3 = t.accent
-        SnowAimStroke.Color = t.accent
-    end
-    if rpgAimOn then
-        RpgAimBtn.BackgroundColor3 = t.accent
-        RpgAimBtn.TextColor3 = t.tabSelectedText
-        RpgAimStroke.Color = t.accentLight
-    else
-        RpgAimBtn.BackgroundColor3 = t.elementBackground
-        RpgAimBtn.TextColor3 = t.accent
-        RpgAimStroke.Color = t.accent
-    end
-    if isAimLocked then
-        LockAimBtn.BackgroundColor3 = t.accent
-        LockAimBtn.TextColor3 = t.tabSelectedText
-        LockAimStroke.Color = t.accentLight
-    else
-        LockAimBtn.BackgroundColor3 = t.elementBackground
-        LockAimBtn.TextColor3 = t.accent
-        LockAimStroke.Color = t.accent
-    end
-    if HintLbl then HintLbl.TextColor3 = t.subText end
-    
-    ComboHeader.TextColor3 = t.accent
-    ComboDivider.BackgroundColor3 = t.elementStroke
-    for idx = 1, 2 do
-        local cfg = comboState[idx]
-        if cfg.container then
-            cfg.container.BackgroundColor3 = t.elementBackground
-            if cfg.stroke then cfg.stroke.Color = t.accent end
-        end
-        for _, b in ipairs(cfg.slotBtns) do
-            if b and b.Parent then
-                b.BackgroundColor3 = t.elementBackground
-                b.TextColor3 = (b.Text:find("^  Slot")) and t.subText or t.text
-            end
-        end
-        if cfg.addBtn then
-            cfg.addBtn.BackgroundColor3 = t.elementBackground
-            cfg.addBtn.TextColor3 = t.accent
-        end
-        if cfg.toggleBtn then
-            if cfg.toggleOn then
-                cfg.toggleBtn.BackgroundColor3 = t.accent
-                cfg.toggleBtn.TextColor3 = t.tabSelectedText
-                if cfg.btnStroke then cfg.btnStroke.Color = t.accentLight or t.accent end
-            else
-                cfg.toggleBtn.BackgroundColor3 = t.elementBackground
-                cfg.toggleBtn.TextColor3 = t.accent
-                if cfg.btnStroke then cfg.btnStroke.Color = t.accent end
-            end
-        end
-    end
-end)
 
 table.insert(TH.themeRefreshers, function(t)
     AimHeader.TextColor3 = t.accent
