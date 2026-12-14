@@ -703,7 +703,40 @@ RpgAimBtn.MouseButton1Click:Connect(function()
         if aimGuiRefs["rpg"] and aimGuiRefs["rpg"].gui then aimGuiRefs["rpg"].gui:Destroy(); aimGuiRefs["rpg"] = nil end
     end
 end)
--- combo 1/2
+
+local LockAimBtn = Instance.new("TextButton")
+LockAimBtn.Size = UDim2.new(1, 0, 0, 30)
+LockAimBtn.BackgroundColor3 = tAim.elementBackground
+LockAimBtn.BackgroundTransparency = 0.15
+LockAimBtn.Text = "🔓  MỞ KHOÁ"
+LockAimBtn.TextColor3 = tAim.accent
+LockAimBtn.Font = Enum.Font.GothamBold
+LockAimBtn.TextSize = 10
+LockAimBtn.BorderSizePixel = 0
+LockAimBtn.AutoButtonColor = false
+LockAimBtn.ZIndex = 5
+LockAimBtn.Parent = AimPage
+setLO(LockAimBtn, 7)
+addCorner(LockAimBtn, 6)
+local LockAimStroke = addStroke(LockAimBtn, tAim.accent, 1.2, 0.3)
+LockAimBtn.MouseButton1Click:Connect(function()
+    isAimLocked = not isAimLocked
+    local t = Themes[TH.currentTheme]
+    if isAimLocked then
+        LockAimBtn.Text = "🔒  ĐÃ KHOÁ"
+        LockAimBtn.BackgroundColor3 = t.accent
+        LockAimBtn.TextColor3 = t.tabSelectedText
+        tween(LockAimStroke, 0.2, {Color = t.accentLight, Transparency = 0})
+    else
+        LockAimBtn.Text = "🔓  MỞ KHOÁ"
+        LockAimBtn.BackgroundColor3 = t.elementBackground
+        LockAimBtn.TextColor3 = t.accent
+        tween(LockAimStroke, 0.2, {Color = t.accent, Transparency = 0.3})
+    end
+    updateAimLockVisuals()
+end)
+
+-- KHU VỰC COMBO
 local ComboDivider = Instance.new("Frame")
 ComboDivider.Size = UDim2.new(1, 0, 0, 1)
 ComboDivider.BackgroundColor3 = tAim.elementStroke
@@ -989,7 +1022,7 @@ end
 
 for idx = 1, 2 do
     local col = Instance.new("Frame")
-    col.Size = UDim2.new(0.5, -3, 0, 0)
+    col.Size = UDim2.new(0.5, -3, 0, 120)
     col.AutomaticSize = Enum.AutomaticSize.Y
     col.BackgroundColor3 = tAim.elementBackground
     col.BackgroundTransparency = 0.4
@@ -1026,7 +1059,7 @@ for idx = 1, 2 do
     title.Parent = col
 
     local slotList = Instance.new("Frame")
-    slotList.Size = UDim2.new(1, 0, 0, 0)
+    slotList.Size = UDim2.new(1, 0, 0, 24)
     slotList.AutomaticSize = Enum.AutomaticSize.Y
     slotList.BackgroundTransparency = 1
     slotList.ZIndex = 6
@@ -1222,71 +1255,6 @@ for idx = 1, 2 do
 end
 
 table.insert(TH.themeRefreshers, function(t)
-    ComboHeader.TextColor3 = t.accent
-    ComboDivider.BackgroundColor3 = t.elementStroke
-    for idx = 1, 2 do
-        local cfg = comboState[idx]
-        if cfg.container then
-            cfg.container.BackgroundColor3 = t.elementBackground
-            if cfg.stroke then cfg.stroke.Color = t.accent end
-        end
-        for _, b in ipairs(cfg.slotBtns) do
-            if b and b.Parent then
-                b.BackgroundColor3 = t.elementBackground
-            end
-        end
-        if cfg.addBtn then
-            cfg.addBtn.BackgroundColor3 = t.elementBackground
-            cfg.addBtn.TextColor3 = t.accent
-        end
-        if cfg.toggleBtn then
-            if cfg.toggleOn then
-                cfg.toggleBtn.BackgroundColor3 = t.accent
-                cfg.toggleBtn.TextColor3 = t.tabSelectedText
-                if cfg.btnStroke then cfg.btnStroke.Color = t.accentLight or t.accent end
-            else
-                cfg.toggleBtn.BackgroundColor3 = t.elementBackground
-                cfg.toggleBtn.TextColor3 = t.accent
-                if cfg.btnStroke then cfg.btnStroke.Color = t.accent end
-            end
-        end
-    end
-end)
-
-table.insert(TH.themeRefreshers, function(t)
-    ComboSectionLbl.TextColor3 = t.subText
-    for idx = 1, 2 do
-        local st = comboState[idx]
-        if st.container then
-            st.container.BackgroundColor3 = t.elementBackground
-        end
-        for _, b in ipairs(st.slotBtns) do
-            if b and b.Parent then
-                b.BackgroundColor3 = t.elementBackground
-                b.TextColor3 = (b.Text:find("^Slot")) and t.subText or t.text
-            end
-        end
-        if st.addBtn and st.addBtn.Parent then
-            st.addBtn.BackgroundColor3 = t.elementBackground
-            st.addBtn.TextColor3 = t.accent
-        end
-        if st.btn and st.btn.Parent then
-            if st.btn.Text == "ON" then
-                st.btn.BackgroundColor3 = t.accent
-                st.btn.TextColor3 = t.tabSelectedText
-            else
-                st.btn.BackgroundColor3 = t.elementBackground
-                st.btn.TextColor3 = t.subText
-            end
-        end
-        if st.lockBtn and st.lockBtn.Parent then
-            st.lockBtn.BackgroundColor3 = t.elementBackground
-            st.lockBtn.TextColor3 = t.accent
-        end
-    end
-end)
-
-table.insert(TH.themeRefreshers, function(t)
     AimHeader.TextColor3 = t.accent
     TargetSectionLbl.TextColor3 = t.subText
     ToolsSectionLbl.TextColor3 = t.subText
@@ -1338,5 +1306,36 @@ table.insert(TH.themeRefreshers, function(t)
         LockAimBtn.TextColor3 = t.accent
         LockAimStroke.Color = t.accent
     end
-    HintLbl.TextColor3 = t.subText
+    if HintLbl then HintLbl.TextColor3 = t.subText end
+    
+    ComboHeader.TextColor3 = t.accent
+    ComboDivider.BackgroundColor3 = t.elementStroke
+    for idx = 1, 2 do
+        local cfg = comboState[idx]
+        if cfg.container then
+            cfg.container.BackgroundColor3 = t.elementBackground
+            if cfg.stroke then cfg.stroke.Color = t.accent end
+        end
+        for _, b in ipairs(cfg.slotBtns) do
+            if b and b.Parent then
+                b.BackgroundColor3 = t.elementBackground
+                b.TextColor3 = (b.Text:find("^  Slot")) and t.subText or t.text
+            end
+        end
+        if cfg.addBtn then
+            cfg.addBtn.BackgroundColor3 = t.elementBackground
+            cfg.addBtn.TextColor3 = t.accent
+        end
+        if cfg.toggleBtn then
+            if cfg.toggleOn then
+                cfg.toggleBtn.BackgroundColor3 = t.accent
+                cfg.toggleBtn.TextColor3 = t.tabSelectedText
+                if cfg.btnStroke then cfg.btnStroke.Color = t.accentLight or t.accent end
+            else
+                cfg.toggleBtn.BackgroundColor3 = t.elementBackground
+                cfg.toggleBtn.TextColor3 = t.accent
+                if cfg.btnStroke then cfg.btnStroke.Color = t.accent end
+            end
+        end
+    end
 end)
