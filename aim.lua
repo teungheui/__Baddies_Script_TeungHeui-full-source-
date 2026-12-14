@@ -744,178 +744,58 @@ LockAimBtn.MouseButton1Click:Connect(function()
     updateAimLockVisuals()
 end)
 
-local snowReloadRemote = NetMod and NetMod:FindFirstChild("RE/snowballLauncherReload")
-local GOLDEN_NAME = "Golden Snowball Launcher"
-local SNOW_NAME = "Snowball Launcher"
-
-local autoSnowReload = false
-local snowReloading = false
-local snowReloadCooldown = false
-
-local function findToolByName(name)
-    local char = Player.Character
-    local bp = Player:FindFirstChild("Backpack")
-    for _, container in ipairs({char, bp}) do
-        if container then
-            for _, tool in ipairs(container:GetChildren()) do
-                if tool:IsA("Tool") and tool.Name == name then
-                    return tool
-                end
-            end
-        end
-    end
-    return nil
-end
-
-local function restoreOldTool(oldTool)
-    pcall(function()
-        local char = Player.Character
-        if not char then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then return end
-
-        if oldTool and oldTool.Parent ~= char then
-            if oldTool:IsA("Tool") then
-                hum:EquipTool(oldTool)
-                task.wait(0.15)
-                if string.find(string.lower(oldTool.Name), "board") then
-                    pcall(function() oldTool:Activate() end)
-                end
-            end
-        elseif oldTool and oldTool.Parent == char then
-            if string.find(string.lower(oldTool.Name), "board") then
-                pcall(function() oldTool:Activate() end)
-            end
-        end
-    end)
-end
-
-local function doSnowReload(goldenTool, snowTool, oldTool)
-    if snowReloading or snowReloadCooldown then return end
-    snowReloading = true
-    snowReloadCooldown = true
-
-    task.spawn(function()
-        local char = Player.Character
-        if not char then
-            snowReloading = false
-            task.wait(1)
-            snowReloadCooldown = false
-            return
-        end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then
-            snowReloading = false
-            task.wait(1)
-            snowReloadCooldown = false
-            return
-        end
-
-        local origSpeed = hum.WalkSpeed
-        local speedConn
-        speedConn = RunService.Stepped:Connect(function()
-            if hum and hum.Parent and hum.WalkSpeed < origSpeed then
-                hum.WalkSpeed = origSpeed
-            end
-        end)
-
-        if goldenTool and snowTool then
-            if snowTool.Parent ~= char then hum:EquipTool(snowTool) end
-            task.wait(0.03)
-            if goldenTool.Parent ~= char then goldenTool.Parent = char end
-            task.wait(0.05)
-
-            if snowReloadRemote then
-                pcall(function() snowReloadRemote:FireServer() end)
-            end
-
-            task.wait(0.15)
-            pcall(function() hum:UnequipTools() end)
-
-            local bp = Player:FindFirstChild("Backpack") or char
-            if goldenTool.Parent == char then goldenTool.Parent = bp end
-            if snowTool.Parent == char then snowTool.Parent = bp end
-        else
-            local toolToUse = snowTool or goldenTool
-            if toolToUse then
-                if toolToUse.Parent ~= char then hum:EquipTool(toolToUse) end
-                task.wait(0.05)
-                if snowReloadRemote then
-                    pcall(function() snowReloadRemote:FireServer() end)
-                end
-                task.wait(0.15)
-                pcall(function() hum:UnequipTools() end)
-                local bp = Player:FindFirstChild("Backpack") or char
-                if toolToUse.Parent == char then toolToUse.Parent = bp end
-            end
-        end
-
-        task.wait(0.4)
-
-        if speedConn then speedConn:Disconnect() end
-
-        restoreOldTool(oldTool)
-
-        snowReloading = false
-        task.wait(0.8)
-        snowReloadCooldown = false
-    end)
-end
-
-task.spawn(function()
-    while true do
-        task.wait(0.2)
-        if autoSnowReload and not snowReloading and not snowReloadCooldown and snowReloadRemote then
-            local golden = findToolByName(GOLDEN_NAME)
-            local snow = findToolByName(SNOW_NAME)
-
-            local char = Player.Character
-            local oldTool = nil
-            if char then
-                oldTool = char:FindFirstChildOfClass("Tool")
-            end
-
-            if golden and snow then
-                local ammo = snow:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(golden, snow, oldTool)
-                end
-            elseif snow then
-                local ammo = snow:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(nil, snow, oldTool)
-                end
-            elseif golden then
-                local ammo = golden:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(golden, nil, oldTool)
-                end
-            end
-        end
-    end
-end)
-
 local AutoReloadBtn = Instance.new("TextButton")
-AutoReloadBtn.Size = UDim2.new(1, 0, 0, 20)
+AutoReloadBtn.Size = UDim2.new(0, 44, 0, 20)
+AutoReloadBtn.Position = UDim2.new(0, 0, 0, 0)
 AutoReloadBtn.BackgroundTransparency = 1
-AutoReloadBtn.Text = "Auto nạp đạn snow: OFF"
-AutoReloadBtn.TextColor3 = tAim.subText
-AutoReloadBtn.Font = Enum.Font.GothamBold
-AutoReloadBtn.TextSize = 9
+AutoReloadBtn.Text = ""
 AutoReloadBtn.BorderSizePixel = 0
 AutoReloadBtn.AutoButtonColor = false
 AutoReloadBtn.ZIndex = 5
 AutoReloadBtn.Parent = AimPage
 setLO(AutoReloadBtn, 8)
 
+local AutoReloadTrack = Instance.new("Frame")
+AutoReloadTrack.Size = UDim2.new(1, 0, 0, 16)
+AutoReloadTrack.Position = UDim2.new(0, 0, 0.5, -8)
+AutoReloadTrack.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+AutoReloadTrack.BorderSizePixel = 0
+AutoReloadTrack.ZIndex = 6
+AutoReloadTrack.Parent = AutoReloadBtn
+addCorner(AutoReloadTrack, 8)
+
+local AutoReloadKnob = Instance.new("Frame")
+AutoReloadKnob.Size = UDim2.new(0, 12, 0, 12)
+AutoReloadKnob.Position = UDim2.new(0, 2, 0.5, -6)
+AutoReloadKnob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+AutoReloadKnob.BorderSizePixel = 0
+AutoReloadKnob.ZIndex = 7
+AutoReloadKnob.Parent = AutoReloadTrack
+addCorner(AutoReloadKnob, 6)
+
+local AutoReloadText = Instance.new("TextLabel")
+AutoReloadText.Size = UDim2.new(1, -50, 1, 0)
+AutoReloadText.Position = UDim2.new(0, 50, 0, 0)
+AutoReloadText.BackgroundTransparency = 1
+AutoReloadText.Text = "Auto nạp đạn snow"
+AutoReloadText.TextColor3 = tAim.subText
+AutoReloadText.Font = Enum.Font.GothamBold
+AutoReloadText.TextSize = 9
+AutoReloadText.TextXAlignment = Enum.TextXAlignment.Left
+AutoReloadText.TextYAlignment = Enum.TextYAlignment.Center
+AutoReloadText.ZIndex = 7
+AutoReloadText.Parent = AutoReloadBtn
+
 AutoReloadBtn.MouseButton1Click:Connect(function()
     autoSnowReload = not autoSnowReload
     if autoSnowReload then
-        AutoReloadBtn.Text = "Auto nạp đạn snow: ON"
-        AutoReloadBtn.TextColor3 = tAim.accent
+        tween(AutoReloadTrack, 0.15, {BackgroundColor3 = tAim.accent})
+        tween(AutoReloadKnob, 0.15, {Position = UDim2.new(1, -14, 0.5, -6), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
+        AutoReloadText.TextColor3 = tAim.accent
     else
-        AutoReloadBtn.Text = "Auto nạp đạn snow: OFF"
-        AutoReloadBtn.TextColor3 = tAim.subText
+        tween(AutoReloadTrack, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
+        tween(AutoReloadKnob, 0.15, {Position = UDim2.new(0, 2, 0.5, -6), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
+        AutoReloadText.TextColor3 = tAim.subText
     end
 end)
 
