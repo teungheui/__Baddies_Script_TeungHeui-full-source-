@@ -1078,31 +1078,41 @@ local function createSlotBtn(idx, slotIdx)
     addCorner(btn, 5)
 
     local function updateIcon()
-        for _, c in ipairs(btn:GetChildren()) do
-            if c:IsA("ImageLabel") then c:Destroy() end
-        end
-        if comboState[idx].slots[slotIdx] ~= "" then
-            local tool = findToolByName(comboState[idx].slots[slotIdx])
-            if tool then
-                local icon = ""
-                if tool:FindFirstChild("TextureId") then icon = tool.TextureId
-                elseif tool:FindFirstChild("Icon") then icon = tool.Icon
-                elseif tool:FindFirstChild("Texture") then icon = tool.Texture end
-                if icon ~= "" then
-                    local img = Instance.new("ImageLabel")
-                    img.Size = UDim2.fromOffset(16, 16)
-                    img.Position = UDim2.fromOffset(4, 4)
-                    img.BackgroundTransparency = 1
-                    img.Image = icon
-                    img.ZIndex = 7
-                    img.Parent = btn
-                    local pad = Instance.new("UIPadding")
-                    pad.PaddingLeft = UDim.new(0, 24)
-                    pad.Parent = btn
-                end
-            end
+    for _, c in ipairs(btn:GetChildren()) do
+        if c:IsA("ImageLabel") or c:IsA("UIPadding") then
+            c:Destroy()
         end
     end
+
+    local name = comboState[idx].slots[slotIdx]
+
+    if name == "" then
+        return
+    end
+
+    local tool = findToolByName(name)
+    if not tool then
+        return
+    end
+
+    local icon = getToolIcon(tool)
+    if icon == "" then
+        return
+    end
+
+    local img = Instance.new("ImageLabel")
+    img.Size = UDim2.fromOffset(16, 16)
+    img.Position = UDim2.fromOffset(4, 4)
+    img.BackgroundTransparency = 1
+    img.Image = icon
+    img.ScaleType = Enum.ScaleType.Fit
+    img.ZIndex = 7
+    img.Parent = btn
+
+    local pad = Instance.new("UIPadding")
+    pad.PaddingLeft = UDim.new(0, 24)
+    pad.Parent = btn
+end
     updateIcon()
 
     btn.MouseButton1Click:Connect(function()
