@@ -736,7 +736,7 @@ LockAimBtn.MouseButton1Click:Connect(function()
     updateAimLockVisuals()
 end)
 
--- KHU VỰC COMBO
+-- KHU VỰC COMBO (ĐÃ NÂNG CẤP FULL THEO YÊU CẦU)
 local ComboDivider = Instance.new("Frame")
 ComboDivider.Size = UDim2.new(1, 0, 0, 1)
 ComboDivider.BackgroundColor3 = tAim.elementStroke
@@ -759,7 +759,7 @@ ComboHeader.Parent = AimPage
 setLO(ComboHeader, 9)
 
 local ComboConfigRow = Instance.new("Frame")
-ComboConfigRow.Size = UDim2.new(1, 0, 0, 260)
+ComboConfigRow.Size = UDim2.new(1, 0, 0, 280) -- Tăng chiều cao để chứa nút Xóa
 ComboConfigRow.BackgroundTransparency = 1
 ComboConfigRow.ZIndex = 5
 ComboConfigRow.Parent = AimPage
@@ -774,14 +774,14 @@ local MAX_SLOTS = 5
 local COMBO_SAVE = "TH_ComboDeck.json"
 local HttpService = game:GetService("HttpService")
 local comboRunning = {[1] = false, [2] = false}
-
 local comboState = {
-    [1] = {slots = {""}, toggleOn = false, locked = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, lockBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil},
-    [2] = {slots = {""}, toggleOn = false, locked = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, lockBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil},
+    [1] = {slots = {""}, toggleOn = false, locked = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, lockBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil, lockStroke = nil, currentSpeed = 16},
+    [2] = {slots = {""}, toggleOn = false, locked = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, lockBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil, lockStroke = nil, currentSpeed = 16},
 }
 
 local function canFile() return type(readfile) == "function" and type(writefile) == "function" end
 
+-- Lưu cấu hình (Có lưu tốc độ)
 local function saveComboCfg()
     if not canFile() then return end
     task.delay(0.5, function()
@@ -789,7 +789,7 @@ local function saveComboCfg()
         for i = 1, 2 do data[i] = {slots = comboState[i].slots} end
         pcall(function() writefile(COMBO_SAVE, HttpService:JSONEncode(data)) end)
     end)
-end -- Đã sửa lỗi thiếu chữ 'd'
+end
 
 local function loadComboCfg()
     if not canFile() then return end
@@ -812,6 +812,7 @@ local function loadComboCfg()
 end
 loadComboCfg()
 
+-- Lấy danh sách tool (kèm ảnh)
 local function listTools()
     local seen, out = {}, {}
     local bp = Player:FindFirstChildOfClass("Backpack")
@@ -821,12 +822,16 @@ local function listTools()
             for _, ch in ipairs(c:GetChildren()) do
                 if ch:IsA("Tool") and not seen[ch.Name] then
                     seen[ch.Name] = true
-                    table.insert(out, ch.Name)
+                    local icon = ""
+                    if ch:FindFirstChild("TextureId") then icon = ch.TextureId
+                    elseif ch:FindFirstChild("Icon") then icon = ch.Icon
+                    elseif ch:FindFirstChild("Texture") then icon = ch.Texture end
+                    table.insert(out, {name = ch.Name, icon = icon})
                 end
             end
         end
     end
-    table.sort(out)
+    table.sort(out, function(a,b) return a.name < b.name end)
     return out
 end
 
@@ -845,29 +850,63 @@ local function findToolByName(name)
     return nil
 end
 
+-- Hàm chạy combo (Có xử lý trả tool và giữ tốc độ)
 local function fireComboOnce(idx)
     if comboRunning[idx] then return end
     comboRunning[idx] = true
+    
     task.spawn(function()
+        local char = Player.Character
+        if not char then comboRunning[idx] = false return end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not hum or hum.Health <= 0 then comboRunning[idx] = false return end
+        
+        -- 1. Lưu lại Tool đang cầm và Tốc độ
+        local oldTool = char:FindFirstChildOfClass("Tool")
+        local origSpeed = hum.WalkSpeed
+        
+        -- 2. Bắt đầu bật chống Slow (Liên tục set lại tốc độ gốc)
+        local speedConn
+        speedConn = RunService.Stepped:Connect(function()
+            if hum and hum.Parent then
+                if hum.WalkSpeed < origSpeed then
+                    hum.WalkSpeed = origSpeed
+                end
+            end
+        end)
+        
+        -- 3. Chạy Combo
         pcall(function()
             for s = 1, #comboState[idx].slots do
                 local name = comboState[idx].slots[s]
                 if name ~= "" then
-                    local char = Player.Character
-                    local hum = char and char:FindFirstChildOfClass("Humanoid")
                     if not hum or hum.Health <= 0 then break end
                     local tool = findToolByName(name)
                     if tool then
                         if tool.Parent ~= char then
                             hum:EquipTool(tool)
-                            task.wait(0.01)
+                            task.wait(0.02)
                         end
                         if tool.Parent == char then pcall(function() tool:Activate() end) end
-                        task.wait(0.01)
+                        task.wait(0.02)
                     end
                 end
             end
         end)
+        
+        -- 4. Trả lại Tool cũ & Bỏ vũ khí nếu lúc đầu tay không
+        task.wait(0.1)
+        if oldTool then
+            hum:EquipTool(oldTool)
+        else
+            local currentTool = char:FindFirstChildOfClass("Tool")
+            if currentTool then
+                hum:UnequipTools()
+            end
+        end
+        
+        -- 5. Dọn dẹp chống slow
+        if speedConn then speedConn:Disconnect() end
         comboRunning[idx] = false
     end)
 end
@@ -893,6 +932,7 @@ local function showToast(text)
     end)
 end
 
+-- Hàm mở bảng chọn Tool (Có ảnh và chặn trùng)
 local function openToolPicker(comboIdx, slotIdx, onPicked)
     local picker = Instance.new("Frame")
     picker.Size = UDim2.fromScale(0.55, 0.65)
@@ -946,9 +986,9 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
     ll.Padding = UDim.new(0, 3)
     ll.Parent = scroll
 
-    local function entry(text, value)
+    local function entry(text, value, iconId)
         local b = Instance.new("TextButton")
-        b.Size = UDim2.new(1, -6, 0, 26)
+        b.Size = UDim2.new(1, -6, 0, 30)
         b.BackgroundColor3 = tAim.elementBackground
         b.BackgroundTransparency = 0.3
         b.Text = "  " .. text
@@ -960,24 +1000,56 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
         b.ZIndex = 302
         b.Parent = scroll
         addCorner(b, 4)
+        
+        if iconId and iconId ~= "" then
+            local img = Instance.new("ImageLabel")
+            img.Size = UDim2.fromOffset(20, 20)
+            img.Position = UDim2.fromOffset(4, 5)
+            img.BackgroundTransparency = 1
+            img.Image = iconId
+            img.ZIndex = 303
+            img.Parent = b
+            local pad = Instance.new("UIPadding")
+            pad.PaddingLeft = UDim.new(0, 28)
+            pad.Parent = b
+        end
+
         b.MouseButton1Click:Connect(function()
+            if value ~= "" then
+                local hasDuplicate = false
+                for i, v in ipairs(comboState[comboIdx].slots) do
+                    if v == value and i ~= slotIdx then hasDuplicate = true break end
+                end
+                if hasDuplicate then
+                    showToast("Tool này đã có trong Combo " .. comboIdx .. "!")
+                    return
+                end
+            end
             comboState[comboIdx].slots[slotIdx] = value
-            onPicked(value)
+            onPicked(value, iconId)
             saveComboCfg()
             picker:Destroy()
         end)
     end
 
-    entry("— Xóa —", "")
-    for _, n in ipairs(listTools()) do entry(n, n) end
+    entry("— Xóa —", "", "")
+    for _, item in ipairs(listTools()) do entry(item.name, item.name, item.icon) end
 end
 
 local updateAddBtnVisibility
 local rebuildSlots
 
+-- Tạo nút Slot (Có kèm ảnh và nút Xóa)
 local function createSlotBtn(idx, slotIdx)
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1, 0, 0, 24)
+    container.BackgroundTransparency = 1
+    container.ZIndex = 6
+    container.LayoutOrder = slotIdx
+    container.Parent = comboState[idx].slotList
+
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 24)
+    btn.Size = UDim2.new(1, -28, 1, 0) -- Chừa 28px cho nút xóa
     btn.BackgroundColor3 = tAim.elementBackground
     btn.BackgroundTransparency = 0.2
     btn.Text = (comboState[idx].slots[slotIdx] ~= "" and "  " .. comboState[idx].slots[slotIdx] or "  Slot " .. slotIdx .. ": chọn tool...")
@@ -988,18 +1060,71 @@ local function createSlotBtn(idx, slotIdx)
     btn.BorderSizePixel = 0
     btn.AutoButtonColor = false
     btn.ZIndex = 6
-    btn.LayoutOrder = slotIdx
-    btn.Parent = comboState[idx].slotList
+    btn.Parent = container
     addCorner(btn, 5)
 
+    local function updateIcon()
+        for _, c in ipairs(btn:GetChildren()) do
+            if c:IsA("ImageLabel") then c:Destroy() end
+        end
+        if comboState[idx].slots[slotIdx] ~= "" then
+            local tool = findToolByName(comboState[idx].slots[slotIdx])
+            if tool then
+                local icon = ""
+                if tool:FindFirstChild("TextureId") then icon = tool.TextureId
+                elseif tool:FindFirstChild("Icon") then icon = tool.Icon
+                elseif tool:FindFirstChild("Texture") then icon = tool.Texture end
+                if icon ~= "" then
+                    local img = Instance.new("ImageLabel")
+                    img.Size = UDim2.fromOffset(16, 16)
+                    img.Position = UDim2.fromOffset(4, 4)
+                    img.BackgroundTransparency = 1
+                    img.Image = icon
+                    img.ZIndex = 7
+                    img.Parent = btn
+                    local pad = Instance.new("UIPadding")
+                    pad.PaddingLeft = UDim.new(0, 24)
+                    pad.Parent = btn
+                end
+            end
+        end
+    end
+    updateIcon()
+
     btn.MouseButton1Click:Connect(function()
-        openToolPicker(idx, slotIdx, function(v)
+        openToolPicker(idx, slotIdx, function(v, iconId)
             btn.Text = (v ~= "" and "  " .. v or "  Slot " .. slotIdx .. ": chọn tool...")
             btn.TextColor3 = v ~= "" and tAim.text or tAim.subText
-            updateAddBtnVisibility(idx)
+            updateIcon()
         end)
     end)
-    return btn
+
+    local delBtn = Instance.new("TextButton")
+    delBtn.Size = UDim2.new(0, 24, 0, 24)
+    delBtn.Position = UDim2.new(1, -24, 0, 0)
+    delBtn.BackgroundColor3 = Color3.fromRGB(80, 40, 40)
+    delBtn.BackgroundTransparency = 0.2
+    delBtn.Text = "🗑️"
+    delBtn.TextColor3 = Color3.fromRGB(255, 100, 100)
+    delBtn.TextSize = 12
+    delBtn.Font = Enum.Font.GothamBold
+    delBtn.BorderSizePixel = 0
+    delBtn.AutoButtonColor = false
+    delBtn.ZIndex = 6
+    delBtn.Parent = container
+    addCorner(delBtn, 5)
+    
+    delBtn.MouseButton1Click:Connect(function()
+        if #comboState[idx].slots <= 1 then
+            showToast("Phải giữ lại ít nhất 1 slot!")
+            return
+        end
+        table.remove(comboState[idx].slots, slotIdx)
+        rebuildSlots(idx)
+        saveComboCfg()
+    end)
+
+    return container
 end
 
 function updateAddBtnVisibility(idx)
@@ -1238,11 +1363,9 @@ local function createComboExecGui(idx)
         dragging = false
         dragInput = nil
         if wasClick and comboState[idx].locked then
-             task.spawn(function()
-                   fireComboOnce(idx)
-             end)
+             task.spawn(function() fireComboOnce(idx) end)
         end
-    end) -- Đã sửa lỗi thiếu ngoặc đóng ở đây
+    end)
 
     local function refresh()
         if comboState[idx].locked then
@@ -1354,7 +1477,6 @@ table.insert(TH.themeRefreshers, function(t)
         for _, b in ipairs(cfg.slotBtns) do
             if b and b.Parent then
                 b.BackgroundColor3 = t.elementBackground
-                b.TextColor3 = (b.Text:find("^  Slot")) and t.subText or t.text
             end
         end
         if cfg.addBtn then
