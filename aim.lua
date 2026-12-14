@@ -839,6 +839,25 @@ local function getToolIcon(tool)
     return ""
 end
 
+local function isHiddenTool(name)
+    name = string.lower(name)
+
+    local blockedNames = {
+        "tradesign",
+        "wallet",
+        "knuckles",
+        "text"
+    }
+
+    for _, blocked in ipairs(blockedNames) do
+        if string.find(name, blocked, 1, true) then
+            return true
+        end
+    end
+
+    return false
+end
+
 local function listTools()
     local seen, out = {}, {}
     local bp = Player:FindFirstChildOfClass("Backpack")
@@ -847,7 +866,9 @@ local function listTools()
     for _, c in ipairs({bp, char}) do
         if c then
             for _, ch in ipairs(c:GetChildren()) do
-                if ch:IsA("Tool") and not seen[ch.Name] then
+                if ch:IsA("Tool")
+                    and not seen[ch.Name]
+                    and not isHiddenTool(ch.Name) then
                     seen[ch.Name] = true
 
                     table.insert(out, {
