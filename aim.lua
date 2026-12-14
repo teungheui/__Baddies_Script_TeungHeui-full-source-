@@ -789,7 +789,7 @@ local function saveComboCfg()
         for i = 1, 2 do data[i] = {slots = comboState[i].slots} end
         pcall(function() writefile(COMBO_SAVE, HttpService:JSONEncode(data)) end)
     end)
-en
+end
 
 
 local function loadComboCfg()
