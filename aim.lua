@@ -491,6 +491,13 @@ end
 
 local isAimLocked = false
 local aimGuiRefs = {}
+-- Bảng lưu vị trí các GUI
+local savedPositions = {
+    snow = UDim2.new(0.5, -120, 0.5, -22),
+    rpg = UDim2.new(0.5, 20, 0.5, -22),
+    combo1 = UDim2.new(0.5, -130, 0.5, -22),
+    combo2 = UDim2.new(0.5, 10, 0.5, -22),
+}
 
 local function updateAimLockVisuals()
     for _, ref in pairs(aimGuiRefs) do
@@ -498,7 +505,7 @@ local function updateAimLockVisuals()
     end
 end
 
-local function createAimGui(id, title, fireFunc, defaultPos)
+local function createAimGui(id, title, fireFunc)
     if aimGuiRefs[id] and aimGuiRefs[id].gui and aimGuiRefs[id].gui.Parent then aimGuiRefs[id].gui:Destroy() end
     local gui = Instance.new("ScreenGui")
     gui.Name = "TeungHeuiAim_" .. id
@@ -511,7 +518,7 @@ local function createAimGui(id, title, fireFunc, defaultPos)
     local accent = t.accent
     local frame = Instance.new("Frame")
     frame.Size = UDim2.new(0, 100, 0, 44)
-    frame.Position = defaultPos
+    frame.Position = savedPositions[id] -- Sử dụng vị trí đã lưu
     frame.BackgroundColor3 = t.elementBackground
     frame.BackgroundTransparency = 0.05
     frame.BorderSizePixel = 0
@@ -592,6 +599,7 @@ local function createAimGui(id, title, fireFunc, defaultPos)
         if delta.Magnitude > 5 then
             didMove = true
             frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            savedPositions[id] = frame.Position -- Cập nhật vị trí mới
         end
     end)
     UserInputService.InputEnded:Connect(function(input)
@@ -677,7 +685,7 @@ SnowAimBtn.MouseButton1Click:Connect(function()
         SnowAimBtn.BackgroundColor3 = t.accent
         SnowAimBtn.TextColor3 = t.tabSelectedText
         tween(SnowAimStroke, 0.2, {Color = t.accentLight, Transparency = 0})
-        createAimGui("snow", "❄ SNOW", fireSnowOnce, UDim2.new(0.5, -120, 0.5, -22))
+        createAimGui("snow", "❄ SNOW", fireSnowOnce)
     else
         SnowAimBtn.Text = "❄  SNOW OFF"
         SnowAimBtn.BackgroundColor3 = t.elementBackground
@@ -694,7 +702,7 @@ RpgAimBtn.MouseButton1Click:Connect(function()
         RpgAimBtn.BackgroundColor3 = t.accent
         RpgAimBtn.TextColor3 = t.tabSelectedText
         tween(RpgAimStroke, 0.2, {Color = t.accentLight, Transparency = 0})
-        createAimGui("rpg", "🚀 RPG", fireRpgOnce, UDim2.new(0.5, 20, 0.5, -22))
+        createAimGui("rpg", "🚀 RPG", fireRpgOnce)
     else
         RpgAimBtn.Text = "🚀  RPG OFF"
         RpgAimBtn.BackgroundColor3 = t.elementBackground
@@ -759,7 +767,7 @@ ComboHeader.Parent = AimPage
 setLO(ComboHeader, 9)
 
 local ComboConfigRow = Instance.new("Frame")
-ComboConfigRow.Size = UDim2.new(1, 0, 0, 260)
+ComboConfigRow.Size = UDim2.new(1, 0, 0, 235) -- Thu gọn chiều cao
 ComboConfigRow.BackgroundTransparency = 1
 ComboConfigRow.ZIndex = 5
 ComboConfigRow.Parent = AimPage
@@ -846,10 +854,9 @@ local function isHiddenTool(name)
         "wallet",
         "knuckles",
         "text",
-        "phone" -- Thêm Phone vào danh sách cấm
+        "phone"
     }
     for _, blocked in ipairs(blockedNames) do
-        -- Sửa lại dùng so khớp chính xác (plain text) để không bị lỗi oan cho RPG
         if string.find(name, blocked, 1, true) then
             return true
         end
@@ -1025,7 +1032,7 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
 
     local function entry(text, value, iconId)
         local b = Instance.new("TextButton")
-        b.Size = UDim2.new(1, -6, 0, 30)
+        b.Size = UDim2.new(1, -6, 0, 34) -- Tăng nhẹ chiều cao lên 34 để chứa icon to
         b.BackgroundColor3 = tAim.elementBackground
         b.BackgroundTransparency = 0.3
         b.Text = ""
@@ -1038,8 +1045,8 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
 
         if hasIcon then
             local img = Instance.new("ImageLabel")
-            img.Size = UDim2.fromOffset(20, 20)
-            img.Position = UDim2.new(0, 6, 0.5, -10)
+            img.Size = UDim2.fromOffset(24, 24) -- Icon to hơn
+            img.Position = UDim2.new(0, 8, 0.5, -12)
             img.BackgroundTransparency = 1
             img.Image = iconId
             img.ScaleType = Enum.ScaleType.Fit
@@ -1049,8 +1056,8 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
 
         local nameLabel = Instance.new("TextLabel")
         nameLabel.BackgroundTransparency = 1
-        nameLabel.Position = UDim2.new(0, hasIcon and 32 or 8, 0, 0)
-        nameLabel.Size = UDim2.new(1, hasIcon and -36 or -12, 1, 0)
+        nameLabel.Position = UDim2.new(0, hasIcon and 40 or 10, 0, 0) -- Đẩy chữ sang phải
+        nameLabel.Size = UDim2.new(1, hasIcon and -44 or -12, 1, 0)
         nameLabel.Text = text
         nameLabel.TextColor3 = tAim.text
         nameLabel.TextSize = 10
@@ -1061,15 +1068,6 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
         nameLabel.Parent = b
 
         b.MouseButton1Click:Connect(function()
-            if value ~= "" then
-                for i, v in ipairs(comboState[comboIdx].slots) do
-                    if v == value and i ~= slotIdx then
-                        showToast("Tool này đã có trong Combo " .. comboIdx .. "!")
-                        return
-                    end
-                end
-            end
-
             comboState[comboIdx].slots[slotIdx] = value
             onPicked(value, iconId)
             saveComboCfg()
@@ -1078,12 +1076,24 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
     end
     
     entry("— Xóa —", "", "")
-    for _, item in ipairs(listTools()) do entry(item.name, item.name, item.icon) end
+    for _, item in ipairs(listTools()) do
+        -- Lọc vũ khí trùng trong Combo hiện tại
+        local isAlreadyUsed = false
+        for i, v in ipairs(comboState[comboIdx].slots) do
+            if v == item.name and i ~= slotIdx then
+                isAlreadyUsed = true
+                break
+            end
+        end
+        if not isAlreadyUsed then
+            entry(item.name, item.name, item.icon)
+        end
+    end
 end
 
 local function createSlotBtn(idx, slotIdx)
     local container = Instance.new("Frame")
-    container.Size = UDim2.new(1, 0, 0, 24)
+    container.Size = UDim2.new(1, 0, 0, 26) -- Tăng nhẹ lên 26 cho cân với icon
     container.BackgroundTransparency = 1
     container.ZIndex = 6
     container.LayoutOrder = slotIdx
@@ -1100,7 +1110,6 @@ local function createSlotBtn(idx, slotIdx)
     btn.Parent = container
     addCorner(btn, 5)
 
-    -- Tạo label text và image căn chỉnh hoàn hảo bằng Frame thay vì UIPadding
     local contentFrame = Instance.new("Frame")
     contentFrame.Size = UDim2.new(1, -8, 1, 0)
     contentFrame.Position = UDim2.new(0, 8, 0, 0)
@@ -1109,8 +1118,8 @@ local function createSlotBtn(idx, slotIdx)
     contentFrame.Parent = btn
 
     local slotImg = Instance.new("ImageLabel")
-    slotImg.Size = UDim2.new(0, 16, 0, 16)
-    slotImg.Position = UDim2.new(0, 0, 0.5, -8)
+    slotImg.Size = UDim2.new(0, 20, 0, 20) -- Icon to lên 20x20
+    slotImg.Position = UDim2.new(0, 0, 0.5, -10)
     slotImg.BackgroundTransparency = 1
     slotImg.Visible = false
     slotImg.ZIndex = 7
@@ -1161,8 +1170,8 @@ local function createSlotBtn(idx, slotIdx)
 
         slotImg.Image = icon
         slotImg.Visible = true
-        slotText.Position = UDim2.new(0, 22, 0, 0)
-        slotText.Size = UDim2.new(1, -22, 1, 0)
+        slotText.Position = UDim2.new(0, 28, 0, 0) -- Đẩy chữ sang phải để chừa chỗ cho icon
+        slotText.Size = UDim2.new(1, -28, 1, 0)
     end
     updateIcon()
 
@@ -1172,7 +1181,6 @@ local function createSlotBtn(idx, slotIdx)
         end)
     end)
 
-    -- Nút Xóa nhỏ (chỉ set rỗng chứ không xóa phần tử)
     local delBtn = Instance.new("TextButton")
     delBtn.Size = UDim2.new(0, 16, 0, 16)
     delBtn.Position = UDim2.new(1, -18, 0.5, -8)
@@ -1210,7 +1218,7 @@ end
 
 for idx = 1, 2 do
     local col = Instance.new("Frame")
-    col.Size = UDim2.new(0.5, -3, 0, 260) -- Tăng chiều cao lên 260 để chứa đủ nút khoá
+    col.Size = UDim2.new(0.5, -3, 0, 235) -- Thu gọn chiều cao
     col.BackgroundColor3 = tAim.elementBackground
     col.BackgroundTransparency = 0.4
     col.BorderSizePixel = 0
@@ -1340,7 +1348,7 @@ local function createComboExecGui(idx)
     local accent = tAim.accent
     local frame = Instance.new("Frame")
     frame.Size = UDim2.new(0, 120, 0, 44)
-    frame.Position = UDim2.new(0.5, (idx == 1 and -130 or 10), 0.5, -22)
+    frame.Position = savedPositions["combo" .. idx] -- Sử dụng vị trí đã lưu
     frame.BackgroundColor3 = tAim.elementBackground
     frame.BackgroundTransparency = 0.05
     frame.BorderSizePixel = 0
@@ -1391,6 +1399,7 @@ local function createComboExecGui(idx)
         if delta.Magnitude > 5 then
             didMove = true
             frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            savedPositions["combo" .. idx] = frame.Position -- Cập nhật vị trí mới
         end
     end)
     UserInputService.InputEnded:Connect(function(input)
