@@ -47,29 +47,69 @@ AutoHitLbl.TextXAlignment = Enum.TextXAlignment.Left
 AutoHitLbl.ZIndex = 6
 AutoHitLbl.Parent = AutoHitRow
 
-local AutoHitOpenBtn = Instance.new("TextButton")
-AutoHitOpenBtn.Size = UDim2.new(1, 0, 1, 0)
-AutoHitOpenBtn.BackgroundTransparency = 1
-AutoHitOpenBtn.Text = ""
-AutoHitOpenBtn.ZIndex = 7
-AutoHitOpenBtn.Parent = AutoHitRow
+local AutoHitSwitch = Instance.new("TextButton")
+AutoHitSwitch.Size = UDim2.new(0, 34, 0, 18)
+AutoHitSwitch.Position = UDim2.new(1, -80, 0.5, -9)
+AutoHitSwitch.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+AutoHitSwitch.Text = ""
+AutoHitSwitch.BorderSizePixel = 0
+AutoHitSwitch.AutoButtonColor = false
+AutoHitSwitch.ZIndex = 6
+AutoHitSwitch.Parent = AutoHitRow
+addCorner(AutoHitSwitch, 9)
 
-local autoHitGui = nil
+local AutoHitKnob = Instance.new("Frame")
+AutoHitKnob.Size = UDim2.new(0, 14, 0, 14)
+AutoHitKnob.Position = UDim2.new(0, 2, 0.5, -7)
+AutoHitKnob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+AutoHitKnob.BorderSizePixel = 0
+AutoHitKnob.ZIndex = 7
+AutoHitKnob.Parent = AutoHitSwitch
+addCorner(AutoHitKnob, 7)
+
+local AutoHitLockBtn = Instance.new("TextButton")
+AutoHitLockBtn.Size = UDim2.new(0, 24, 0, 24)
+AutoHitLockBtn.Position = UDim2.new(1, -34, 0.5, -12)
+AutoHitLockBtn.BackgroundColor3 = tFight.elementBackground
+AutoHitLockBtn.BackgroundTransparency = 0.2
+AutoHitLockBtn.Text = "🔓"
+AutoHitLockBtn.TextColor3 = tFight.accent
+AutoHitLockBtn.Font = Enum.Font.GothamBold
+AutoHitLockBtn.TextSize = 12
+AutoHitLockBtn.BorderSizePixel = 0
+AutoHitLockBtn.AutoButtonColor = false
+AutoHitLockBtn.ZIndex = 7
+AutoHitLockBtn.Parent = AutoHitRow
+addCorner(AutoHitLockBtn, 5)
+
 local autoHitEnabled = false
 local autoHitLocked = false
+local autoHitGui = nil
 local savedAutoHitPos = UDim2.new(0.5, -50, 0.5, -22)
+
+local function UpdateAutoHitVisuals()
+    if autoHitLocked and autoHitEnabled then
+        tween(AutoHitSwitch, 0.15, {BackgroundColor3 = tFight.accent})
+        tween(AutoHitKnob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
+        AutoHitLbl.TextColor3 = tFight.accent
+    else
+        tween(AutoHitSwitch, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
+        tween(AutoHitKnob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
+        AutoHitLbl.TextColor3 = tFight.text
+    end
+    AutoHitLockBtn.Text = autoHitLocked and "🔒" or "🔓"
+    AutoHitLockBtn.TextColor3 = autoHitLocked and tFight.accent or tFight.subText
+end
 
 local function CreateAutoHitGui()
     if autoHitGui and autoHitGui.Parent then return autoHitGui end
 
-    local player = TH.Player
     local gui = Instance.new("ScreenGui")
     gui.Name = "AutoHitHub"
     gui.ResetOnSpawn = false
-    gui.Parent = player:WaitForChild("PlayerGui")
+    gui.Parent = Player:WaitForChild("PlayerGui")
 
     local frame = Instance.new("Frame")
-    frame.Name = "MainFrame"
     frame.Size = UDim2.new(0, 100, 0, 44)
     frame.Position = savedAutoHitPos
     frame.BackgroundColor3 = Color3.fromRGB(24, 24, 29)
@@ -77,7 +117,7 @@ local function CreateAutoHitGui()
     frame.BorderSizePixel = 0
     frame.Active = true
     frame.Parent = gui
-    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
+    addCorner(frame, 10)
 
     local stroke = Instance.new("UIStroke")
     stroke.Color = Color3.fromRGB(212, 175, 55)
@@ -106,66 +146,8 @@ local function CreateAutoHitGui()
     dragHint.TextSize = 9
     dragHint.Parent = frame
 
-    local switchBtn = Instance.new("TextButton")
-    switchBtn.Size = UDim2.new(0, 34, 0, 18)
-    switchBtn.Position = UDim2.new(1, -94, 0.5, -9)
-    switchBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
-    switchBtn.Text = ""
-    switchBtn.BorderSizePixel = 0
-    switchBtn.AutoButtonColor = false
-    switchBtn.ZIndex = 3
-    switchBtn.Parent = frame
-    addCorner(switchBtn, 9)
-
-    local knob = Instance.new("Frame")
-    knob.Size = UDim2.new(0, 14, 0, 14)
-    knob.Position = UDim2.new(0, 2, 0.5, -7)
-    knob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
-    knob.BorderSizePixel = 0
-    knob.ZIndex = 4
-    knob.Parent = switchBtn
-    addCorner(knob, 7)
-
-    local lockBtn = Instance.new("TextButton")
-    lockBtn.Size = UDim2.new(0, 28, 0, 28)
-    lockBtn.Position = UDim2.new(1, -32, 0.5, -14)
-    lockBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
-    lockBtn.Text = "🔓"
-    lockBtn.TextColor3 = Color3.fromRGB(212, 175, 55)
-    lockBtn.Font = Enum.Font.GothamBold
-    lockBtn.TextSize = 14
-    lockBtn.BorderSizePixel = 0
-    lockBtn.AutoButtonColor = false
-    lockBtn.ZIndex = 3
-    lockBtn.Parent = frame
-    addCorner(lockBtn, 5)
-
-    local function updateGuiVisuals()
-        if autoHitEnabled and autoHitLocked then
-            tween(frame, 0.2, {BackgroundColor3 = Color3.fromRGB(30, 40, 30)})
-            tween(stroke, 0.2, {Color = Color3.fromRGB(100, 255, 100), Transparency = 0.05})
-            btn.Text = "PVP: ON"
-            btn.TextColor3 = Color3.fromRGB(100, 255, 100)
-            tween(switchBtn, 0.15, {BackgroundColor3 = Color3.fromRGB(100, 255, 100)})
-            tween(knob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
-            lockBtn.Text = "🔒"
-            lockBtn.BackgroundColor3 = Color3.fromRGB(100, 255, 100)
-            lockBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-        else
-            tween(frame, 0.2, {BackgroundColor3 = Color3.fromRGB(24, 24, 29)})
-            tween(stroke, 0.2, {Color = Color3.fromRGB(212, 175, 55), Transparency = 0.35})
-            btn.Text = "PVP: OFF"
-            btn.TextColor3 = Color3.fromRGB(212, 175, 55)
-            tween(switchBtn, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
-            tween(knob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
-            lockBtn.Text = "🔓"
-            lockBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
-            lockBtn.TextColor3 = Color3.fromRGB(212, 175, 55)
-        end
-    end
-    updateGuiVisuals()
-
     local dragging, dragInput, dragStart, startPos, didMove = false, nil, nil, nil, false
+
     btn.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragInput = input
@@ -194,8 +176,11 @@ local function CreateAutoHitGui()
             dragInput = nil
             if wasClick and autoHitLocked then
                 autoHitEnabled = not autoHitEnabled
-                updateGuiVisuals()
+                btn.Text = autoHitEnabled and "PVP: ON" or "PVP: OFF"
                 if autoHitEnabled then
+                    tween(frame, 0.2, {BackgroundColor3 = Color3.fromRGB(30, 40, 30)})
+                    tween(stroke, 0.2, {Color = Color3.fromRGB(100, 255, 100), Transparency = 0.05})
+                    btn.TextColor3 = Color3.fromRGB(100, 255, 100)
                     task.spawn(function()
                         while autoHitEnabled do
                             local char = TH.Player.Character
@@ -214,29 +199,35 @@ local function CreateAutoHitGui()
                             task.wait(0.1)
                         end
                     end)
+                else
+                    tween(frame, 0.2, {BackgroundColor3 = Color3.fromRGB(24, 24, 29)})
+                    tween(stroke, 0.2, {Color = Color3.fromRGB(212, 175, 55), Transparency = 0.35})
+                    btn.TextColor3 = Color3.fromRGB(212, 175, 55)
                 end
+                UpdateAutoHitVisuals()
             end
         end
-    end)
-
-    switchBtn.MouseButton1Click:Connect(function()
-        if not autoHitLocked then return end
-        autoHitEnabled = not autoHitEnabled
-        updateGuiVisuals()
-    end)
-
-    lockBtn.MouseButton1Click:Connect(function()
-        autoHitLocked = not autoHitLocked
-        updateGuiVisuals()
     end)
 
     autoHitGui = gui
     return gui
 end
 
-AutoHitOpenBtn.MouseButton1Click:Connect(function()
-    local gui = CreateAutoHitGui()
-    gui.Enabled = true
+AutoHitSwitch.MouseButton1Click:Connect(function()
+    if autoHitLocked then return end
+    autoHitEnabled = not autoHitEnabled
+    UpdateAutoHitVisuals()
+end)
+
+AutoHitLockBtn.MouseButton1Click:Connect(function()
+    autoHitLocked = not autoHitLocked
+    if autoHitLocked then
+        CreateAutoHitGui()
+        if autoHitGui then autoHitGui.Enabled = true end
+    else
+        if autoHitGui then autoHitGui.Enabled = false end
+    end
+    UpdateAutoHitVisuals()
 end)
 
 local AntiStompRow = Instance.new("Frame")
@@ -251,7 +242,7 @@ addCorner(AntiStompRow, 6)
 addStroke(AntiStompRow, tFight.elementStroke, 1, 0.4)
 
 local AntiStompLbl = Instance.new("TextLabel")
-AntiStompLbl.Size = UDim2.new(1, -90, 1, 0)
+AntiStompLbl.Size = UDim2.new(1, -60, 1, 0)
 AntiStompLbl.Position = UDim2.new(0, 10, 0, 0)
 AntiStompLbl.BackgroundTransparency = 1
 AntiStompLbl.Text = "🛡  Anti Stomp"
@@ -344,7 +335,7 @@ addCorner(NailsRow, 6)
 addStroke(NailsRow, tFight.elementStroke, 1, 0.4)
 
 local NailsLbl = Instance.new("TextLabel")
-NailsLbl.Size = UDim2.new(1, -90, 1, 0)
+NailsLbl.Size = UDim2.new(1, -60, 1, 0)
 NailsLbl.Position = UDim2.new(0, 10, 0, 0)
 NailsLbl.BackgroundTransparency = 1
 NailsLbl.Text = "💅🏻  Farm Nails"
@@ -527,15 +518,12 @@ end
 
 NailsSwitch.MouseButton1Click:Connect(ToggleFarmNails)
 
-TH.UserInputService.InputBegan:Connect(function(input, gp)
-    if gp then return end
-    if input.KeyCode == Enum.KeyCode.F then ToggleFarmNails() end
-end)
-
 table.insert(TH.themeRefreshers, function(t)
     FightHeader.TextColor3 = t.accent
     AutoHitRow.BackgroundColor3 = t.elementBackground
     AutoHitLbl.TextColor3 = t.text
+    AutoHitLockBtn.BackgroundColor3 = t.elementBackground
+    AutoHitLockBtn.TextColor3 = autoHitLocked and t.accent or t.subText
     AntiStompRow.BackgroundColor3 = t.elementBackground
     AntiStompLbl.TextColor3 = t.text
     NailsRow.BackgroundColor3 = t.elementBackground
