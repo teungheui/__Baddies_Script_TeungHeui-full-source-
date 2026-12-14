@@ -1041,7 +1041,7 @@ local function entry(text, value, iconId)
     if iconId and iconId ~= "" then
         local img = Instance.new("ImageLabel")
         img.Size = UDim2.fromOffset(20, 20)
-        img.Position = UDim2.new(0, 5, 0.5, -10)
+        img.Position = UDim2.new(0, 6, 0.5, -9)
         img.BackgroundTransparency = 1
         img.Image = iconId
         img.ScaleType = Enum.ScaleType.Fit
@@ -1130,14 +1130,14 @@ local function updateIcon()
 
     local img = Instance.new("ImageLabel")
     img.Size = UDim2.fromOffset(16, 16)
-    img.Position = UDim2.new(0, 5, 0.5, -8)
+    img.Position = UDim2.new(0, 6, 0.5, -8)
     img.BackgroundTransparency = 1
     img.Image = icon
     img.ScaleType = Enum.ScaleType.Fit
     img.ZIndex = 7
     img.Parent = btn
 
-    slotPad.PaddingLeft = UDim.new(0, 26)
+    slotPad.PaddingLeft = UDim.new(0, 28)
 end
     updateIcon()
 
