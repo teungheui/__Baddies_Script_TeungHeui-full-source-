@@ -928,7 +928,6 @@ local function restoreOldTool(oldTool)
         if oldTool and oldTool.Parent ~= char then
             if oldTool:IsA("Tool") then
                 hum:EquipTool(oldTool)
-                task.wait(0.15)
                 if string.find(string.lower(oldTool.Name), "board") then
                     pcall(function() oldTool:Activate() end)
                 end
@@ -950,14 +949,12 @@ local function doSnowReload(goldenTool, snowTool, oldTool)
         local char = Player.Character
         if not char then
             snowReloading = false
-            task.wait(1)
             snowReloadCooldown = false
             return
         end
         local hum = char:FindFirstChildOfClass("Humanoid")
         if not hum then
             snowReloading = false
-            task.wait(1)
             snowReloadCooldown = false
             return
         end
@@ -970,52 +967,60 @@ local function doSnowReload(goldenTool, snowTool, oldTool)
             end
         end)
 
+        local isBoardEquipped = oldTool and oldTool:IsA("Tool") and string.find(string.lower(oldTool.Name), "board")
+
         if goldenTool and snowTool then
-            if snowTool.Parent ~= char then hum:EquipTool(snowTool) end
-            task.wait(0.03)
-            if goldenTool.Parent ~= char then goldenTool.Parent = char end
-            task.wait(0.05)
+            if not isBoardEquipped then
+                if snowTool.Parent ~= char then hum:EquipTool(snowTool) end
+            else
+                snowTool.Parent = char
+            end
+            goldenTool.Parent = char
 
             if snowReloadRemote then
                 pcall(function() snowReloadRemote:FireServer() end)
             end
 
-            task.wait(0.15)
-            pcall(function() hum:UnequipTools() end)
-
-            local bp = Player:FindFirstChild("Backpack") or char
-            if goldenTool.Parent == char then goldenTool.Parent = bp end
-            if snowTool.Parent == char then snowTool.Parent = bp end
+            if not isBoardEquipped then
+                pcall(function() hum:UnequipTools() end)
+            else
+                local bp = Player:FindFirstChild("Backpack") or char
+                if goldenTool.Parent == char then goldenTool.Parent = bp end
+                if snowTool.Parent == char then snowTool.Parent = bp end
+            end
         else
             local toolToUse = snowTool or goldenTool
             if toolToUse then
-                if toolToUse.Parent ~= char then hum:EquipTool(toolToUse) end
-                task.wait(0.05)
+                if not isBoardEquipped then
+                    if toolToUse.Parent ~= char then hum:EquipTool(toolToUse) end
+                else
+                    toolToUse.Parent = char
+                end
                 if snowReloadRemote then
                     pcall(function() snowReloadRemote:FireServer() end)
                 end
-                task.wait(0.15)
-                pcall(function() hum:UnequipTools() end)
-                local bp = Player:FindFirstChild("Backpack") or char
-                if toolToUse.Parent == char then toolToUse.Parent = bp end
+                if not isBoardEquipped then
+                    pcall(function() hum:UnequipTools() end)
+                else
+                    local bp = Player:FindFirstChild("Backpack") or char
+                    if toolToUse.Parent == char then toolToUse.Parent = bp end
+                end
             end
         end
-
-        task.wait(0.4)
 
         if speedConn then speedConn:Disconnect() end
 
         restoreOldTool(oldTool)
 
         snowReloading = false
-        task.wait(0.8)
+        task.wait(0.1)
         snowReloadCooldown = false
     end)
 end
 
 task.spawn(function()
     while true do
-        task.wait(0.2)
+        task.wait(0.05)
         if autoSnowReload and not snowReloading and not snowReloadCooldown and snowReloadRemote then
             local golden = findToolByName(GOLDEN_NAME)
             local snow = findToolByName(SNOW_NAME)
