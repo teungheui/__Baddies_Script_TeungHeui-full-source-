@@ -1103,9 +1103,13 @@ local function createSlotBtn(idx, slotIdx)
     btn.Parent = container
     addCorner(btn, 5)
 
-    local function updateIcon()
+local slotPad = Instance.new("UIPadding")
+slotPad.PaddingLeft = UDim.new(0, 8)
+slotPad.Parent = btn
+
+local function updateIcon()
     for _, c in ipairs(btn:GetChildren()) do
-        if c:IsA("ImageLabel") or c:IsA("UIPadding") then
+        if c:IsA("ImageLabel") then
             c:Destroy()
         end
     end
@@ -1113,31 +1117,33 @@ local function createSlotBtn(idx, slotIdx)
     local name = comboState[idx].slots[slotIdx]
 
     if name == "" then
+        slotPad.PaddingLeft = UDim.new(0, 8)
         return
     end
 
     local tool = findToolByName(name)
     if not tool then
+        slotPad.PaddingLeft = UDim.new(0, 8)
         return
     end
 
     local icon = getToolIcon(tool)
+
     if icon == "" then
+        slotPad.PaddingLeft = UDim.new(0, 8)
         return
     end
 
     local img = Instance.new("ImageLabel")
     img.Size = UDim2.fromOffset(16, 16)
-    img.Position = UDim2.fromOffset(4, 4)
+    img.Position = UDim2.new(0, 5, 0.5, -8)
     img.BackgroundTransparency = 1
     img.Image = icon
     img.ScaleType = Enum.ScaleType.Fit
     img.ZIndex = 7
     img.Parent = btn
 
-    local pad = Instance.new("UIPadding")
-    pad.PaddingLeft = UDim.new(0, 24)
-    pad.Parent = btn
+    slotPad.PaddingLeft = UDim.new(0, 26)
 end
     updateIcon()
 
