@@ -736,7 +736,7 @@ LockAimBtn.MouseButton1Click:Connect(function()
     updateAimLockVisuals()
 end)
 
--- KHU VỰC COMBO (ĐÃ FIX FULL NÚT BẤM)
+-- KHU VỰC COMBO (ĐÃ FIX FULL NÚT BẤM & KÍCH THƯỚC)
 local ComboDivider = Instance.new("Frame")
 ComboDivider.Size = UDim2.new(1, 0, 0, 1)
 ComboDivider.BackgroundColor3 = tAim.elementStroke
@@ -759,8 +759,7 @@ ComboHeader.Parent = AimPage
 setLO(ComboHeader, 9)
 
 local ComboConfigRow = Instance.new("Frame")
-ComboConfigRow.Size = UDim2.new(1, 0, 0, 150)
-ComboConfigRow.AutomaticSize = Enum.AutomaticSize.Y
+ComboConfigRow.Size = UDim2.new(1, 0, 0, 260) -- Tăng chiều cao để chứa đủ nút
 ComboConfigRow.BackgroundTransparency = 1
 ComboConfigRow.ZIndex = 5
 ComboConfigRow.Parent = AimPage
@@ -1006,7 +1005,8 @@ end
 function updateAddBtnVisibility(idx)
     local cfg = comboState[idx]
     if not cfg.addBtn then return end
-    cfg.addBtn.Visible = (#cfg.slots > 0 and cfg.slots[#cfg.slots] ~= "")
+    -- Luôn hiện nút Thêm Slot nếu chưa đạt max
+    cfg.addBtn.Visible = (#cfg.slots < MAX_SLOTS)
 end
 
 function rebuildSlots(idx)
@@ -1023,8 +1023,7 @@ end
 
 for idx = 1, 2 do
     local col = Instance.new("Frame")
-    col.Size = UDim2.new(0.5, -3, 0, 120)
-    col.AutomaticSize = Enum.AutomaticSize.Y
+    col.Size = UDim2.new(0.5, -3, 0, 240) -- Tăng chiều cao cột
     col.BackgroundColor3 = tAim.elementBackground
     col.BackgroundTransparency = 0.4
     col.BorderSizePixel = 0
@@ -1035,17 +1034,17 @@ for idx = 1, 2 do
     comboState[idx].container = col
     comboState[idx].stroke = colStroke
 
-    local colPad = Instance.new("UIPadding")
-    colPad.PaddingTop = UDim.new(0, 4)
-    colPad.PaddingBottom = UDim.new(0, 4)
-    colPad.PaddingLeft = UDim.new(0, 4)
-    colPad.PaddingRight = UDim.new(0, 4)
-    colPad.Parent = col
-
     local colLayout = Instance.new("UIListLayout")
-    colLayout.Padding = UDim.new(0, 4)
+    colLayout.Padding = UDim.new(0, 6)
     colLayout.SortOrder = Enum.SortOrder.LayoutOrder
     colLayout.Parent = col
+
+    local colPad = Instance.new("UIPadding")
+    colPad.PaddingTop = UDim.new(0, 6)
+    colPad.PaddingBottom = UDim.new(0, 6)
+    colPad.PaddingLeft = UDim.new(0, 6)
+    colPad.PaddingRight = UDim.new(0, 6)
+    colPad.Parent = col
 
     local title = Instance.new("TextLabel")
     title.Size = UDim2.new(1, 0, 0, 16)
@@ -1069,12 +1068,12 @@ for idx = 1, 2 do
     col.slotList = slotList
 
     local slLayout = Instance.new("UIListLayout")
-    slLayout.Padding = UDim.new(0, 3)
+    slLayout.Padding = UDim.new(0, 4)
     slLayout.SortOrder = Enum.SortOrder.LayoutOrder
     slLayout.Parent = slotList
 
     local addBtn = Instance.new("TextButton")
-    addBtn.Size = UDim2.new(1, 0, 0, 22)
+    addBtn.Size = UDim2.new(1, 0, 0, 24)
     addBtn.BackgroundColor3 = tAim.elementBackground
     addBtn.BackgroundTransparency = 0.1
     addBtn.Text = "+ Thêm slot"
@@ -1085,7 +1084,6 @@ for idx = 1, 2 do
     addBtn.AutoButtonColor = false
     addBtn.ZIndex = 6
     addBtn.LayoutOrder = 3
-    addBtn.Visible = false
     addBtn.Parent = col
     addCorner(addBtn, 5)
     comboState[idx].addBtn = addBtn
@@ -1101,13 +1099,13 @@ for idx = 1, 2 do
     end)
 
     local toggleBtn = Instance.new("TextButton")
-    toggleBtn.Size = UDim2.new(1, 0, 0, 26)
+    toggleBtn.Size = UDim2.new(1, 0, 0, 28)
     toggleBtn.BackgroundColor3 = tAim.elementBackground
     toggleBtn.BackgroundTransparency = 0.1
     toggleBtn.Text = "⚡ COMBO " .. idx .. ": OFF"
     toggleBtn.TextColor3 = tAim.accent
     toggleBtn.Font = Enum.Font.GothamBold
-    toggleBtn.TextSize = 9
+    toggleBtn.TextSize = 10
     toggleBtn.BorderSizePixel = 0
     toggleBtn.AutoButtonColor = false
     toggleBtn.ZIndex = 6
