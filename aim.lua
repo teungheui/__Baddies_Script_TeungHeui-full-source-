@@ -726,7 +726,7 @@ ComboHeader.Parent = AimPage
 setLO(ComboHeader, 9)
 
 local ComboConfigRow = Instance.new("Frame")
-ComboConfigRow.Size = UDim2.new(1, 0, 0, 0)
+ComboConfigRow.Size = UDim2.new(1, 0, 0, 150)
 ComboConfigRow.AutomaticSize = Enum.AutomaticSize.Y
 ComboConfigRow.BackgroundTransparency = 1
 ComboConfigRow.ZIndex = 5
