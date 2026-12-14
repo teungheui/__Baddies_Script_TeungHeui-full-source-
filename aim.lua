@@ -703,38 +703,48 @@ RpgAimBtn.MouseButton1Click:Connect(function()
         if aimGuiRefs["rpg"] and aimGuiRefs["rpg"].gui then aimGuiRefs["rpg"].gui:Destroy(); aimGuiRefs["rpg"] = nil end
     end
 end)
+-- combo 1/2
+local ComboDivider = Instance.new("Frame")
+ComboDivider.Size = UDim2.new(1, 0, 0, 1)
+ComboDivider.BackgroundColor3 = tAim.elementStroke
+ComboDivider.BackgroundTransparency = 0.3
+ComboDivider.BorderSizePixel = 0
+ComboDivider.ZIndex = 5
+ComboDivider.Parent = AimPage
+setLO(ComboDivider, 8)
 
-local ComboSectionLbl = Instance.new("TextLabel")
-ComboSectionLbl.Size = UDim2.new(1, 0, 0, 14)
-ComboSectionLbl.BackgroundTransparency = 1
-ComboSectionLbl.Text = "COMBO"
-ComboSectionLbl.TextColor3 = tAim.subText
-ComboSectionLbl.Font = Enum.Font.GothamBold
-ComboSectionLbl.TextSize = 9
-ComboSectionLbl.TextXAlignment = Enum.TextXAlignment.Left
-ComboSectionLbl.ZIndex = 5
-ComboSectionLbl.Parent = AimPage
-setLO(ComboSectionLbl, 8)
+local ComboHeader = Instance.new("TextLabel")
+ComboHeader.Size = UDim2.new(1, 0, 0, 20)
+ComboHeader.BackgroundTransparency = 1
+ComboHeader.Text = "⚡  COMBO"
+ComboHeader.TextColor3 = tAim.accent
+ComboHeader.Font = Enum.Font.GothamBold
+ComboHeader.TextSize = 12
+ComboHeader.TextXAlignment = Enum.TextXAlignment.Left
+ComboHeader.ZIndex = 5
+ComboHeader.Parent = AimPage
+setLO(ComboHeader, 9)
 
-local ComboRow = Instance.new("Frame")
-ComboRow.Size = UDim2.new(1, 0, 0, 220)
-ComboRow.BackgroundTransparency = 1
-ComboRow.ZIndex = 5
-ComboRow.Parent = AimPage
-setLO(ComboRow, 9)
+local ComboConfigRow = Instance.new("Frame")
+ComboConfigRow.Size = UDim2.new(1, 0, 0, 0)
+ComboConfigRow.AutomaticSize = Enum.AutomaticSize.Y
+ComboConfigRow.BackgroundTransparency = 1
+ComboConfigRow.ZIndex = 5
+ComboConfigRow.Parent = AimPage
+setLO(ComboConfigRow, 10)
 
-local ComboRowLayout = Instance.new("UIListLayout")
-ComboRowLayout.FillDirection = Enum.FillDirection.Horizontal
-ComboRowLayout.Padding = UDim.new(0, 6)
-ComboRowLayout.Parent = ComboRow
+local ConfigLayout = Instance.new("UIListLayout")
+ConfigLayout.FillDirection = Enum.FillDirection.Horizontal
+ConfigLayout.Padding = UDim.new(0, 6)
+ConfigLayout.Parent = ComboConfigRow
 
-local HttpService = game:GetService("HttpService")
-local COMBO_SAVE = "TH_ComboDeck.json"
 local MAX_SLOTS = 5
-
+local COMBO_SAVE = "TH_ComboDeck.json"
+local HttpService = game:GetService("HttpService")
+local comboRunning = {[1] = false, [2] = false}
 local comboState = {
-    [1] = {slots = {""}, btn = nil, lockBtn = nil, slotBtns = {}, slotContainer = nil, addBtn = nil},
-    [2] = {slots = {""}, btn = nil, lockBtn = nil, slotBtns = {}, slotContainer = nil, addBtn = nil},
+    [1] = {slots = {""}, toggleOn = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil},
+    [2] = {slots = {""}, toggleOn = false, gui = nil, container = nil, addBtn = nil, toggleBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil},
 }
 
 local function canFile() return type(readfile) == "function" and type(writefile) == "function" end
@@ -802,9 +812,7 @@ local function findToolByName(name)
     return nil
 end
 
-local comboRunning = {[1] = false, [2] = false}
-
-local function runCombo(idx)
+local function fireComboOnce(idx)
     if comboRunning[idx] then return end
     comboRunning[idx] = true
     task.spawn(function()
@@ -821,7 +829,7 @@ local function runCombo(idx)
                             hum:EquipTool(tool)
                             task.wait(0.01)
                         end
-                        if tool.Parent == char then tool:Activate() end
+                        if tool.Parent == char then pcall(function() tool:Activate() end) end
                         task.wait(0.01)
                     end
                 end
@@ -831,54 +839,74 @@ local function runCombo(idx)
     end)
 end
 
+local function showToast(text)
+    local toast = Instance.new("TextLabel")
+    toast.Size = UDim2.new(0, 220, 0, 28)
+    toast.Position = UDim2.new(0.5, -110, 0.78, 0)
+    toast.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    toast.BackgroundTransparency = 0.1
+    toast.Text = text
+    toast.TextColor3 = Color3.fromRGB(255, 200, 80)
+    toast.Font = Enum.Font.GothamBold
+    toast.TextSize = 11
+    toast.BorderSizePixel = 0
+    toast.ZIndex = 500
+    toast.Parent = TH.MainGui
+    addCorner(toast, 6)
+    task.delay(1.5, function()
+        tween(toast, 0.3, {BackgroundTransparency = 1, TextTransparency = 1})
+        task.wait(0.35)
+        if toast.Parent then toast:Destroy() end
+    end)
+end
+
 local function openToolPicker(comboIdx, slotIdx, onPicked)
-    if isAimLocked then return end
     local picker = Instance.new("Frame")
-    picker.Size = UDim2.fromScale(0.5, 0.6)
-    picker.Position = UDim2.fromScale(0.25, 0.2)
+    picker.Size = UDim2.fromScale(0.55, 0.65)
+    picker.Position = UDim2.fromScale(0.225, 0.175)
     picker.BackgroundColor3 = tAim.background
     picker.BorderSizePixel = 0
-    picker.ZIndex = 200
+    picker.ZIndex = 300
     picker.Parent = TH.MainGui
     addCorner(picker, 8)
-    addStroke(picker, tAim.elementStroke, 1, 0.2)
+    addStroke(picker, tAim.accent, 1, 0.3)
 
     local title = Instance.new("TextLabel")
     title.Size = UDim2.new(1, -20, 0, 24)
     title.Position = UDim2.fromOffset(10, 4)
     title.BackgroundTransparency = 1
-    title.Text = "Combo " .. comboIdx .. " - Slot " .. slotIdx
-    title.TextColor3 = tAim.text
+    title.Text = "Combo " .. comboIdx .. " • Slot " .. slotIdx
+    title.TextColor3 = tAim.accent
     title.Font = Enum.Font.GothamBold
     title.TextSize = 11
     title.TextXAlignment = Enum.TextXAlignment.Left
-    title.ZIndex = 201
+    title.ZIndex = 301
     title.Parent = picker
 
     local closeBtn = Instance.new("TextButton")
-    closeBtn.Size = UDim2.fromOffset(40, 20)
-    closeBtn.Position = UDim2.new(1, -46, 0, 6)
+    closeBtn.Size = UDim2.fromOffset(44, 22)
+    closeBtn.Position = UDim2.new(1, -50, 0, 5)
     closeBtn.BackgroundColor3 = tAim.elementBackground
-    closeBtn.Text = "X"
+    closeBtn.Text = "Đóng"
     closeBtn.TextColor3 = tAim.text
     closeBtn.TextSize = 10
     closeBtn.Font = Enum.Font.GothamBold
     closeBtn.BorderSizePixel = 0
-    closeBtn.ZIndex = 201
+    closeBtn.ZIndex = 301
     closeBtn.Parent = picker
-    addCorner(closeBtn, 4)
+    addCorner(closeBtn, 5)
     closeBtn.MouseButton1Click:Connect(function() picker:Destroy() end)
 
     local scroll = Instance.new("ScrollingFrame")
-    scroll.Size = UDim2.new(1, -12, 1, -34)
-    scroll.Position = UDim2.fromOffset(6, 28)
+    scroll.Size = UDim2.new(1, -12, 1, -36)
+    scroll.Position = UDim2.fromOffset(6, 30)
     scroll.BackgroundTransparency = 1
     scroll.BorderSizePixel = 0
     scroll.ScrollBarThickness = 2
     scroll.ScrollBarImageColor3 = tAim.accent
     scroll.CanvasSize = UDim2.new()
     scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    scroll.ZIndex = 201
+    scroll.ZIndex = 301
     scroll.Parent = picker
 
     local ll = Instance.new("UIListLayout")
@@ -889,16 +917,16 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
         local b = Instance.new("TextButton")
         b.Size = UDim2.new(1, -6, 0, 26)
         b.BackgroundColor3 = tAim.elementBackground
-        b.Text = text
+        b.BackgroundTransparency = 0.3
+        b.Text = "  " .. text
         b.TextColor3 = tAim.text
         b.TextSize = 10
         b.Font = Enum.Font.Gotham
         b.TextXAlignment = Enum.TextXAlignment.Left
         b.BorderSizePixel = 0
-        b.ZIndex = 202
+        b.ZIndex = 302
         b.Parent = scroll
         addCorner(b, 4)
-        local pad = Instance.new("UIPadding"); pad.PaddingLeft = UDim.new(0, 6); pad.Parent = b
         b.MouseButton1Click:Connect(function()
             comboState[comboIdx].slots[slotIdx] = value
             onPicked(value)
@@ -911,113 +939,108 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
     for _, n in ipairs(listTools()) do entry(n, n) end
 end
 
-local function refreshComboColumn(idx)
-    local st = comboState[idx]
-    local col = st.container
-    if not col then return end
+local updateAddBtnVisibility
+local rebuildSlots
 
-    for _, b in ipairs(st.slotBtns) do
+local function createSlotBtn(idx, slotIdx)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 24)
+    btn.BackgroundColor3 = tAim.elementBackground
+    btn.BackgroundTransparency = 0.2
+    btn.Text = (comboState[idx].slots[slotIdx] ~= "" and "  " .. comboState[idx].slots[slotIdx] or "  Slot " .. slotIdx .. ": chọn tool...")
+    btn.TextColor3 = comboState[idx].slots[slotIdx] ~= "" and tAim.text or tAim.subText
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 9
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.BorderSizePixel = 0
+    btn.AutoButtonColor = false
+    btn.ZIndex = 6
+    btn.LayoutOrder = slotIdx
+    btn.Parent = comboState[idx].container.slotList
+    addCorner(btn, 5)
+
+    btn.MouseButton1Click:Connect(function()
+        openToolPicker(idx, slotIdx, function(v)
+            btn.Text = (v ~= "" and "  " .. v or "  Slot " .. slotIdx .. ": chọn tool...")
+            btn.TextColor3 = v ~= "" and tAim.text or tAim.subText
+            updateAddBtnVisibility(idx)
+        end)
+    end)
+    return btn
+end
+
+function updateAddBtnVisibility(idx)
+    local cfg = comboState[idx]
+    if not cfg.addBtn then return end
+    cfg.addBtn.Visible = (#cfg.slots > 0 and cfg.slots[#cfg.slots] ~= "")
+end
+
+function rebuildSlots(idx)
+    local cfg = comboState[idx]
+    for _, b in ipairs(cfg.slotBtns) do
         if b and b.Parent then b:Destroy() end
     end
-    st.slotBtns = {}
-
-    for s = 1, #st.slots do
-        local slotBtn = Instance.new("TextButton")
-        slotBtn.Size = UDim2.new(1, 0, 0, 26)
-        slotBtn.BackgroundColor3 = tAim.elementBackground
-        slotBtn.BackgroundTransparency = 0.2
-        slotBtn.Text = st.slots[s] ~= "" and st.slots[s] or ("Slot " .. s .. ": +")
-        slotBtn.TextColor3 = st.slots[s] ~= "" and tAim.text or tAim.subText
-        slotBtn.Font = Enum.Font.GothamBold
-        slotBtn.TextSize = 9
-        slotBtn.TextXAlignment = Enum.TextXAlignment.Left
-        slotBtn.BorderSizePixel = 0
-        slotBtn.AutoButtonColor = false
-        slotBtn.ZIndex = 6
-        slotBtn.Parent = col
-        addCorner(slotBtn, 5)
-        local pad = Instance.new("UIPadding"); pad.PaddingLeft = UDim.new(0, 8); pad.Parent = slotBtn
-        st.slotBtns[s] = slotBtn
-
-        slotBtn.MouseButton1Click:Connect(function()
-            if st.locked then return end
-            openToolPicker(idx, s, function(v)
-                slotBtn.Text = v ~= "" and v or ("Slot " .. s .. ": +")
-                slotBtn.TextColor3 = v ~= "" and tAim.text or tAim.subText
-            end)
-        end)
+    cfg.slotBtns = {}
+    for s = 1, #cfg.slots do
+        cfg.slotBtns[s] = createSlotBtn(idx, s)
     end
+    updateAddBtnVisibility(idx)
 end
 
 for idx = 1, 2 do
     local col = Instance.new("Frame")
-    col.Size = UDim2.new(0.5, -3, 1, 0)
+    col.Size = UDim2.new(0.5, -3, 0, 0)
+    col.AutomaticSize = Enum.AutomaticSize.Y
     col.BackgroundColor3 = tAim.elementBackground
     col.BackgroundTransparency = 0.4
     col.BorderSizePixel = 0
     col.ZIndex = 5
-    col.Parent = ComboRow
+    col.Parent = ComboConfigRow
     addCorner(col, 6)
+    local colStroke = addStroke(col, tAim.accent, 1, 0.4)
     comboState[idx].container = col
+    comboState[idx].stroke = colStroke
+
+    local colPad = Instance.new("UIPadding")
+    colPad.PaddingTop = UDim.new(0, 4)
+    colPad.PaddingBottom = UDim.new(0, 4)
+    colPad.PaddingLeft = UDim.new(0, 4)
+    colPad.PaddingRight = UDim.new(0, 4)
+    colPad.Parent = col
+
+    local colLayout = Instance.new("UIListLayout")
+    colLayout.Padding = UDim.new(0, 4)
+    colLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    colLayout.Parent = col
 
     local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(1, 0, 0, 20)
+    title.Size = UDim2.new(1, 0, 0, 16)
     title.BackgroundTransparency = 1
-    title.Text = "COMBO " .. idx
+    title.Text = "Combo " .. idx
     title.TextColor3 = tAim.accent
     title.Font = Enum.Font.GothamBold
     title.TextSize = 10
+    title.TextXAlignment = Enum.TextXAlignment.Left
     title.ZIndex = 6
+    title.LayoutOrder = 1
     title.Parent = col
 
     local slotList = Instance.new("Frame")
-    slotList.Size = UDim2.new(1, -8, 1, -80)
-    slotList.Position = UDim2.fromOffset(4, 22)
+    slotList.Size = UDim2.new(1, 0, 0, 0)
+    slotList.AutomaticSize = Enum.AutomaticSize.Y
     slotList.BackgroundTransparency = 1
     slotList.ZIndex = 6
+    slotList.LayoutOrder = 2
     slotList.Parent = col
+    col.slotList = slotList
 
     local slLayout = Instance.new("UIListLayout")
-    slLayout.Padding = UDim.new(0, 4)
+    slLayout.Padding = UDim.new(0, 3)
+    slLayout.SortOrder = Enum.SortOrder.LayoutOrder
     slLayout.Parent = slotList
 
-    local function rebuildSlots()
-        for _, c in ipairs(slotList:GetChildren()) do
-            if c:IsA("TextButton") then c:Destroy() end
-        end
-        comboState[idx].slotBtns = {}
-        for s = 1, #comboState[idx].slots do
-            local slotBtn = Instance.new("TextButton")
-            slotBtn.Size = UDim2.new(1, 0, 0, 26)
-            slotBtn.BackgroundColor3 = tAim.elementBackground
-            slotBtn.BackgroundTransparency = 0.2
-            slotBtn.Text = comboState[idx].slots[s] ~= "" and comboState[idx].slots[s] or ("Slot " .. s .. ": +")
-            slotBtn.TextColor3 = comboState[idx].slots[s] ~= "" and tAim.text or tAim.subText
-            slotBtn.Font = Enum.Font.GothamBold
-            slotBtn.TextSize = 9
-            slotBtn.TextXAlignment = Enum.TextXAlignment.Left
-            slotBtn.BorderSizePixel = 0
-            slotBtn.AutoButtonColor = false
-            slotBtn.ZIndex = 6
-            slotBtn.Parent = slotList
-            addCorner(slotBtn, 5)
-            local pad = Instance.new("UIPadding"); pad.PaddingLeft = UDim.new(0, 8); pad.Parent = slotBtn
-            comboState[idx].slotBtns[s] = slotBtn
-
-            slotBtn.MouseButton1Click:Connect(function()
-                if comboState[idx].locked then return end
-                openToolPicker(idx, s, function(v)
-                    slotBtn.Text = v ~= "" and v or ("Slot " .. s .. ": +")
-                    slotBtn.TextColor3 = v ~= "" and tAim.text or tAim.subText
-                end)
-            end)
-        end
-    end
-    comboState[idx].rebuildSlots = rebuildSlots
-
     local addBtn = Instance.new("TextButton")
-    addBtn.Size = UDim2.new(1, -8, 0, 22)
-    addBtn.Position = UDim2.new(0, 4, 1, -58)
+    addBtn.Size = UDim2.new(1, 0, 0, 22)
     addBtn.BackgroundColor3 = tAim.elementBackground
     addBtn.BackgroundTransparency = 0.1
     addBtn.Text = "+ Thêm slot"
@@ -1027,98 +1050,208 @@ for idx = 1, 2 do
     addBtn.BorderSizePixel = 0
     addBtn.AutoButtonColor = false
     addBtn.ZIndex = 6
+    addBtn.LayoutOrder = 3
+    addBtn.Visible = false
     addBtn.Parent = col
     addCorner(addBtn, 5)
     comboState[idx].addBtn = addBtn
 
-    local controlRow = Instance.new("Frame")
-    controlRow.Size = UDim2.new(1, -8, 0, 28)
-    controlRow.Position = UDim2.new(0, 4, 1, -30)
-    controlRow.BackgroundTransparency = 1
-    controlRow.ZIndex = 6
-    controlRow.Parent = col
-
-    local ctrlLayout = Instance.new("UIListLayout")
-    ctrlLayout.FillDirection = Enum.FillDirection.Horizontal
-    ctrlLayout.Padding = UDim.new(0, 4)
-    ctrlLayout.Parent = controlRow
-
-    local onBtn = Instance.new("TextButton")
-    onBtn.Size = UDim2.new(0.5, -2, 1, 0)
-    onBtn.BackgroundColor3 = tAim.elementBackground
-    onBtn.BackgroundTransparency = 0.15
-    onBtn.Text = "OFF"
-    onBtn.TextColor3 = tAim.subText
-    onBtn.Font = Enum.Font.GothamBold
-    onBtn.TextSize = 9
-    onBtn.BorderSizePixel = 0
-    onBtn.AutoButtonColor = false
-    onBtn.ZIndex = 6
-    onBtn.Parent = controlRow
-    addCorner(onBtn, 5)
-    comboState[idx].btn = onBtn
-
-    local lockBtn = Instance.new("TextButton")
-    lockBtn.Size = UDim2.new(0.5, -2, 1, 0)
-    lockBtn.BackgroundColor3 = tAim.elementBackground
-    lockBtn.BackgroundTransparency = 0.15
-    lockBtn.Text = "🔒"
-    lockBtn.TextColor3 = tAim.accent
-    lockBtn.Font = Enum.Font.GothamBold
-    lockBtn.TextSize = 11
-    lockBtn.BorderSizePixel = 0
-    lockBtn.AutoButtonColor = false
-    lockBtn.ZIndex = 6
-    lockBtn.Parent = controlRow
-    addCorner(lockBtn, 5)
-    comboState[idx].lockBtn = lockBtn
-
-    onBtn.MouseButton1Click:Connect(function()
-        if comboState[idx].locked then return end
-        local st = comboState[idx]
-        local t = Themes[TH.currentTheme]
-        if st.btn.Text == "OFF" then
-            st.btn.Text = "ON"
-            st.btn.BackgroundColor3 = t.accent
-            st.btn.TextColor3 = t.tabSelectedText
-            task.spawn(function()
-                while comboState[idx].btn.Text == "ON" do
-                    runCombo(idx)
-                    task.wait(0.1)
-                end
-            end)
-        else
-            st.btn.Text = "OFF"
-            st.btn.BackgroundColor3 = t.elementBackground
-            st.btn.TextColor3 = t.subText
-        end
-    end)
-
-    lockBtn.MouseButton1Click:Connect(function()
-        local st = comboState[idx]
-        st.locked = not st.locked
-        if st.locked then
-            st.lockBtn.Text = "🔒"
-            st.lockBtn.TextColor3 = tAim.accent
-            st.btn.Text = "OFF"
-            st.btn.BackgroundColor3 = tAim.elementBackground
-            st.btn.TextColor3 = tAim.subText
-        else
-            st.lockBtn.Text = "🔓"
-            st.lockBtn.TextColor3 = tAim.accentLight or tAim.accent
-        end
-    end)
-
     addBtn.MouseButton1Click:Connect(function()
-        if comboState[idx].locked then return end
-        if #comboState[idx].slots >= MAX_SLOTS then return end
+        if #comboState[idx].slots >= MAX_SLOTS then
+            showToast("Đã đạt giới hạn " .. MAX_SLOTS .. " slot!")
+            return
+        end
         table.insert(comboState[idx].slots, "")
-        rebuildSlots()
+        rebuildSlots(idx)
         saveComboCfg()
     end)
 
-    rebuildSlots()
+    local toggleBtn = Instance.new("TextButton")
+    toggleBtn.Size = UDim2.new(1, 0, 0, 26)
+    toggleBtn.BackgroundColor3 = tAim.elementBackground
+    toggleBtn.BackgroundTransparency = 0.1
+    toggleBtn.Text = "⚡ COMBO " .. idx .. ": OFF"
+    toggleBtn.TextColor3 = tAim.accent
+    toggleBtn.Font = Enum.Font.GothamBold
+    toggleBtn.TextSize = 9
+    toggleBtn.BorderSizePixel = 0
+    toggleBtn.AutoButtonColor = false
+    toggleBtn.ZIndex = 6
+    toggleBtn.LayoutOrder = 4
+    toggleBtn.Parent = col
+    addCorner(toggleBtn, 5)
+    local toggleStroke = addStroke(toggleBtn, tAim.accent, 1, 0.3)
+    comboState[idx].toggleBtn = toggleBtn
+    comboState[idx].btnStroke = toggleStroke
+
+    toggleBtn.MouseEnter:Connect(function()
+        tween(toggleBtn, 0.15, {BackgroundTransparency = 0})
+        tween(toggleStroke, 0.15, {Transparency = 0})
+    end)
+    toggleBtn.MouseLeave:Connect(function()
+        if not comboState[idx].toggleOn then
+            tween(toggleBtn, 0.15, {BackgroundTransparency = 0.1})
+            tween(toggleStroke, 0.15, {Transparency = 0.3})
+        end
+    end)
+
+    rebuildSlots(idx)
 end
+
+local function createComboExecGui(idx)
+    if comboState[idx].gui and comboState[idx].gui.Parent then return comboState[idx].gui end
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "TH_ComboExec_" .. idx
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.DisplayOrder = 2002 + idx
+    gui.Parent = PlayerGui
+
+    local accent = tAim.accent
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 120, 0, 44)
+    frame.Position = UDim2.new(0.5, (idx == 1 and -130 or 10), 0.5, -22)
+    frame.BackgroundColor3 = tAim.elementBackground
+    frame.BackgroundTransparency = 0.05
+    frame.BorderSizePixel = 0
+    frame.Active = true
+    frame.ZIndex = 2
+    frame.Parent = gui
+    addCorner(frame, 10)
+    local stroke = addStroke(frame, accent, 2, 0.1)
+
+    local fireBtn = Instance.new("TextButton")
+    fireBtn.Size = UDim2.new(1, 0, 1, 0)
+    fireBtn.BackgroundTransparency = 1
+    fireBtn.Text = "⚡ COMBO " .. idx
+    fireBtn.TextColor3 = accent
+    fireBtn.Font = Enum.Font.GothamBold
+    fireBtn.TextSize = 13
+    fireBtn.BorderSizePixel = 0
+    fireBtn.AutoButtonColor = false
+    fireBtn.ZIndex = 3
+    fireBtn.Parent = frame
+
+    local dragHint = Instance.new("TextLabel")
+    dragHint.Size = UDim2.new(0, 14, 0, 14)
+    dragHint.Position = UDim2.new(1, -16, 0, 2)
+    dragHint.BackgroundTransparency = 1
+    dragHint.Text = "✥"
+    dragHint.TextColor3 = tAim.subText
+    dragHint.Font = Enum.Font.GothamBold
+    dragHint.TextSize = 9
+    dragHint.ZIndex = 4
+    dragHint.Parent = frame
+
+    local dragging, dragInput, dragStart, startPos, didMove = false, nil, nil, nil, false
+    fireBtn.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+            dragStart = input.Position
+            startPos = frame.Position
+            didMove = false
+            dragging = not isAimLocked
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if not gui.Parent then return end
+        if input ~= dragInput then return end
+        if not dragging then return end
+        local delta = input.Position - dragStart
+        if delta.Magnitude > 5 then
+            didMove = true
+            frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if not gui.Parent then return end
+        if input ~= dragInput then return end
+        local wasClick = not didMove
+        dragging = false
+        dragInput = nil
+        if wasClick and isAimLocked then
+            task.spawn(function() fireComboOnce(idx) end)
+        end
+    end)
+
+    local function refresh()
+        if isAimLocked then
+            stroke.Color = accent
+            stroke.Transparency = 0.05
+            dragHint.Text = "🔒"
+            dragHint.TextColor3 = accent
+            fireBtn.TextColor3 = accent
+        else
+            stroke.Color = accent
+            stroke.Transparency = 0.35
+            dragHint.Text = "🔓"
+            dragHint.TextColor3 = tAim.subText
+            fireBtn.TextColor3 = accent
+        end
+    end
+    refresh()
+
+    comboState[idx].gui = gui
+    comboState[idx].guiRefresh = refresh
+    aimGuiRefs["combo" .. idx] = {gui = gui, refresh = refresh}
+    return gui
+end
+
+for idx = 1, 2 do
+    local cfg = comboState[idx]
+    cfg.toggleBtn.MouseButton1Click:Connect(function()
+        cfg.toggleOn = not cfg.toggleOn
+        if cfg.toggleOn then
+            cfg.toggleBtn.Text = "⚡ COMBO " .. idx .. ": ON"
+            cfg.toggleBtn.BackgroundColor3 = tAim.accent
+            cfg.toggleBtn.TextColor3 = tAim.tabSelectedText
+            tween(cfg.btnStroke, 0.2, {Color = tAim.accentLight or tAim.accent, Transparency = 0})
+            createComboExecGui(idx)
+        else
+            cfg.toggleBtn.Text = "⚡ COMBO " .. idx .. ": OFF"
+            cfg.toggleBtn.BackgroundColor3 = tAim.elementBackground
+            cfg.toggleBtn.TextColor3 = tAim.accent
+            tween(cfg.btnStroke, 0.2, {Color = tAim.accent, Transparency = 0.3})
+            if cfg.gui and cfg.gui.Parent then cfg.gui:Destroy() end
+            cfg.gui = nil
+            aimGuiRefs["combo" .. idx] = nil
+        end
+    end)
+end
+
+table.insert(TH.themeRefreshers, function(t)
+    ComboHeader.TextColor3 = t.accent
+    ComboDivider.BackgroundColor3 = t.elementStroke
+    for idx = 1, 2 do
+        local cfg = comboState[idx]
+        if cfg.container then
+            cfg.container.BackgroundColor3 = t.elementBackground
+            if cfg.stroke then cfg.stroke.Color = t.accent end
+        end
+        for _, b in ipairs(cfg.slotBtns) do
+            if b and b.Parent then
+                b.BackgroundColor3 = t.elementBackground
+            end
+        end
+        if cfg.addBtn then
+            cfg.addBtn.BackgroundColor3 = t.elementBackground
+            cfg.addBtn.TextColor3 = t.accent
+        end
+        if cfg.toggleBtn then
+            if cfg.toggleOn then
+                cfg.toggleBtn.BackgroundColor3 = t.accent
+                cfg.toggleBtn.TextColor3 = t.tabSelectedText
+                if cfg.btnStroke then cfg.btnStroke.Color = t.accentLight or t.accent end
+            else
+                cfg.toggleBtn.BackgroundColor3 = t.elementBackground
+                cfg.toggleBtn.TextColor3 = t.accent
+                if cfg.btnStroke then cfg.btnStroke.Color = t.accent end
+            end
+        end
+    end
+end)
 
 table.insert(TH.themeRefreshers, function(t)
     ComboSectionLbl.TextColor3 = t.subText
