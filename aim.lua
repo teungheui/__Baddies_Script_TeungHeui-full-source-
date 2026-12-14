@@ -1027,50 +1027,55 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
     ll.Padding = UDim.new(0, 3)
     ll.Parent = scroll
 
-    local function entry(text, value, iconId)
-        local b = Instance.new("TextButton")
-        b.Size = UDim2.new(1, -6, 0, 30)
-        b.BackgroundColor3 = tAim.elementBackground
-        b.BackgroundTransparency = 0.3
-        b.Text = "  " .. text
-        b.TextColor3 = tAim.text
-        b.TextSize = 10
-        b.Font = Enum.Font.Gotham
-        b.TextXAlignment = Enum.TextXAlignment.Left
-        b.BorderSizePixel = 0
-        b.ZIndex = 302
-        b.Parent = scroll
-        addCorner(b, 4)
-        
-        if iconId and iconId ~= "" then
-            local img = Instance.new("ImageLabel")
-            img.Size = UDim2.fromOffset(20, 20)
-            img.Position = UDim2.fromOffset(4, 5)
-            img.BackgroundTransparency = 1
-            img.Image = iconId
-            img.ZIndex = 303
-            img.Parent = b
-            local pad = Instance.new("UIPadding")
-            pad.PaddingLeft = UDim.new(0, 28)
-            pad.Parent = b
-        end
+local function entry(text, value, iconId)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -6, 0, 30)
+    b.BackgroundColor3 = tAim.elementBackground
+    b.BackgroundTransparency = 0.3
+    b.Text = text
+    b.TextColor3 = tAim.text
+    b.TextSize = 10
+    b.Font = Enum.Font.Gotham
+    b.TextXAlignment = Enum.TextXAlignment.Left
+    b.BorderSizePixel = 0
+    b.ZIndex = 302
+    b.Parent = scroll
+    addCorner(b, 4)
 
-        b.MouseButton1Click:Connect(function()
-            if value ~= "" then
-                for i, v in ipairs(comboState[comboIdx].slots) do
-                    if v == value and i ~= slotIdx then
-                        showToast("Tool này đã có trong Combo " .. comboIdx .. "!")
-                        return
-                    end
-                end
-            end
-            comboState[comboIdx].slots[slotIdx] = value
-            onPicked(value, iconId)
-            saveComboCfg()
-            picker:Destroy()
-        end)
+    local pad = Instance.new("UIPadding")
+    pad.PaddingLeft = UDim.new(0, 8)
+    pad.Parent = b
+
+    if iconId and iconId ~= "" then
+        local img = Instance.new("ImageLabel")
+        img.Size = UDim2.fromOffset(20, 20)
+        img.Position = UDim2.new(0, 5, 0.5, -10)
+        img.BackgroundTransparency = 1
+        img.Image = iconId
+        img.ScaleType = Enum.ScaleType.Fit
+        img.ZIndex = 303
+        img.Parent = b
+
+        pad.PaddingLeft = UDim.new(0, 32)
     end
 
+    b.MouseButton1Click:Connect(function()
+        if value ~= "" then
+            for i, v in ipairs(comboState[comboIdx].slots) do
+                if v == value and i ~= slotIdx then
+                    showToast("Tool này đã có trong Combo " .. comboIdx .. "!")
+                    return
+                end
+            end
+        end
+
+        comboState[comboIdx].slots[slotIdx] = value
+        onPicked(value, iconId)
+        saveComboCfg()
+        picker:Destroy()
+    end)
+end
+    
     entry("— Xóa —", "", "")
     for _, item in ipairs(listTools()) do entry(item.name, item.name, item.icon) end
 end
