@@ -45,7 +45,7 @@ ModeSectionLbl.Parent = AimPage
 setLO(ModeSectionLbl, 2)
 
 local ModeRow = Instance.new("Frame")
-ModeRow.Size = UDim2.new(1, 0, 0, 32)
+ModeRow.Size = UDim2.new(1, 0, 0, 34)
 ModeRow.BackgroundTransparency = 1
 ModeRow.ZIndex = 5
 ModeRow.Parent = AimPage
@@ -364,11 +364,24 @@ local function getToolsByList(valid)
     return tools
 end
 
-local function giveBoard()
+local function getEquippedBoard()
+    local char = Player.Character
+    if not char then return nil end
+    for _, tool in ipairs(char:GetChildren()) do
+        if tool:IsA("Tool") and string.find(string.lower(tool.Name), "board") then
+            return tool
+        end
+    end
+    return nil
+end
+
+local function giveBoard(oldTool)
     pcall(function()
-        local board
         local char = Player.Character
         if not char then return end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not hum then return end
+        local board
         for _, tool in pairs(char:GetChildren()) do
             if tool:IsA("Tool") and string.find(string.lower(tool.Name), "board") then board = tool break end
         end
@@ -381,12 +394,20 @@ local function giveBoard()
             end
         end
         if not board then return end
-        if board.Parent ~= char then
-            local hum = char:FindFirstChildOfClass("Humanoid")
-            if hum then hum:EquipTool(board) else board.Parent = char end
-            task.wait(0.15)
+        local wasHoldingBoard = oldTool and string.find(string.lower(oldTool.Name), "board")
+        if wasHoldingBoard then
+            if board.Parent ~= char then
+                hum:EquipTool(board)
+                task.wait(0.15)
+            end
+            if board:IsDescendantOf(char) then pcall(function() board:Activate() end) end
+        else
+            if oldTool and oldTool.Parent ~= char then
+                hum:EquipTool(oldTool)
+                task.wait(0.15)
+            end
+            if board.Parent == char then pcall(function() board:Activate() end) end
         end
-        if board:IsDescendantOf(char) then pcall(function() board:Activate() end) end
     end)
 end
 
@@ -489,17 +510,17 @@ local function fireSnowOnce()
     local char = Player.Character
     if not char then return end
 
-    local origin, direction
     if aimMode == "shiftlock" then
-        origin, direction = getCameraAim()
+        local origin, direction = getCameraAim()
         if not origin or not direction then return end
         local look = direction.Unit
+
         local function partContains(part, p)
             local lp = part.CFrame:PointToObjectSpace(p)
             local h = part.Size * 0.5
             return math.abs(lp.X) <= h.X and math.abs(lp.Y) <= h.Y and math.abs(lp.Z) <= h.Z
         end
-        for _ = 1, 10 do
+        for _ = 1, 15 do
             local inside = false
             for _, v in ipairs(char:GetChildren()) do
                 if v:IsA("BasePart") and partContains(v, origin) then inside = true break end
@@ -507,13 +528,30 @@ local function fireSnowOnce()
             if not inside then break end
             origin = origin + look * 0.8
         end
+
         local targetPos = origin + look * 200
+        local oldTool = char:FindFirstChildOfClass("Tool")
         local tools = getToolsByList(VALID_SNOW)
         if #tools == 0 then return end
+
+        for _, tool in ipairs(tools) do
+            tool.Parent = char
+        end
+        RunService.Heartbeat:Wait()
+
         for i = 1, #tools do
             pcall(function() snowRemote:FireServer(origin, look, targetPos) end)
         end
-        task.spawn(giveBoard)
+
+        if oldTool then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then pcall(function() hum:UnequipTools() end) end
+            task.wait()
+            oldTool.Parent = char
+            RunService.Heartbeat:Wait()
+        end
+
+        giveBoard(oldTool)
         return
     end
 
@@ -525,7 +563,7 @@ local function fireSnowOnce()
     local hrp = targetChar:FindFirstChild("HumanoidRootPart")
     if not hrp then return end
     local oldTool = char:FindFirstChildOfClass("Tool")
-    origin = char:FindFirstChild("Head") and char.Head.Position or (char.HumanoidRootPart and char.HumanoidRootPart.Position) or Vector3.zero
+    local origin = char:FindFirstChild("Head") and char.Head.Position or (char.HumanoidRootPart and char.HumanoidRootPart.Position) or Vector3.zero
     do
         local look = (hrp.Position - origin).Unit
         local function partContains(part, p)
@@ -558,7 +596,7 @@ local function fireSnowOnce()
         oldTool.Parent = char
         RunService.Heartbeat:Wait()
     end
-    giveBoard()
+    giveBoard(oldTool)
 end
 
 local function getGroundPosition(hrp)
@@ -590,11 +628,18 @@ local function fireRpgOnce()
         local tools = getToolsByList(VALID_RPG)
         local rpg = tools[1]
         if not rpg then return end
+        local oldTool = char:FindFirstChildOfClass("Tool")
+        rpg.Parent = char
+        task.wait(0.02)
         local aimPoint = getGroundPositionFromCamera()
         if not aimPoint then return end
         pcall(function() rpgRemote:FireServer(aimPoint) end)
         pcall(function() if rpgReloadRemote then rpgReloadRemote:FireServer() end end)
-        task.spawn(giveBoard)
+        task.wait(0.6)
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then hum:UnequipTools() end
+        if oldTool then task.wait() oldTool.Parent = char end
+        giveBoard(oldTool)
         return
     end
 
@@ -619,7 +664,7 @@ local function fireRpgOnce()
     local hum = char:FindFirstChildOfClass("Humanoid")
     if hum then hum:UnequipTools() end
     if oldTool then task.wait() oldTool.Parent = char end
-    giveBoard()
+    giveBoard(oldTool)
 end
 
 local isAimLocked = false
