@@ -511,6 +511,7 @@ local function fireSnowOnce()
     if not snowRemote then return end
     local char = Player.Character
     if not char then return end
+    local oldTool = char:FindFirstChildOfClass("Tool")
 
     if aimMode == "shiftlock" then
         local origin, direction = getCameraAim()
@@ -542,6 +543,11 @@ local function fireSnowOnce()
         local hum = char:FindFirstChildOfClass("Humanoid")
         if hum then pcall(function() hum:UnequipTools() end) end
         task.wait()
+        if oldTool and oldTool.Parent ~= char then
+            oldTool.Parent = char
+            RunService.Heartbeat:Wait()
+        end
+        giveBoard()
         return
     end
 
@@ -552,7 +558,6 @@ local function fireSnowOnce()
     if not targetHum or targetHum.Health <= 0 then return end
     local hrp = targetChar:FindFirstChild("HumanoidRootPart")
     if not hrp then return end
-    local oldTool = char:FindFirstChildOfClass("Tool")
     local origin = char:FindFirstChild("Head") and char.Head.Position or (char.HumanoidRootPart and char.HumanoidRootPart.Position) or Vector3.zero
     do
         local look = (hrp.Position - origin).Unit
@@ -598,6 +603,7 @@ local function fireRpgOnce()
     if not rpgRemote then return end
     local char = Player.Character
     if not char then return end
+    local oldTool = char:FindFirstChildOfClass("Tool")
 
     if aimMode == "shiftlock" then
         local tools = getToolsByList(VALID_RPG)
@@ -612,6 +618,12 @@ local function fireRpgOnce()
         task.wait(0.6)
         local hum = char:FindFirstChildOfClass("Humanoid")
         if hum then hum:UnequipTools() end
+        task.wait()
+        if oldTool and oldTool.Parent ~= char then
+            oldTool.Parent = char
+            RunService.Heartbeat:Wait()
+        end
+        giveBoard()
         return
     end
 
@@ -625,7 +637,6 @@ local function fireRpgOnce()
     local tools = getToolsByList(VALID_RPG)
     local rpg = tools[1]
     if not rpg then return end
-    local oldTool = char:FindFirstChildOfClass("Tool")
     rpg.Parent = char
     task.wait(0.02)
     local aimPoint = getGroundPosition(hrp)
