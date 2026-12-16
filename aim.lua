@@ -794,15 +794,8 @@ local function doSnowReload(goldenTool, snowTool)
         if not hum then snowReloading = false return end
 
         local oldTool = char:FindFirstChildOfClass("Tool")
-        local board = getEquippedBoard()
-        local origSpeed = hum.WalkSpeed
-        local speedConn
-        speedConn = RunService.Stepped:Connect(function()
-            if hum and hum.Parent and hum.WalkSpeed < origSpeed then
-                hum.WalkSpeed = origSpeed
-            end
-        end)
 
+        -- Gắn 2 tool cùng lúc (giống hệt lúc bắn)
         if goldenTool and snowTool then
             snowTool.Parent = char
             goldenTool.Parent = char
@@ -813,57 +806,24 @@ local function doSnowReload(goldenTool, snowTool)
         end
         RunService.Heartbeat:Wait()
 
+        -- Chạy remote 1 lần duy nhất
         if snowReloadRemote then
             pcall(function() snowReloadRemote:FireServer() end)
         end
 
         task.wait(0.2)
 
-        local bp = Player:FindFirstChild("Backpack") or char
-        if goldenTool and goldenTool.Parent == char then goldenTool.Parent = bp end
-        if snowTool and snowTool.Parent == char then snowTool.Parent = bp end
+        -- Trả tool cũ ngay, kệ nó là snow hay gì
         if hum then pcall(function() hum:UnequipTools() end) end
         task.wait()
-
         if oldTool and oldTool.Parent ~= char then
             oldTool.Parent = char
             RunService.Heartbeat:Wait()
         end
-        if board and board.Parent == char then
-            pcall(function() board:Activate() end)
-        end
-        if speedConn then speedConn:Disconnect() end
 
         snowReloading = false
     end)
 end
-
-task.spawn(function()
-    while true do
-        task.wait(0.2)
-        if autoSnowReload and not snowReloading and snowReloadRemote then
-            local golden = findToolByName(GOLDEN_NAME)
-            local snow = findToolByName(SNOW_NAME)
-
-            if golden and snow then
-                local ammo = snow:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(golden, snow)
-                end
-            elseif snow then
-                local ammo = snow:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(nil, snow)
-                end
-            elseif golden then
-                local ammo = golden:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(golden, nil)
-                end
-            end
-        end
-    end
-end)
 
 local AutoReloadRow = Instance.new("Frame")
 AutoReloadRow.Size = UDim2.new(1, 0, 0, 22)
