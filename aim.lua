@@ -965,88 +965,114 @@ LockAimBtn.MouseButton1Click:Connect(function()
     updateAimLockVisuals()
 end)
 
--- ============================================================
--- NẠP ĐẠN SNOW (1 block duy nhất)
--- ============================================================
 local autoSnowReload = false
 local snowReloading = false
+local snowLastRun = 0
+
+local SNOW_POLL      = 1.0
+local SNOW_COOLDOWN  = 1.6
+local SNOW_AMMO_WAIT = 2.0
+local SNOW_AMMO_KEYS = {"Ammo", "ammo", "AmmoCount", "ammoCount", "Ammunition"}
 
 local function findToolByName(name)
     local char = Player.Character
+    if char then
+        for _, v in ipairs(char:GetChildren()) do
+            if v:IsA("Tool") and v.Name == name then return v end
+        end
+    end
     local bp = Player:FindFirstChild("Backpack")
-    for _, container in ipairs({char, bp}) do
-        if container then
-            for _, tool in ipairs(container:GetChildren()) do
-                if tool:IsA("Tool") and tool.Name == name then
-                    return tool
-                end
-            end
+    if bp then
+        for _, v in ipairs(bp:GetChildren()) do
+            if v:IsA("Tool") and v.Name == name then return v end
         end
     end
     return nil
 end
 
-local function doSnowReload(goldenTool, snowTool)
+local function readSnowAmmo(tool)
+    if not tool then return nil end
+    for _, k in ipairs(SNOW_AMMO_KEYS) do
+        local v = tool:GetAttribute(k)
+        if type(v) == "number" then return v end
+    end
+    return nil
+end
+
+local function runSnowCycle(golden, snow)
     if snowReloading then return end
+    if os.clock() - snowLastRun < SNOW_COOLDOWN then return end
+
+    local char = Player.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+
+    local main = snow or golden
+    if not main then return end
+
     snowReloading = true
+    snowLastRun = os.clock()
 
-    task.spawn(function()
-        local char = Player.Character
-        if not char then snowReloading = false return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then snowReloading = false return end
+    local oldTool   = char:FindFirstChildOfClass("Tool")
+    local goldenWas = golden and golden.Parent == char
+    local snowWas   = snow and snow.Parent == char
 
-        local oldTool = char:FindFirstChildOfClass("Tool")
+    -- (1) gắn 2 tool trong CÙNG 1 frame
+    if golden and not goldenWas then golden.Parent = char end
+    if snow and not snowWas then snow.Parent = char end
+    RunService.Heartbeat:Wait()
 
-        if goldenTool and snowTool then
-            snowTool.Parent = char
-            goldenTool.Parent = char
-        elseif snowTool then
-            snowTool.Parent = char
-        elseif goldenTool then
-            goldenTool.Parent = char
+    -- (2) fire reload
+    if snowReloadRemote then
+        pcall(function() snowReloadRemote:FireServer() end)
+    end
+    task.wait(0.25)
+
+    -- (3) trả 2 tool về túi — chỉ đụng đúng 2 tool mình đã lấy lên
+    local charNow = Player.Character
+    local bpNow = Player:FindFirstChild("Backpack")
+    local alive = (charNow == char) and char.Parent ~= nil
+
+    if alive and bpNow then
+        if golden and not goldenWas and golden.Parent == char then golden.Parent = bpNow end
+        if snow and not snowWas and snow.Parent == char then snow.Parent = bpNow end
+
+        -- (4) giữ tool cũ trên tay
+        if oldTool and oldTool.Parent == char then
+            pcall(function() hum:EquipTool(oldTool) end)
         end
-        RunService.Heartbeat:Wait()
+    end
+    RunService.Heartbeat:Wait()
 
-        if snowReloadRemote then
-            pcall(function() snowReloadRemote:FireServer() end)
-        end
+    -- (5) chờ đạn hồi
+    local deadline = os.clock() + SNOW_AMMO_WAIT
+    while os.clock() < deadline do
+        local a = readSnowAmmo(main)
+        if a and a > 0 then break end
+        task.wait(0.1)
+    end
 
-        task.wait(0.2)
-
-        if hum then pcall(function() hum:UnequipTools() end) end
-        task.wait()
-        if oldTool and oldTool.Parent ~= char then
-            oldTool.Parent = char
-            RunService.Heartbeat:Wait()
-        end
-
-        snowReloading = false
-    end)
+    snowReloading = false
 end
 
 task.spawn(function()
     while true do
-        task.wait(0.2)
-        if autoSnowReload and not snowReloading and snowReloadRemote then
-            local golden = findToolByName(GOLDEN_NAME)
-            local snow = findToolByName(SNOW_NAME)
+        task.wait(SNOW_POLL)
+        if autoSnowReload and not snowReloading then
+            local ok, err = pcall(function()
+                local golden = findToolByName(GOLDEN_NAME)
+                local snow   = findToolByName(SNOW_NAME)
+                if not golden and not snow then return end
 
-            if golden and snow then
-                local ammo = snow:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(golden, snow)
+                local a = readSnowAmmo(snow)
+                if a == nil then a = readSnowAmmo(golden) end
+                if a ~= nil and a <= 0 then
+                    runSnowCycle(golden, snow)
                 end
-            elseif snow then
-                local ammo = snow:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(nil, snow)
-                end
-            elseif golden then
-                local ammo = golden:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(golden, nil)
-                end
+            end)
+            if not ok then
+                warn()
             end
         end
     end
