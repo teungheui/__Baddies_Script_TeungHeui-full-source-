@@ -399,18 +399,18 @@ end
 
 local function getEquippedTool()
     local char = Player.Character
-    if char then
-        return char:FindFirstChildOfClass("Tool")
-    end
-    return nil
+    if not char then return nil end
+    return char:FindFirstChildOfClass("Tool")
 end
 
 local function equipToolRaw(tool)
     if not tool or not tool.Parent then return end
     local char = Player.Character
     if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
     if tool.Parent ~= char then
-        tool.Parent = char
+        pcall(function() hum:EquipTool(tool) end)
         markSwap()
     end
 end
@@ -455,29 +455,20 @@ local function withToolSwap(toolsToEquip, fireFn, oldTool)
     local ok = pcall(function()
         local char = Player.Character
         if not char then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then return end
         if not oldTool then
             oldTool = char:FindFirstChildOfClass("Tool")
         end
         for _, t in ipairs(toolsToEquip) do
-            if t and t.Parent ~= char then
-                t.Parent = char
-            end
+            equipToolRaw(t)
         end
         RunService.Heartbeat:Wait()
         fireFn()
         RunService.Heartbeat:Wait()
-        pcall(function() hum:UnequipTools() end)
-        task.wait()
+        for _, t in ipairs(toolsToEquip) do
+            unequipRaw(t)
+        end
         if oldTool then
-            if oldTool.Parent ~= char then
-                oldTool.Parent = char
-            end
-            RunService.Heartbeat:Wait()
-            if string.find(string.lower(oldTool.Name), "board") then
-                pcall(function() oldTool:Activate() end)
-            end
+            restoreOldTool(oldTool)
         end
     end)
     toolBusy = false
@@ -1153,8 +1144,8 @@ local HttpService = game:GetService("HttpService")
 local comboRunning = {[1] = false, [2] = false}
 
 local comboState = {
-    [1] = {slots = {"", "", "", "", ""}, toggleOn = false, locked = false, gui = nil, container = nil, slotList = nil, toggleBtn = nil, lockBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil, lockStroke = nil, guiRefresh = nil},
-    [2] = {slots = {"", "", "", "", ""}, toggleOn = false, locked = false, gui = nil, container = nil, slotList = nil, toggleBtn = nil, lockBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil, lockStroke = nil, guiRefresh = nil},
+    [1] = {slots = {"", "", "", "", ""}, toggleOn = false, locked = false, gui = nil, container = nil, toggleBtn = nil, lockBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil, lockStroke = nil},
+    [2] = {slots = {"", "", "", "", ""}, toggleOn = false, locked = false, gui = nil, container = nil, toggleBtn = nil, lockBtn = nil, slotBtns = {}, stroke = nil, btnStroke = nil, lockStroke = nil},
 }
 
 local function canFile() return type(readfile) == "function" and type(writefile) == "function" end
@@ -1844,6 +1835,7 @@ table.insert(TH.themeRefreshers, function(t)
         LockAimBtn.TextColor3 = t.accent
         LockAimStroke.Color = t.accent
     end
+    if HintLbl then HintLbl.TextColor3 = t.subText end
     ComboHeader.TextColor3 = t.accent
     ComboDivider.BackgroundColor3 = t.elementStroke
     for idx = 1, 2 do
