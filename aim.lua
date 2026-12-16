@@ -16,10 +16,6 @@ local AimPage = TH.CreatePage("Aim")
 local tAim = Themes[TH.currentTheme]
 local function setLO(obj, n) if obj and obj:IsA("GuiObject") then obj.LayoutOrder = n end end
 
-TH.aim = TH.aim or {}
-local aimMode = "target"
-TH.aim.mode = aimMode
-
 local AimHeader = Instance.new("TextLabel")
 AimHeader.Size = UDim2.new(1, 0, 0, 20)
 AimHeader.BackgroundTransparency = 1
@@ -32,57 +28,6 @@ AimHeader.ZIndex = 5
 AimHeader.Parent = AimPage
 setLO(AimHeader, 1)
 
-local ModeSectionLbl = Instance.new("TextLabel")
-ModeSectionLbl.Size = UDim2.new(1, 0, 0, 14)
-ModeSectionLbl.BackgroundTransparency = 1
-ModeSectionLbl.Text = "CHẾ ĐỘ AIM"
-ModeSectionLbl.TextColor3 = tAim.subText
-ModeSectionLbl.Font = Enum.Font.GothamBold
-ModeSectionLbl.TextSize = 9
-ModeSectionLbl.TextXAlignment = Enum.TextXAlignment.Left
-ModeSectionLbl.ZIndex = 5
-ModeSectionLbl.Parent = AimPage
-setLO(ModeSectionLbl, 2)
-
-local ModeRow = Instance.new("Frame")
-ModeRow.Size = UDim2.new(1, 0, 0, 34)
-ModeRow.BackgroundTransparency = 1
-ModeRow.ZIndex = 5
-ModeRow.Parent = AimPage
-setLO(ModeRow, 3)
-
-local AimTargetBtn = Instance.new("TextButton")
-AimTargetBtn.Size = UDim2.new(0.5, -3, 0, 32)
-AimTargetBtn.Position = UDim2.new(0, 0, 0, 0)
-AimTargetBtn.BackgroundColor3 = tAim.elementBackground
-AimTargetBtn.BackgroundTransparency = 0.15
-AimTargetBtn.Text = "🎯  Aim Target"
-AimTargetBtn.TextColor3 = tAim.accent
-AimTargetBtn.Font = Enum.Font.GothamBold
-AimTargetBtn.TextSize = 10
-AimTargetBtn.BorderSizePixel = 0
-AimTargetBtn.AutoButtonColor = false
-AimTargetBtn.ZIndex = 5
-AimTargetBtn.Parent = ModeRow
-addCorner(AimTargetBtn, 6)
-local AimTargetStroke = addStroke(AimTargetBtn, tAim.accent, 1.2, 0.1)
-
-local AimShiftBtn = Instance.new("TextButton")
-AimShiftBtn.Size = UDim2.new(0.5, -3, 0, 32)
-AimShiftBtn.Position = UDim2.new(0.5, 3, 0, 0)
-AimShiftBtn.BackgroundColor3 = tAim.elementBackground
-AimShiftBtn.BackgroundTransparency = 0.35
-AimShiftBtn.Text = "🖱  Aim Shift Lock"
-AimShiftBtn.TextColor3 = tAim.subText
-AimShiftBtn.Font = Enum.Font.GothamBold
-AimShiftBtn.TextSize = 10
-AimShiftBtn.BorderSizePixel = 0
-AimShiftBtn.AutoButtonColor = false
-AimShiftBtn.ZIndex = 5
-AimShiftBtn.Parent = ModeRow
-addCorner(AimShiftBtn, 6)
-local AimShiftStroke = addStroke(AimShiftBtn, tAim.elementStroke, 1, 0.4)
-
 local TargetSectionLbl = Instance.new("TextLabel")
 TargetSectionLbl.Size = UDim2.new(1, 0, 0, 14)
 TargetSectionLbl.BackgroundTransparency = 1
@@ -93,7 +38,7 @@ TargetSectionLbl.TextSize = 9
 TargetSectionLbl.TextXAlignment = Enum.TextXAlignment.Left
 TargetSectionLbl.ZIndex = 5
 TargetSectionLbl.Parent = AimPage
-setLO(TargetSectionLbl, 4)
+setLO(TargetSectionLbl, 2)
 
 local TargetSelectBtn = Instance.new("TextButton")
 TargetSelectBtn.Size = UDim2.new(1, 0, 0, 28)
@@ -108,12 +53,10 @@ TargetSelectBtn.BorderSizePixel = 0
 TargetSelectBtn.AutoButtonColor = false
 TargetSelectBtn.ZIndex = 5
 TargetSelectBtn.Parent = AimPage
-setLO(TargetSelectBtn, 5)
+setLO(TargetSelectBtn, 3)
 addCorner(TargetSelectBtn, 5)
 local TargetSelectStroke = addStroke(TargetSelectBtn, tAim.elementStroke, 1, 0.4)
-local TargetSelectPad = Instance.new("UIPadding")
-TargetSelectPad.PaddingLeft = UDim.new(0, 10)
-TargetSelectPad.Parent = TargetSelectBtn
+local TargetSelectPad = Instance.new("UIPadding"); TargetSelectPad.PaddingLeft = UDim.new(0, 10); TargetSelectPad.Parent = TargetSelectBtn
 
 local TargetListFrame = Instance.new("Frame")
 TargetListFrame.Size = UDim2.new(0, 200, 0, 110)
@@ -177,7 +120,6 @@ TH.aim.clearTargetVisuals = clearTargetVisuals
 
 local function updateTargetVisuals()
     clearTargetVisuals()
-    if aimMode ~= "target" then return end
     if not TH.aim.SelectedTarget then return end
     local function buildBB()
         if TargetNameLabel and TargetNameLabel.Parent then TargetNameLabel:Destroy() end
@@ -223,11 +165,9 @@ local function updateTargetVisuals()
     buildBB()
     targetCharConn = TH.aim.SelectedTarget.CharacterAdded:Connect(function()
         task.wait(0.5)
-        if TH.aim.SelectedTarget and aimMode == "target" then
+        if TH.aim.SelectedTarget then
             buildBB()
-            if TH.esp and TH.esp.createEspForPlayer then
-                TH.esp.createEspForPlayer(TH.aim.SelectedTarget)
-            end
+            TH.esp.createEspForPlayer(TH.aim.SelectedTarget)
         end
     end)
 end
@@ -271,20 +211,16 @@ local function RefreshTargetList()
                 local oldTarget = TH.aim.SelectedTarget
                 TH.aim.SelectedTarget = plr
                 clearTargetVisuals()
-                if oldTarget and oldTarget ~= plr and aimMode == "target" then
-                    if TH.esp and TH.esp.createEspForPlayer then
-                        TH.esp.createEspForPlayer(oldTarget)
-                    end
+                if oldTarget and oldTarget ~= plr then
+                    TH.esp.createEspForPlayer(oldTarget)
                 end
                 TargetSelectBtn.Text = "👤  " .. plr.DisplayName
                 TargetSelectBtn.TextColor3 = Themes[TH.currentTheme].accent
                 tween(TargetSelectStroke, 0.2, {Color = Themes[TH.currentTheme].accent, Transparency = 0.2})
                 TargetListFrame.Visible = false
                 TargetBackdrop.Visible = false
-                if aimMode == "target" then
-                    updateTargetVisuals()
-                    if TH.esp and TH.esp.refreshAllEsp then TH.esp.refreshAllEsp() end
-                end
+                updateTargetVisuals()
+                TH.esp.refreshAllEsp()
             end)
         end
     end
@@ -306,7 +242,6 @@ local function RefreshTargetList()
 end
 
 TargetSelectBtn.MouseButton1Click:Connect(function()
-    if aimMode ~= "target" then return end
     TargetListFrame.Visible = not TargetListFrame.Visible
     if TargetListFrame.Visible then
         local abs = TargetSelectBtn.AbsolutePosition
@@ -327,7 +262,7 @@ Players.PlayerRemoving:Connect(function(plr)
         TargetSelectBtn.TextColor3 = Themes[TH.currentTheme].subText
         tween(TargetSelectStroke, 0.2, {Color = Themes[TH.currentTheme].elementStroke, Transparency = 0.4})
         pcall(clearTargetVisuals)
-        if TH.esp and TH.esp.refreshAllEsp then pcall(TH.esp.refreshAllEsp) end
+        pcall(TH.esp.refreshAllEsp)
     end
     if TargetListFrame.Visible then
         task.defer(RefreshTargetList)
@@ -346,14 +281,17 @@ ToolsSectionLbl.TextSize = 9
 ToolsSectionLbl.TextXAlignment = Enum.TextXAlignment.Left
 ToolsSectionLbl.ZIndex = 5
 ToolsSectionLbl.Parent = AimPage
-setLO(ToolsSectionLbl, 6)
+setLO(ToolsSectionLbl, 5)
 
 local NetMod = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("Net")
 local snowRemote = NetMod and NetMod:FindFirstChild("RE/snowballLauncherFire")
 local rpgRemote = NetMod and NetMod:FindFirstChild("RE/RPG_Fire")
 local rpgReloadRemote = NetMod and NetMod:FindFirstChild("RE/RPG_Reload")
+local snowReloadRemote = NetMod and NetMod:FindFirstChild("RE/snowballLauncherReload")
 local VALID_SNOW = {["Snowball Launcher"] = true, ["Golden Snowball Launcher"] = true}
 local VALID_RPG = {["RPG"] = true}
+local GOLDEN_NAME = "Golden Snowball Launcher"
+local SNOW_NAME = "Snowball Launcher"
 
 local function getToolsByList(valid)
     local tools = {}
@@ -364,24 +302,11 @@ local function getToolsByList(valid)
     return tools
 end
 
-local function getEquippedBoard()
-    local char = Player.Character
-    if not char then return nil end
-    for _, tool in ipairs(char:GetChildren()) do
-        if tool:IsA("Tool") and string.find(string.lower(tool.Name), "board") then
-            return tool
-        end
-    end
-    return nil
-end
-
-local function giveBoard(oldTool)
+local function giveBoard()
     pcall(function()
+        local board
         local char = Player.Character
         if not char then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then return end
-        local board
         for _, tool in pairs(char:GetChildren()) do
             if tool:IsA("Tool") and string.find(string.lower(tool.Name), "board") then board = tool break end
         end
@@ -394,20 +319,12 @@ local function giveBoard(oldTool)
             end
         end
         if not board then return end
-        local wasHoldingBoard = oldTool and string.find(string.lower(oldTool.Name), "board")
-        if wasHoldingBoard then
-            if board.Parent ~= char then
-                hum:EquipTool(board)
-                task.wait(0.15)
-            end
-            if board:IsDescendantOf(char) then pcall(function() board:Activate() end) end
-        else
-            if oldTool and oldTool.Parent ~= char then
-                hum:EquipTool(oldTool)
-                task.wait(0.15)
-            end
-            if board.Parent == char then pcall(function() board:Activate() end) end
+        if board.Parent ~= char then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then hum:EquipTool(board) else board.Parent = char end
+            task.wait(0.15)
         end
+        if board:IsDescendantOf(char) then pcall(function() board:Activate() end) end
     end)
 end
 
@@ -481,81 +398,10 @@ local function getSmartPrediction(origin, hrp)
     return predictedPos - Vector3.new(0, 2.2, 0)
 end
 
-local function getCameraAim()
-    local camera = workspace.CurrentCamera
-    if not camera then return nil end
-    local char = Player.Character
-    if not char then return nil end
-    local head = char:FindFirstChild("Head")
-    local origin = head and head.Position or camera.CFrame.Position
-    return origin, camera.CFrame.LookVector
-end
-
-local function getGroundPositionFromCamera()
-    local camera = workspace.CurrentCamera
-    if not camera then return nil end
-    local origin = camera.CFrame.Position
-    local direction = camera.CFrame.LookVector * 500
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = {Player.Character}
-    params.IgnoreWater = true
-    local result = workspace:Raycast(origin, direction, params)
-    if result and result.Position then return result.Position end
-    return origin + direction
-end
-
 local function fireSnowOnce()
-    if not snowRemote then return end
+    if not TH.aim.SelectedTarget or not snowRemote then return end
     local char = Player.Character
     if not char then return end
-
-    if aimMode == "shiftlock" then
-        local origin, direction = getCameraAim()
-        if not origin or not direction then return end
-        local look = direction.Unit
-
-        local function partContains(part, p)
-            local lp = part.CFrame:PointToObjectSpace(p)
-            local h = part.Size * 0.5
-            return math.abs(lp.X) <= h.X and math.abs(lp.Y) <= h.Y and math.abs(lp.Z) <= h.Z
-        end
-        for _ = 1, 15 do
-            local inside = false
-            for _, v in ipairs(char:GetChildren()) do
-                if v:IsA("BasePart") and partContains(v, origin) then inside = true break end
-            end
-            if not inside then break end
-            origin = origin + look * 0.8
-        end
-
-        local targetPos = origin + look * 200
-        local oldTool = char:FindFirstChildOfClass("Tool")
-        local tools = getToolsByList(VALID_SNOW)
-        if #tools == 0 then return end
-
-        for _, tool in ipairs(tools) do
-            tool.Parent = char
-        end
-        RunService.Heartbeat:Wait()
-
-        for i = 1, #tools do
-            pcall(function() snowRemote:FireServer(origin, look, targetPos) end)
-        end
-
-        if oldTool then
-            local hum = char:FindFirstChildOfClass("Humanoid")
-            if hum then pcall(function() hum:UnequipTools() end) end
-            task.wait()
-            oldTool.Parent = char
-            RunService.Heartbeat:Wait()
-        end
-
-        giveBoard(oldTool)
-        return
-    end
-
-    if not TH.aim.SelectedTarget then return end
     local targetChar = TH.aim.SelectedTarget.Character
     if not targetChar then return end
     local targetHum = targetChar:FindFirstChildOfClass("Humanoid")
@@ -581,22 +427,27 @@ local function fireSnowOnce()
         end
     end
     local targetPos = getSmartPrediction(origin, hrp)
-    local dir = (targetPos - origin).Unit
+    local direction = (targetPos - origin).Unit
     local tools = getToolsByList(VALID_SNOW)
     if #tools == 0 then return end
-    for _, tool in ipairs(tools) do tool.Parent = char end
-    RunService.Heartbeat:Wait()
-    for i = 1, #tools do
-        pcall(function() snowRemote:FireServer(origin, dir, targetPos) end)
+
+    for _, tool in ipairs(tools) do
+        if tool.Parent ~= char then tool.Parent = char end
     end
+    RunService.Heartbeat:Wait()
+
+    for i = 1, #tools do
+        pcall(function() snowRemote:FireServer(origin, direction, targetPos) end)
+    end
+
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum then pcall(function() hum:UnequipTools() end) end
+    task.wait()
     if oldTool then
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then pcall(function() hum:UnequipTools() end) end
-        task.wait()
         oldTool.Parent = char
         RunService.Heartbeat:Wait()
     end
-    giveBoard(oldTool)
+    giveBoard()
 end
 
 local function getGroundPosition(hrp)
@@ -620,30 +471,9 @@ local function getGroundPosition(hrp)
 end
 
 local function fireRpgOnce()
-    if not rpgRemote then return end
+    if not TH.aim.SelectedTarget or not rpgRemote then return end
     local char = Player.Character
     if not char then return end
-
-    if aimMode == "shiftlock" then
-        local tools = getToolsByList(VALID_RPG)
-        local rpg = tools[1]
-        if not rpg then return end
-        local oldTool = char:FindFirstChildOfClass("Tool")
-        rpg.Parent = char
-        task.wait(0.02)
-        local aimPoint = getGroundPositionFromCamera()
-        if not aimPoint then return end
-        pcall(function() rpgRemote:FireServer(aimPoint) end)
-        pcall(function() if rpgReloadRemote then rpgReloadRemote:FireServer() end end)
-        task.wait(0.6)
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then hum:UnequipTools() end
-        if oldTool then task.wait() oldTool.Parent = char end
-        giveBoard(oldTool)
-        return
-    end
-
-    if not TH.aim.SelectedTarget then return end
     local targetChar = TH.aim.SelectedTarget.Character
     if not targetChar then return end
     local targetHum = targetChar:FindFirstChildOfClass("Humanoid")
@@ -664,7 +494,7 @@ local function fireRpgOnce()
     local hum = char:FindFirstChildOfClass("Humanoid")
     if hum then hum:UnequipTools() end
     if oldTool then task.wait() oldTool.Parent = char end
-    giveBoard(oldTool)
+    giveBoard()
 end
 
 local isAimLocked = false
@@ -681,67 +511,6 @@ local function updateAimLockVisuals()
         if ref and ref.gui and ref.gui.Parent and ref.refresh then ref.refresh() end
     end
 end
-
-local function updateModeVisuals()
-    local t = Themes[TH.currentTheme]
-    if aimMode == "target" then
-        AimTargetBtn.BackgroundColor3 = t.accent
-        AimTargetBtn.BackgroundTransparency = 0
-        AimTargetBtn.TextColor3 = t.tabSelectedText
-        tween(AimTargetBtn, 0.15, {Size = UDim2.new(0.5, -3, 0, 34), Position = UDim2.new(0, 0, 0, -1)})
-        AimTargetStroke.Color = t.accentLight
-        AimTargetStroke.Transparency = 0
-
-        AimShiftBtn.BackgroundColor3 = t.elementBackground
-        AimShiftBtn.BackgroundTransparency = 0.35
-        AimShiftBtn.TextColor3 = t.subText
-        tween(AimShiftBtn, 0.15, {Size = UDim2.new(0.5, -3, 0, 32), Position = UDim2.new(0.5, 3, 0, 0)})
-        AimShiftStroke.Color = t.elementStroke
-        AimShiftStroke.Transparency = 0.4
-
-        TargetSectionLbl.Visible = true
-        TargetSelectBtn.Visible = true
-    else
-        AimShiftBtn.BackgroundColor3 = t.accent
-        AimShiftBtn.BackgroundTransparency = 0
-        AimShiftBtn.TextColor3 = t.tabSelectedText
-        tween(AimShiftBtn, 0.15, {Size = UDim2.new(0.5, -3, 0, 34), Position = UDim2.new(0.5, 3, 0, -1)})
-        AimShiftStroke.Color = t.accentLight
-        AimShiftStroke.Transparency = 0
-
-        AimTargetBtn.BackgroundColor3 = t.elementBackground
-        AimTargetBtn.BackgroundTransparency = 0.35
-        AimTargetBtn.TextColor3 = t.subText
-        tween(AimTargetBtn, 0.15, {Size = UDim2.new(0.5, -3, 0, 32), Position = UDim2.new(0, 0, 0, 0)})
-        AimTargetStroke.Color = t.elementStroke
-        AimTargetStroke.Transparency = 0.4
-
-        TargetSectionLbl.Visible = false
-        TargetSelectBtn.Visible = false
-        TargetListFrame.Visible = false
-        TargetBackdrop.Visible = false
-        pcall(clearTargetVisuals)
-        if TH.esp and TH.esp.refreshAllEsp then pcall(TH.esp.refreshAllEsp) end
-    end
-    if aimMode == "target" then
-        updateTargetVisuals()
-        if TH.esp and TH.esp.refreshAllEsp then pcall(TH.esp.refreshAllEsp) end
-    end
-end
-
-AimTargetBtn.MouseButton1Click:Connect(function()
-    if aimMode == "target" then return end
-    aimMode = "target"
-    TH.aim.mode = aimMode
-    updateModeVisuals()
-end)
-
-AimShiftBtn.MouseButton1Click:Connect(function()
-    if aimMode == "shiftlock" then return end
-    aimMode = "shiftlock"
-    TH.aim.mode = aimMode
-    updateModeVisuals()
-end)
 
 local function createAimGui(id, title, fireFunc)
     if aimGuiRefs[id] and aimGuiRefs[id].gui and aimGuiRefs[id].gui.Parent then aimGuiRefs[id].gui:Destroy() end
@@ -847,11 +616,11 @@ local function createAimGui(id, title, fireFunc)
         dragging = false
         dragInput = nil
         if wasClick and isAimLocked then
-            if aimMode == "target" and not TH.aim.SelectedTarget then showWarning() return end
+            if not TH.aim.SelectedTarget then showWarning() return end
             if fireCooldown then return end
             fireCooldown = true
             task.spawn(function() pcall(fireFunc) end)
-            task.delay(aimMode == "shiftlock" and (id == "snow" and 0.15 or 0.35) or 1.0, function() fireCooldown = false end)
+            task.delay(1.0, function() fireCooldown = false end)
         end
     end)
     local function refresh()
@@ -875,7 +644,7 @@ SpawnRow.Size = UDim2.new(1, 0, 0, 36)
 SpawnRow.BackgroundTransparency = 1
 SpawnRow.ZIndex = 5
 SpawnRow.Parent = AimPage
-setLO(SpawnRow, 7)
+setLO(SpawnRow, 6)
 
 local SnowAimBtn = Instance.new("TextButton")
 SnowAimBtn.Size = UDim2.new(0.5, -3, 0, 36)
@@ -962,7 +731,7 @@ LockAimBtn.BorderSizePixel = 0
 LockAimBtn.AutoButtonColor = false
 LockAimBtn.ZIndex = 5
 LockAimBtn.Parent = AimPage
-setLO(LockAimBtn, 8)
+setLO(LockAimBtn, 7)
 addCorner(LockAimBtn, 6)
 local LockAimStroke = addStroke(LockAimBtn, tAim.accent, 1.2, 0.3)
 LockAimBtn.MouseButton1Click:Connect(function()
@@ -982,13 +751,11 @@ LockAimBtn.MouseButton1Click:Connect(function()
     updateAimLockVisuals()
 end)
 
-local snowReloadRemote = NetMod and NetMod:FindFirstChild("RE/snowballLauncherReload")
-local GOLDEN_NAME = "Golden Snowball Launcher"
-local SNOW_NAME = "Snowball Launcher"
-
+-- ============================================================
+-- NẠP ĐẠN SNOW (1 block duy nhất)
+-- ============================================================
 local autoSnowReload = false
 local snowReloading = false
-local snowReloadCooldown = false
 
 local function findToolByName(name)
     local char = Player.Character
@@ -1005,47 +772,29 @@ local function findToolByName(name)
     return nil
 end
 
-local function restoreOldTool(oldTool)
-    pcall(function()
-        local char = Player.Character
-        if not char then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then return end
-        if oldTool and oldTool.Parent ~= char then
-            if oldTool:IsA("Tool") then
-                hum:EquipTool(oldTool)
-                task.wait(0.15)
-                if string.find(string.lower(oldTool.Name), "board") then
-                    pcall(function() oldTool:Activate() end)
-                end
-            end
-        elseif oldTool and oldTool.Parent == char then
-            if string.find(string.lower(oldTool.Name), "board") then
-                pcall(function() oldTool:Activate() end)
-            end
+local function getEquippedBoard()
+    local char = Player.Character
+    if not char then return nil end
+    for _, tool in ipairs(char:GetChildren()) do
+        if tool:IsA("Tool") and string.find(string.lower(tool.Name), "board") then
+            return tool
         end
-    end)
+    end
+    return nil
 end
 
-local function doSnowReload(goldenTool, snowTool, oldTool)
-    if snowReloading or snowReloadCooldown then return end
+local function doSnowReload(goldenTool, snowTool)
+    if snowReloading then return end
     snowReloading = true
-    snowReloadCooldown = true
+
     task.spawn(function()
         local char = Player.Character
-        if not char then
-            snowReloading = false
-            task.wait(1)
-            snowReloadCooldown = false
-            return
-        end
+        if not char then snowReloading = false return end
         local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then
-            snowReloading = false
-            task.wait(1)
-            snowReloadCooldown = false
-            return
-        end
+        if not hum then snowReloading = false return end
+
+        local oldTool = char:FindFirstChildOfClass("Tool")
+        local board = getEquippedBoard()
         local origSpeed = hum.WalkSpeed
         local speedConn
         speedConn = RunService.Stepped:Connect(function()
@@ -1053,67 +802,63 @@ local function doSnowReload(goldenTool, snowTool, oldTool)
                 hum.WalkSpeed = origSpeed
             end
         end)
+
         if goldenTool and snowTool then
-            if snowTool.Parent ~= char then hum:EquipTool(snowTool) end
-            task.wait(0.03)
-            if goldenTool.Parent ~= char then goldenTool.Parent = char end
-            task.wait(0.05)
-            if snowReloadRemote then
-                pcall(function() snowReloadRemote:FireServer() end)
-            end
-            task.wait(0.15)
-            pcall(function() hum:UnequipTools() end)
-            local bp = Player:FindFirstChild("Backpack") or char
-            if goldenTool.Parent == char then goldenTool.Parent = bp end
-            if snowTool.Parent == char then snowTool.Parent = bp end
-        else
-            local toolToUse = snowTool or goldenTool
-            if toolToUse then
-                if toolToUse.Parent ~= char then hum:EquipTool(toolToUse) end
-                task.wait(0.05)
-                if snowReloadRemote then
-                    pcall(function() snowReloadRemote:FireServer() end)
-                end
-                task.wait(0.15)
-                pcall(function() hum:UnequipTools() end)
-                local bp = Player:FindFirstChild("Backpack") or char
-                if toolToUse.Parent == char then toolToUse.Parent = bp end
-            end
+            snowTool.Parent = char
+            goldenTool.Parent = char
+        elseif snowTool then
+            snowTool.Parent = char
+        elseif goldenTool then
+            goldenTool.Parent = char
         end
-        task.wait(0.4)
+        RunService.Heartbeat:Wait()
+
+        if snowReloadRemote then
+            pcall(function() snowReloadRemote:FireServer() end)
+        end
+
+        task.wait(0.2)
+
+        local bp = Player:FindFirstChild("Backpack") or char
+        if goldenTool and goldenTool.Parent == char then goldenTool.Parent = bp end
+        if snowTool and snowTool.Parent == char then snowTool.Parent = bp end
+        if hum then pcall(function() hum:UnequipTools() end) end
+        task.wait()
+
+        if oldTool and oldTool.Parent ~= char then
+            oldTool.Parent = char
+            RunService.Heartbeat:Wait()
+        end
+        if board and board.Parent == char then
+            pcall(function() board:Activate() end)
+        end
         if speedConn then speedConn:Disconnect() end
-        restoreOldTool(oldTool)
+
         snowReloading = false
-        task.wait(0.8)
-        snowReloadCooldown = false
     end)
 end
 
 task.spawn(function()
     while true do
         task.wait(0.2)
-        if autoSnowReload and not snowReloading and not snowReloadCooldown and snowReloadRemote then
+        if autoSnowReload and not snowReloading and snowReloadRemote then
             local golden = findToolByName(GOLDEN_NAME)
             local snow = findToolByName(SNOW_NAME)
-            local char = Player.Character
-            local oldTool = nil
-            if char then
-                oldTool = char:FindFirstChildOfClass("Tool")
-            end
+
             if golden and snow then
                 local ammo = snow:GetAttribute("Ammo")
                 if ammo and ammo <= 0 then
-                    doSnowReload(golden, snow, oldTool)
+                    doSnowReload(golden, snow)
                 end
             elseif snow then
                 local ammo = snow:GetAttribute("Ammo")
                 if ammo and ammo <= 0 then
-                    doSnowReload(nil, snow, oldTool)
+                    doSnowReload(nil, snow)
                 end
             elseif golden then
                 local ammo = golden:GetAttribute("Ammo")
                 if ammo and ammo <= 0 then
-                    doSnowReload(golden, nil, oldTool)
+                    doSnowReload(golden, nil)
                 end
             end
         end
@@ -1125,7 +870,7 @@ AutoReloadRow.Size = UDim2.new(1, 0, 0, 22)
 AutoReloadRow.BackgroundTransparency = 1
 AutoReloadRow.ZIndex = 5
 AutoReloadRow.Parent = AimPage
-setLO(AutoReloadRow, 9)
+setLO(AutoReloadRow, 8)
 
 local AutoReloadBtn = Instance.new("TextButton")
 AutoReloadBtn.Size = UDim2.new(0, 36, 0, 18)
@@ -1174,6 +919,9 @@ AutoReloadBtn.MouseButton1Click:Connect(function()
     end
 end)
 
+-- ============================================================
+-- KHU VỰC COMBO (5 SLOT CỐ ĐỊNH)
+-- ============================================================
 local ComboDivider = Instance.new("Frame")
 ComboDivider.Size = UDim2.new(1, 0, 0, 1)
 ComboDivider.BackgroundColor3 = tAim.elementStroke
@@ -1181,7 +929,7 @@ ComboDivider.BackgroundTransparency = 0.3
 ComboDivider.BorderSizePixel = 0
 ComboDivider.ZIndex = 5
 ComboDivider.Parent = AimPage
-setLO(ComboDivider, 10)
+setLO(ComboDivider, 9)
 
 local ComboHeader = Instance.new("TextLabel")
 ComboHeader.Size = UDim2.new(1, 0, 0, 20)
@@ -1193,14 +941,14 @@ ComboHeader.TextSize = 12
 ComboHeader.TextXAlignment = Enum.TextXAlignment.Left
 ComboHeader.ZIndex = 5
 ComboHeader.Parent = AimPage
-setLO(ComboHeader, 11)
+setLO(ComboHeader, 10)
 
 local ComboConfigRow = Instance.new("Frame")
 ComboConfigRow.Size = UDim2.new(1, 0, 0, 260)
 ComboConfigRow.BackgroundTransparency = 1
 ComboConfigRow.ZIndex = 5
 ComboConfigRow.Parent = AimPage
-setLO(ComboConfigRow, 12)
+setLO(ComboConfigRow, 11)
 
 local ConfigLayout = Instance.new("UIListLayout")
 ConfigLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -1313,21 +1061,6 @@ local function listTools()
     return out
 end
 
-local function findToolByName(name)
-    if name == "" then return nil end
-    local want = name:lower()
-    local char = Player.Character
-    local bp = Player:FindFirstChildOfClass("Backpack")
-    for _, c in ipairs({char, bp}) do
-        if c then
-            for _, ch in ipairs(c:GetChildren()) do
-                if ch:IsA("Tool") and ch.Name:lower() == want then return ch end
-            end
-        end
-    end
-    return nil
-end
-
 local function fireComboOnce(idx)
     if comboRunning[idx] then return end
     comboRunning[idx] = true
@@ -1336,6 +1069,7 @@ local function fireComboOnce(idx)
         if not char then comboRunning[idx] = false return end
         local hum = char:FindFirstChildOfClass("Humanoid")
         if not hum or hum.Health <= 0 then comboRunning[idx] = false return end
+
         local oldTool = char:FindFirstChildOfClass("Tool")
         local origSpeed = hum.WalkSpeed
         local speedConn
@@ -1346,6 +1080,7 @@ local function fireComboOnce(idx)
                 end
             end
         end)
+
         pcall(function()
             for s = 1, FIXED_SLOTS do
                 local name = comboState[idx].slots[s]
@@ -1363,6 +1098,7 @@ local function fireComboOnce(idx)
                 end
             end
         end)
+
         if speedConn then speedConn:Disconnect() end
         comboRunning[idx] = false
     end)
@@ -1399,6 +1135,7 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
     picker.Parent = TH.MainGui
     addCorner(picker, 8)
     addStroke(picker, tAim.accent, 1, 0.3)
+
     local title = Instance.new("TextLabel")
     title.Size = UDim2.new(1, -20, 0, 24)
     title.Position = UDim2.fromOffset(10, 4)
@@ -1410,6 +1147,7 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
     title.TextXAlignment = Enum.TextXAlignment.Left
     title.ZIndex = 301
     title.Parent = picker
+
     local closeBtn = Instance.new("TextButton")
     closeBtn.Size = UDim2.fromOffset(44, 22)
     closeBtn.Position = UDim2.new(1, -50, 0, 5)
@@ -1423,6 +1161,7 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
     closeBtn.Parent = picker
     addCorner(closeBtn, 5)
     closeBtn.MouseButton1Click:Connect(function() picker:Destroy() end)
+
     local scroll = Instance.new("ScrollingFrame")
     scroll.Size = UDim2.new(1, -12, 1, -36)
     scroll.Position = UDim2.fromOffset(6, 30)
@@ -1434,13 +1173,16 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
     scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
     scroll.ZIndex = 301
     scroll.Parent = picker
+
     local ll = Instance.new("UIListLayout")
     ll.Padding = UDim.new(0, 3)
     ll.Parent = scroll
+
     local padScroll = Instance.new("UIPadding")
     padScroll.PaddingTop = UDim.new(0, 4)
     padScroll.PaddingBottom = UDim.new(0, 4)
     padScroll.Parent = scroll
+
     local function entry(text, value, iconId)
         local b = Instance.new("TextButton")
         b.Size = UDim2.new(1, -6, 0, 34)
@@ -1451,6 +1193,7 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
         b.ZIndex = 302
         b.Parent = scroll
         addCorner(b, 4)
+
         local hasIcon = iconId and iconId ~= ""
         if hasIcon then
             local img = Instance.new("ImageLabel")
@@ -1462,6 +1205,7 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
             img.ZIndex = 303
             img.Parent = b
         end
+
         local nameLabel = Instance.new("TextLabel")
         nameLabel.BackgroundTransparency = 1
         nameLabel.Position = UDim2.new(0, hasIcon and 40 or 10, 0, 0)
@@ -1474,6 +1218,7 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
         nameLabel.TextYAlignment = Enum.TextYAlignment.Center
         nameLabel.ZIndex = 303
         nameLabel.Parent = b
+
         b.MouseButton1Click:Connect(function()
             comboState[comboIdx].slots[slotIdx] = value
             onPicked(value, iconId)
@@ -1481,6 +1226,7 @@ local function openToolPicker(comboIdx, slotIdx, onPicked)
             picker:Destroy()
         end)
     end
+
     entry("— Xóa —", "", "")
     for _, item in ipairs(listTools()) do
         local isAlreadyUsed = false
@@ -1503,6 +1249,7 @@ local function createSlotBtn(idx, slotIdx)
     container.ZIndex = 6
     container.LayoutOrder = slotIdx
     container.Parent = comboState[idx].slotList
+
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, -20, 1, 0)
     btn.BackgroundColor3 = tAim.elementBackground
@@ -1513,12 +1260,14 @@ local function createSlotBtn(idx, slotIdx)
     btn.ZIndex = 6
     btn.Parent = container
     addCorner(btn, 5)
+
     local contentFrame = Instance.new("Frame")
     contentFrame.Size = UDim2.new(1, -8, 1, 0)
     contentFrame.Position = UDim2.new(0, 8, 0, 0)
     contentFrame.BackgroundTransparency = 1
     contentFrame.ZIndex = 6
     contentFrame.Parent = btn
+
     local slotImg = Instance.new("ImageLabel")
     slotImg.Size = UDim2.new(0, 20, 0, 20)
     slotImg.Position = UDim2.new(0, 0, 0.5, -10)
@@ -1526,6 +1275,7 @@ local function createSlotBtn(idx, slotIdx)
     slotImg.Visible = false
     slotImg.ZIndex = 7
     slotImg.Parent = contentFrame
+
     local slotText = Instance.new("TextLabel")
     slotText.Size = UDim2.new(1, 0, 1, 0)
     slotText.Position = UDim2.new(0, 0, 0, 0)
@@ -1538,6 +1288,7 @@ local function createSlotBtn(idx, slotIdx)
     slotText.TextYAlignment = Enum.TextYAlignment.Center
     slotText.ZIndex = 7
     slotText.Parent = contentFrame
+
     local function updateIcon()
         local name = comboState[idx].slots[slotIdx]
         if name == "" then
@@ -1548,8 +1299,10 @@ local function createSlotBtn(idx, slotIdx)
             slotText.TextColor3 = tAim.subText
             return
         end
+
         slotText.Text = name
         slotText.TextColor3 = tAim.text
+
         local tool = findToolByName(name)
         if not tool then
             slotImg.Visible = false
@@ -1557,6 +1310,7 @@ local function createSlotBtn(idx, slotIdx)
             slotText.Size = UDim2.new(1, 0, 1, 0)
             return
         end
+
         local icon = getToolIcon(tool)
         if icon == "" then
             slotImg.Visible = false
@@ -1564,17 +1318,20 @@ local function createSlotBtn(idx, slotIdx)
             slotText.Size = UDim2.new(1, 0, 1, 0)
             return
         end
+
         slotImg.Image = icon
         slotImg.Visible = true
         slotText.Position = UDim2.new(0, 28, 0, 0)
         slotText.Size = UDim2.new(1, -28, 1, 0)
     end
     updateIcon()
+
     btn.MouseButton1Click:Connect(function()
         openToolPicker(idx, slotIdx, function(v, iconId)
             updateIcon()
         end)
     end)
+
     local delBtn = Instance.new("TextButton")
     delBtn.Size = UDim2.new(0, 16, 0, 16)
     delBtn.Position = UDim2.new(1, -18, 0.5, -8)
@@ -1589,11 +1346,13 @@ local function createSlotBtn(idx, slotIdx)
     delBtn.ZIndex = 6
     delBtn.Parent = container
     addCorner(delBtn, 4)
+
     delBtn.MouseButton1Click:Connect(function()
         comboState[idx].slots[slotIdx] = ""
         updateIcon()
         saveComboCfg()
     end)
+
     return container
 end
 
@@ -1620,16 +1379,19 @@ for idx = 1, 2 do
     local colStroke = addStroke(col, tAim.accent, 1, 0.4)
     comboState[idx].container = col
     comboState[idx].stroke = colStroke
+
     local colLayout = Instance.new("UIListLayout")
     colLayout.Padding = UDim.new(0, 5)
     colLayout.SortOrder = Enum.SortOrder.LayoutOrder
     colLayout.Parent = col
+
     local colPad = Instance.new("UIPadding")
     colPad.PaddingTop = UDim.new(0, 6)
     colPad.PaddingBottom = UDim.new(0, 6)
     colPad.PaddingLeft = UDim.new(0, 6)
     colPad.PaddingRight = UDim.new(0, 6)
     colPad.Parent = col
+
     local title = Instance.new("TextLabel")
     title.Size = UDim2.new(1, 0, 0, 16)
     title.BackgroundTransparency = 1
@@ -1641,6 +1403,7 @@ for idx = 1, 2 do
     title.ZIndex = 6
     title.LayoutOrder = 1
     title.Parent = col
+
     local slotList = Instance.new("Frame")
     slotList.Size = UDim2.new(1, 0, 0, 24)
     slotList.AutomaticSize = Enum.AutomaticSize.Y
@@ -1649,10 +1412,12 @@ for idx = 1, 2 do
     slotList.LayoutOrder = 2
     slotList.Parent = col
     comboState[idx].slotList = slotList
+
     local slLayout = Instance.new("UIListLayout")
     slLayout.Padding = UDim.new(0, 3)
     slLayout.SortOrder = Enum.SortOrder.LayoutOrder
     slLayout.Parent = slotList
+
     local toggleBtn = Instance.new("TextButton")
     toggleBtn.Size = UDim2.new(1, 0, 0, 28)
     toggleBtn.BackgroundColor3 = tAim.elementBackground
@@ -1670,6 +1435,7 @@ for idx = 1, 2 do
     local toggleStroke = addStroke(toggleBtn, Color3.fromRGB(255, 255, 255), 1, 0.3)
     comboState[idx].toggleBtn = toggleBtn
     comboState[idx].btnStroke = toggleStroke
+
     local lockBtn = Instance.new("TextButton")
     lockBtn.Size = UDim2.new(1, 0, 0, 25)
     lockBtn.BackgroundColor3 = tAim.elementBackground
@@ -1687,6 +1453,7 @@ for idx = 1, 2 do
     local lockStroke = addStroke(lockBtn, Color3.fromRGB(255, 255, 255), 1, 0.3)
     comboState[idx].lockBtn = lockBtn
     comboState[idx].lockStroke = lockStroke
+
     lockBtn.MouseButton1Click:Connect(function()
         local cfg = comboState[idx]
         cfg.locked = not cfg.locked
@@ -1703,6 +1470,7 @@ for idx = 1, 2 do
         end
         if cfg.guiRefresh then cfg.guiRefresh() end
     end)
+
     toggleBtn.MouseEnter:Connect(function()
         tween(toggleBtn, 0.15, {BackgroundTransparency = 0})
         tween(toggleStroke, 0.15, {Transparency = 0})
@@ -1713,11 +1481,13 @@ for idx = 1, 2 do
             tween(toggleStroke, 0.15, {Transparency = 0.3})
         end
     end)
+
     rebuildSlots(idx)
 end
 
 local function createComboExecGui(idx)
     if comboState[idx].gui and comboState[idx].gui.Parent then return comboState[idx].gui end
+
     local gui = Instance.new("ScreenGui")
     gui.Name = "TH_ComboExec_" .. idx
     gui.ResetOnSpawn = false
@@ -1725,6 +1495,7 @@ local function createComboExecGui(idx)
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     gui.DisplayOrder = 2002 + idx
     gui.Parent = PlayerGui
+
     local accent = tAim.accent
     local frame = Instance.new("Frame")
     frame.Size = UDim2.new(0, 120, 0, 44)
@@ -1737,6 +1508,7 @@ local function createComboExecGui(idx)
     frame.Parent = gui
     addCorner(frame, 10)
     local stroke = addStroke(frame, accent, 2, 0.1)
+
     local fireBtn = Instance.new("TextButton")
     fireBtn.Size = UDim2.new(1, 0, 1, 0)
     fireBtn.BackgroundTransparency = 1
@@ -1748,6 +1520,7 @@ local function createComboExecGui(idx)
     fireBtn.AutoButtonColor = false
     fireBtn.ZIndex = 3
     fireBtn.Parent = frame
+
     local dragHint = Instance.new("TextLabel")
     dragHint.Size = UDim2.new(0, 14, 0, 14)
     dragHint.Position = UDim2.new(1, -16, 0, 2)
@@ -1758,6 +1531,7 @@ local function createComboExecGui(idx)
     dragHint.TextSize = 9
     dragHint.ZIndex = 4
     dragHint.Parent = frame
+
     local dragging, dragInput, dragStart, startPos, didMove = false, nil, nil, nil, false
     fireBtn.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -1789,6 +1563,7 @@ local function createComboExecGui(idx)
             task.spawn(function() fireComboOnce(idx) end)
         end
     end)
+
     local function refresh()
         if comboState[idx].locked then
             stroke.Color = accent
@@ -1805,6 +1580,7 @@ local function createComboExecGui(idx)
         end
     end
     refresh()
+
     comboState[idx].gui = gui
     comboState[idx].guiRefresh = refresh
     aimGuiRefs["combo" .. idx] = {gui = gui, refresh = refresh}
@@ -1833,11 +1609,8 @@ for idx = 1, 2 do
     end)
 end
 
-updateModeVisuals()
-
 table.insert(TH.themeRefreshers, function(t)
     AimHeader.TextColor3 = t.accent
-    ModeSectionLbl.TextColor3 = t.subText
     TargetSectionLbl.TextColor3 = t.subText
     ToolsSectionLbl.TextColor3 = t.subText
     TargetSelectBtn.BackgroundColor3 = t.elementBackground
@@ -1860,25 +1633,6 @@ table.insert(TH.themeRefreshers, function(t)
             c.BackgroundColor3 = t.elementBackground
             c.TextColor3 = (c.Text:gsub("%s", "") == (TH.aim.SelectedTarget and TH.aim.SelectedTarget.DisplayName or "\0")) and t.accent or t.text
         end
-    end
-    if aimMode == "target" then
-        AimTargetBtn.BackgroundColor3 = t.accent
-        AimTargetBtn.TextColor3 = t.tabSelectedText
-        AimTargetStroke.Color = t.accentLight
-        AimTargetStroke.Transparency = 0
-        AimShiftBtn.BackgroundColor3 = t.elementBackground
-        AimShiftBtn.TextColor3 = t.subText
-        AimShiftStroke.Color = t.elementStroke
-        AimShiftStroke.Transparency = 0.4
-    else
-        AimShiftBtn.BackgroundColor3 = t.accent
-        AimShiftBtn.TextColor3 = t.tabSelectedText
-        AimShiftStroke.Color = t.accentLight
-        AimShiftStroke.Transparency = 0
-        AimTargetBtn.BackgroundColor3 = t.elementBackground
-        AimTargetBtn.TextColor3 = t.subText
-        AimTargetStroke.Color = t.elementStroke
-        AimTargetStroke.Transparency = 0.4
     end
     if snowAimOn then
         SnowAimBtn.BackgroundColor3 = t.accent
@@ -1907,7 +1661,6 @@ table.insert(TH.themeRefreshers, function(t)
         LockAimBtn.TextColor3 = t.accent
         LockAimStroke.Color = t.accent
     end
-    if HintLbl then HintLbl.TextColor3 = t.subText end
     ComboHeader.TextColor3 = t.accent
     ComboDivider.BackgroundColor3 = t.elementStroke
     for idx = 1, 2 do
