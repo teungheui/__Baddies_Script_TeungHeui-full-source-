@@ -352,8 +352,26 @@ local NetMod = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage
 local snowRemote = NetMod and NetMod:FindFirstChild("RE/snowballLauncherFire")
 local rpgRemote = NetMod and NetMod:FindFirstChild("RE/RPG_Fire")
 local rpgReloadRemote = NetMod and NetMod:FindFirstChild("RE/RPG_Reload")
+local snowReloadRemote = NetMod and NetMod:FindFirstChild("RE/snowballLauncherReload")
 local VALID_SNOW = {["Snowball Launcher"] = true, ["Golden Snowball Launcher"] = true}
 local VALID_RPG = {["RPG"] = true}
+
+local GOLDEN_NAME = "Golden Snowball Launcher"
+local SNOW_NAME = "Snowball Launcher"
+
+local toolBusy = false
+local lastToolSwap = 0
+local MIN_SWAP_GAP = 0.08
+
+local function canSwap()
+    if toolBusy then return false end
+    if tick() - lastToolSwap < MIN_SWAP_GAP then return false end
+    return true
+end
+
+local function markSwap()
+    lastToolSwap = tick()
+end
 
 local function getToolsByList(valid)
     local tools = {}
@@ -364,51 +382,97 @@ local function getToolsByList(valid)
     return tools
 end
 
-local function getEquippedBoard()
+local function findToolByName(name)
+    if name == "" then return nil end
+    local want = name:lower()
     local char = Player.Character
-    if not char then return nil end
-    for _, tool in ipairs(char:GetChildren()) do
-        if tool:IsA("Tool") and string.find(string.lower(tool.Name), "board") then
-            return tool
+    local bp = Player:FindFirstChild("Backpack")
+    for _, c in ipairs({char, bp}) do
+        if c then
+            for _, ch in ipairs(c:GetChildren()) do
+                if ch:IsA("Tool") and ch.Name:lower() == want then return ch end
+            end
         end
     end
     return nil
 end
 
-local function giveBoard(oldTool)
+local function getEquippedTool()
+    local char = Player.Character
+    if not char then return nil end
+    return char:FindFirstChildOfClass("Tool")
+end
+
+local function equipToolRaw(tool)
+    if not tool or not tool.Parent then return end
+    local char = Player.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    if tool.Parent ~= char then
+        pcall(function() hum:EquipTool(tool) end)
+        markSwap()
+    end
+end
+
+local function unequipRaw(tool)
+    if not tool or not tool.Parent then return end
+    local char = Player.Character
+    if not char then return end
+    if tool.Parent == char then
+        local bp = Player:FindFirstChild("Backpack") or char
+        tool.Parent = bp
+        markSwap()
+    end
+end
+
+local function restoreOldTool(oldTool)
     pcall(function()
         local char = Player.Character
         if not char then return end
         local hum = char:FindFirstChildOfClass("Humanoid")
         if not hum then return end
-        local board
-        for _, tool in pairs(char:GetChildren()) do
-            if tool:IsA("Tool") and string.find(string.lower(tool.Name), "board") then board = tool break end
-        end
-        if not board then
-            local backpack = Player:FindFirstChild("Backpack")
-            if backpack then
-                for _, tool in pairs(backpack:GetChildren()) do
-                    if tool:IsA("Tool") and string.find(string.lower(tool.Name), "board") then board = tool break end
+        if oldTool and oldTool.Parent ~= char then
+            if oldTool:IsA("Tool") then
+                hum:EquipTool(oldTool)
+                markSwap()
+                task.wait(0.08)
+                if string.find(string.lower(oldTool.Name), "board") then
+                    pcall(function() oldTool:Activate() end)
                 end
             end
-        end
-        if not board then return end
-        local wasHoldingBoard = oldTool and string.find(string.lower(oldTool.Name), "board")
-        if wasHoldingBoard then
-            if board.Parent ~= char then
-                hum:EquipTool(board)
-                task.wait(0.15)
+        elseif oldTool and oldTool.Parent == char then
+            if string.find(string.lower(oldTool.Name), "board") then
+                pcall(function() oldTool:Activate() end)
             end
-            if board:IsDescendantOf(char) then pcall(function() board:Activate() end) end
-        else
-            if oldTool and oldTool.Parent ~= char then
-                hum:EquipTool(oldTool)
-                task.wait(0.15)
-            end
-            if board.Parent == char then pcall(function() board:Activate() end) end
         end
     end)
+end
+
+local function withToolSwap(toolsToEquip, fireFn, oldTool)
+    if not canSwap() then return end
+    toolBusy = true
+    local ok = pcall(function()
+        local char = Player.Character
+        if not char then return end
+        if not oldTool then
+            oldTool = char:FindFirstChildOfClass("Tool")
+        end
+        for _, t in ipairs(toolsToEquip) do
+            equipToolRaw(t)
+        end
+        RunService.Heartbeat:Wait()
+        fireFn()
+        RunService.Heartbeat:Wait()
+        for _, t in ipairs(toolsToEquip) do
+            unequipRaw(t)
+        end
+        if oldTool then
+            restoreOldTool(oldTool)
+        end
+    end)
+    toolBusy = false
+    if not ok then end
 end
 
 local hitboxEnabled = false
@@ -505,6 +569,26 @@ local function getGroundPositionFromCamera()
     return origin + direction
 end
 
+local function getGroundPosition(hrp)
+    if not hrp then return nil end
+    local origin = hrp.Position + Vector3.new(0, 2, 0)
+    local direction = Vector3.new(0, -1000, 0)
+    local filter = {}
+    local function addCharParts(char)
+        if not char then return end
+        for _, p in ipairs(char:GetDescendants()) do if p:IsA("BasePart") then table.insert(filter, p) end end
+    end
+    addCharParts(hrp.Parent); addCharParts(Player.Character)
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = filter
+    params.IgnoreWater = true
+    local result = workspace:Raycast(origin, direction, params)
+    if result and result.Position then return Vector3.new(hrp.Position.X, result.Position.Y, hrp.Position.Z) end
+    local fallbackY = workspace.FallenPartsDestroyHeight + 5
+    return Vector3.new(hrp.Position.X, fallbackY, hrp.Position.Z)
+end
+
 local function fireSnowOnce()
     if not snowRemote then return end
     local char = Player.Character
@@ -514,7 +598,6 @@ local function fireSnowOnce()
         local origin, direction = getCameraAim()
         if not origin or not direction then return end
         local look = direction.Unit
-
         local function partContains(part, p)
             local lp = part.CFrame:PointToObjectSpace(p)
             local h = part.Size * 0.5
@@ -528,30 +611,14 @@ local function fireSnowOnce()
             if not inside then break end
             origin = origin + look * 0.8
         end
-
         local targetPos = origin + look * 200
-        local oldTool = char:FindFirstChildOfClass("Tool")
         local tools = getToolsByList(VALID_SNOW)
         if #tools == 0 then return end
-
-        for _, tool in ipairs(tools) do
-            tool.Parent = char
-        end
-        RunService.Heartbeat:Wait()
-
-        for i = 1, #tools do
-            pcall(function() snowRemote:FireServer(origin, look, targetPos) end)
-        end
-
-        if oldTool then
-            local hum = char:FindFirstChildOfClass("Humanoid")
-            if hum then pcall(function() hum:UnequipTools() end) end
-            task.wait()
-            oldTool.Parent = char
-            RunService.Heartbeat:Wait()
-        end
-
-        giveBoard(oldTool)
+        withToolSwap(tools, function()
+            for i = 1, #tools do
+                pcall(function() snowRemote:FireServer(origin, look, targetPos) end)
+            end
+        end)
         return
     end
 
@@ -562,7 +629,7 @@ local function fireSnowOnce()
     if not targetHum or targetHum.Health <= 0 then return end
     local hrp = targetChar:FindFirstChild("HumanoidRootPart")
     if not hrp then return end
-    local oldTool = char:FindFirstChildOfClass("Tool")
+
     local origin = char:FindFirstChild("Head") and char.Head.Position or (char.HumanoidRootPart and char.HumanoidRootPart.Position) or Vector3.zero
     do
         local look = (hrp.Position - origin).Unit
@@ -584,39 +651,11 @@ local function fireSnowOnce()
     local dir = (targetPos - origin).Unit
     local tools = getToolsByList(VALID_SNOW)
     if #tools == 0 then return end
-    for _, tool in ipairs(tools) do tool.Parent = char end
-    RunService.Heartbeat:Wait()
-    for i = 1, #tools do
-        pcall(function() snowRemote:FireServer(origin, dir, targetPos) end)
-    end
-    if oldTool then
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then pcall(function() hum:UnequipTools() end) end
-        task.wait()
-        oldTool.Parent = char
-        RunService.Heartbeat:Wait()
-    end
-    giveBoard(oldTool)
-end
-
-local function getGroundPosition(hrp)
-    if not hrp then return nil end
-    local origin = hrp.Position + Vector3.new(0, 2, 0)
-    local direction = Vector3.new(0, -1000, 0)
-    local filter = {}
-    local function addCharParts(char)
-        if not char then return end
-        for _, p in ipairs(char:GetDescendants()) do if p:IsA("BasePart") then table.insert(filter, p) end end
-    end
-    addCharParts(hrp.Parent); addCharParts(Player.Character)
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = filter
-    params.IgnoreWater = true
-    local result = workspace:Raycast(origin, direction, params)
-    if result and result.Position then return Vector3.new(hrp.Position.X, result.Position.Y, hrp.Position.Z) end
-    local fallbackY = workspace.FallenPartsDestroyHeight + 5
-    return Vector3.new(hrp.Position.X, fallbackY, hrp.Position.Z)
+    withToolSwap(tools, function()
+        for i = 1, #tools do
+            pcall(function() snowRemote:FireServer(origin, dir, targetPos) end)
+        end
+    end)
 end
 
 local function fireRpgOnce()
@@ -628,18 +667,12 @@ local function fireRpgOnce()
         local tools = getToolsByList(VALID_RPG)
         local rpg = tools[1]
         if not rpg then return end
-        local oldTool = char:FindFirstChildOfClass("Tool")
-        rpg.Parent = char
-        task.wait(0.02)
         local aimPoint = getGroundPositionFromCamera()
         if not aimPoint then return end
-        pcall(function() rpgRemote:FireServer(aimPoint) end)
-        pcall(function() if rpgReloadRemote then rpgReloadRemote:FireServer() end end)
-        task.wait(0.6)
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then hum:UnequipTools() end
-        if oldTool then task.wait() oldTool.Parent = char end
-        giveBoard(oldTool)
+        withToolSwap({rpg}, function()
+            pcall(function() rpgRemote:FireServer(aimPoint) end)
+            pcall(function() if rpgReloadRemote then rpgReloadRemote:FireServer() end end)
+        end)
         return
     end
 
@@ -653,18 +686,12 @@ local function fireRpgOnce()
     local tools = getToolsByList(VALID_RPG)
     local rpg = tools[1]
     if not rpg then return end
-    local oldTool = char:FindFirstChildOfClass("Tool")
-    rpg.Parent = char
-    task.wait(0.02)
     local aimPoint = getGroundPosition(hrp)
     if not aimPoint then return end
-    pcall(function() rpgRemote:FireServer(aimPoint) end)
-    pcall(function() if rpgReloadRemote then rpgReloadRemote:FireServer() end end)
-    task.wait(0.6)
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if hum then hum:UnequipTools() end
-    if oldTool then task.wait() oldTool.Parent = char end
-    giveBoard(oldTool)
+    withToolSwap({rpg}, function()
+        pcall(function() rpgRemote:FireServer(aimPoint) end)
+        pcall(function() if rpgReloadRemote then rpgReloadRemote:FireServer() end end)
+    end)
 end
 
 local isAimLocked = false
@@ -982,140 +1009,44 @@ LockAimBtn.MouseButton1Click:Connect(function()
     updateAimLockVisuals()
 end)
 
-local snowReloadRemote = NetMod and NetMod:FindFirstChild("RE/snowballLauncherReload")
-local GOLDEN_NAME = "Golden Snowball Launcher"
-local SNOW_NAME = "Snowball Launcher"
-
 local autoSnowReload = false
-local snowReloading = false
-local snowReloadCooldown = false
+local snowReloadRunning = false
 
-local function findToolByName(name)
+local function doSnowReloadAuto()
+    if not autoSnowReload or snowReloadRunning then return end
+    if not snowReloadRemote then return end
     local char = Player.Character
-    local bp = Player:FindFirstChild("Backpack")
-    for _, container in ipairs({char, bp}) do
-        if container then
-            for _, tool in ipairs(container:GetChildren()) do
-                if tool:IsA("Tool") and tool.Name == name then
-                    return tool
-                end
-            end
-        end
-    end
-    return nil
-end
-
-local function restoreOldTool(oldTool)
-    pcall(function()
-        local char = Player.Character
-        if not char then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then return end
-        if oldTool and oldTool.Parent ~= char then
-            if oldTool:IsA("Tool") then
-                hum:EquipTool(oldTool)
-                task.wait(0.15)
-                if string.find(string.lower(oldTool.Name), "board") then
-                    pcall(function() oldTool:Activate() end)
-                end
-            end
-        elseif oldTool and oldTool.Parent == char then
-            if string.find(string.lower(oldTool.Name), "board") then
-                pcall(function() oldTool:Activate() end)
-            end
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    local snow = findToolByName(SNOW_NAME)
+    local golden = findToolByName(GOLDEN_NAME)
+    if not snow and not golden then return end
+    local toolToUse = snow or golden
+    local ammo = toolToUse:GetAttribute("Ammo")
+    if not ammo or ammo > 0 then return end
+    if not canSwap() then return end
+    snowReloadRunning = true
+    local oldTool = getEquippedTool()
+    local origSpeed = hum.WalkSpeed
+    local speedConn
+    speedConn = RunService.Stepped:Connect(function()
+        if hum and hum.Parent and hum.WalkSpeed < origSpeed then
+            hum.WalkSpeed = origSpeed
         end
     end)
-end
-
-local function doSnowReload(goldenTool, snowTool, oldTool)
-    if snowReloading or snowReloadCooldown then return end
-    snowReloading = true
-    snowReloadCooldown = true
-    task.spawn(function()
-        local char = Player.Character
-        if not char then
-            snowReloading = false
-            task.wait(1)
-            snowReloadCooldown = false
-            return
-        end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then
-            snowReloading = false
-            task.wait(1)
-            snowReloadCooldown = false
-            return
-        end
-        local origSpeed = hum.WalkSpeed
-        local speedConn
-        speedConn = RunService.Stepped:Connect(function()
-            if hum and hum.Parent and hum.WalkSpeed < origSpeed then
-                hum.WalkSpeed = origSpeed
-            end
-        end)
-        if goldenTool and snowTool then
-            if snowTool.Parent ~= char then hum:EquipTool(snowTool) end
-            task.wait(0.03)
-            if goldenTool.Parent ~= char then goldenTool.Parent = char end
-            task.wait(0.05)
-            if snowReloadRemote then
-                pcall(function() snowReloadRemote:FireServer() end)
-            end
-            task.wait(0.15)
-            pcall(function() hum:UnequipTools() end)
-            local bp = Player:FindFirstChild("Backpack") or char
-            if goldenTool.Parent == char then goldenTool.Parent = bp end
-            if snowTool.Parent == char then snowTool.Parent = bp end
-        else
-            local toolToUse = snowTool or goldenTool
-            if toolToUse then
-                if toolToUse.Parent ~= char then hum:EquipTool(toolToUse) end
-                task.wait(0.05)
-                if snowReloadRemote then
-                    pcall(function() snowReloadRemote:FireServer() end)
-                end
-                task.wait(0.15)
-                pcall(function() hum:UnequipTools() end)
-                local bp = Player:FindFirstChild("Backpack") or char
-                if toolToUse.Parent == char then toolToUse.Parent = bp end
-            end
-        end
-        task.wait(0.4)
-        if speedConn then speedConn:Disconnect() end
-        restoreOldTool(oldTool)
-        snowReloading = false
-        task.wait(0.8)
-        snowReloadCooldown = false
-    end)
+    withToolSwap({toolToUse}, function()
+        pcall(function() snowReloadRemote:FireServer() end)
+    end, oldTool)
+    if speedConn then speedConn:Disconnect() end
+    snowReloadRunning = false
 end
 
 task.spawn(function()
     while true do
-        task.wait(0.2)
-        if autoSnowReload and not snowReloading and not snowReloadCooldown and snowReloadRemote then
-            local golden = findToolByName(GOLDEN_NAME)
-            local snow = findToolByName(SNOW_NAME)
-            local char = Player.Character
-            local oldTool = nil
-            if char then
-                oldTool = char:FindFirstChildOfClass("Tool")
-            end
-            if golden and snow then
-                local ammo = snow:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(golden, snow, oldTool)
-                end
-            elseif snow then
-                local ammo = snow:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(nil, snow, oldTool)
-                end
-            elseif golden then
-                local ammo = golden:GetAttribute("Ammo")
-                if ammo and ammo <= 0 then
-                    doSnowReload(golden, nil, oldTool)
-                end
-            end
+        task.wait(0.25)
+        if autoSnowReload and not snowReloadRunning then
+            pcall(doSnowReloadAuto)
         end
     end
 end)
@@ -1313,23 +1244,9 @@ local function listTools()
     return out
 end
 
-local function findToolByName(name)
-    if name == "" then return nil end
-    local want = name:lower()
-    local char = Player.Character
-    local bp = Player:FindFirstChildOfClass("Backpack")
-    for _, c in ipairs({char, bp}) do
-        if c then
-            for _, ch in ipairs(c:GetChildren()) do
-                if ch:IsA("Tool") and ch.Name:lower() == want then return ch end
-            end
-        end
-    end
-    return nil
-end
-
 local function fireComboOnce(idx)
     if comboRunning[idx] then return end
+    if toolBusy then return end
     comboRunning[idx] = true
     task.spawn(function()
         local char = Player.Character
@@ -1346,6 +1263,7 @@ local function fireComboOnce(idx)
                 end
             end
         end)
+        toolBusy = true
         pcall(function()
             for s = 1, FIXED_SLOTS do
                 local name = comboState[idx].slots[s]
@@ -1355,6 +1273,7 @@ local function fireComboOnce(idx)
                     if tool then
                         if tool.Parent ~= char then
                             hum:EquipTool(tool)
+                            markSwap()
                             task.wait(0.02)
                         end
                         if tool.Parent == char then pcall(function() tool:Activate() end) end
@@ -1362,7 +1281,16 @@ local function fireComboOnce(idx)
                     end
                 end
             end
+            if oldTool and oldTool.Parent ~= char and oldTool:IsDescendantOf(char) then
+                hum:EquipTool(oldTool)
+                markSwap()
+                if string.find(string.lower(oldTool.Name), "board") then
+                    task.wait(0.05)
+                    pcall(function() oldTool:Activate() end)
+                end
+            end
         end)
+        toolBusy = false
         if speedConn then speedConn:Disconnect() end
         comboRunning[idx] = false
     end)
