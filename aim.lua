@@ -401,10 +401,8 @@ local function equipToolRaw(tool)
     if not tool or not tool.Parent then return end
     local char = Player.Character
     if not char then return end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if not hum then return end
     if tool.Parent ~= char then
-        pcall(function() hum:EquipTool(tool) end)
+        tool.Parent = char
         markSwap()
     end
 end
@@ -454,19 +452,21 @@ local function withToolSwap(toolsToEquip, fireFn, oldTool)
         if not oldTool then
             oldTool = char:FindFirstChildOfClass("Tool")
         end
+
         for _, t in ipairs(toolsToEquip) do
             if t and t.Parent ~= char then
-                equipToolRaw(t)
+                t.Parent = char
             end
         end
         RunService.Heartbeat:Wait()
+
         fireFn()
-        RunService.Heartbeat:Wait()
-        for _, t in ipairs(toolsToEquip) do
-            unequipRaw(t)
-        end
+
         if oldTool then
-            restoreOldTool(oldTool)
+            pcall(function() hum:UnequipTools() end)
+            task.wait()
+            oldTool.Parent = char
+            RunService.Heartbeat:Wait()
         end
     end)
     toolBusy = false
