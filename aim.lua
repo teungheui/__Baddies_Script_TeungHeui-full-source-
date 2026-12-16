@@ -397,12 +397,6 @@ local function findToolByName(name)
     return nil
 end
 
-local function getEquippedTool()
-    local char = Player.Character
-    if not char then return nil end
-    return char:FindFirstChildOfClass("Tool")
-end
-
 local function equipToolRaw(tool)
     if not tool or not tool.Parent then return end
     local char = Player.Character
@@ -455,11 +449,15 @@ local function withToolSwap(toolsToEquip, fireFn, oldTool)
     local ok = pcall(function()
         local char = Player.Character
         if not char then return end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not hum then return end
         if not oldTool then
             oldTool = char:FindFirstChildOfClass("Tool")
         end
         for _, t in ipairs(toolsToEquip) do
-            equipToolRaw(t)
+            if t and t.Parent ~= char then
+                equipToolRaw(t)
+            end
         end
         RunService.Heartbeat:Wait()
         fireFn()
