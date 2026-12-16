@@ -1018,18 +1018,23 @@ local function runSnowCycle(golden, snow)
     local goldenWas = golden and golden.Parent == char
     local snowWas   = snow and snow.Parent == char
 
-    -- (1) gắn 2 tool trong CÙNG 1 frame
     if golden and not goldenWas then golden.Parent = char end
     if snow and not snowWas then snow.Parent = char end
     RunService.Heartbeat:Wait()
 
-    -- (2) fire reload
+    local count = 0
+    for _, c in ipairs(char:GetChildren()) do
+        if c:IsA("Tool") then
+            count = count + 1
+        end
+    end
+
     if snowReloadRemote then
         pcall(function() snowReloadRemote:FireServer() end)
+    else
     end
     task.wait(0.25)
 
-    -- (3) trả 2 tool về túi — chỉ đụng đúng 2 tool mình đã lấy lên
     local charNow = Player.Character
     local bpNow = Player:FindFirstChild("Backpack")
     local alive = (charNow == char) and char.Parent ~= nil
@@ -1038,14 +1043,12 @@ local function runSnowCycle(golden, snow)
         if golden and not goldenWas and golden.Parent == char then golden.Parent = bpNow end
         if snow and not snowWas and snow.Parent == char then snow.Parent = bpNow end
 
-        -- (4) giữ tool cũ trên tay
         if oldTool and oldTool.Parent == char then
             pcall(function() hum:EquipTool(oldTool) end)
         end
     end
     RunService.Heartbeat:Wait()
 
-    -- (5) chờ đạn hồi
     local deadline = os.clock() + SNOW_AMMO_WAIT
     while os.clock() < deadline do
         local a = readSnowAmmo(main)
@@ -1053,6 +1056,7 @@ local function runSnowCycle(golden, snow)
         task.wait(0.1)
     end
 
+    local finalAmmo = readSnowAmmo(main)
     snowReloading = false
 end
 
@@ -1072,7 +1076,7 @@ task.spawn(function()
                 end
             end)
             if not ok then
-                warn()
+                print()
             end
         end
     end
@@ -1130,11 +1134,9 @@ AutoReloadBtn.MouseButton1Click:Connect(function()
         tween(AutoReloadKnob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
         AutoReloadText.TextColor3 = tAim.subText
     end
+    print("[SNOW] autoSnowReload =", autoSnowReload)
 end)
 
--- ============================================================
--- KHU VỰC COMBO (5 SLOT CỐ ĐỊNH)
--- ============================================================
 local ComboDivider = Instance.new("Frame")
 ComboDivider.Size = UDim2.new(1, 0, 0, 1)
 ComboDivider.BackgroundColor3 = tAim.elementStroke
