@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
-local Version = "v.6.9.1"
+local Version = "v.7.0.0"
 
 local genv = (typeof(getgenv) == "function" and getgenv()) or _G
 if not genv.TeungHeui then genv.TeungHeui = {} end
@@ -860,6 +860,6 @@ CreateMenuButton("Trang chủ", "Home")
 CreateMenuButton("Fight", "Fight")
 CreateMenuButton("AIM", "Aim")
 CreateMenuButton("ESP", "Esp")
+CreateMenuButton("Farm", "Farm")
 CreateMenuButton("Tùy chỉnh", "Customize")
 
-print("[TH] gui.lua loaded")
