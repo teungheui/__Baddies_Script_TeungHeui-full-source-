@@ -858,7 +858,7 @@ TH.ApplyTheme = ApplyTheme
 
 CreateMenuButton("Trang chủ", "Home")
 CreateMenuButton("Fight", "Fight")
-CreateMenuButton("AIM", "Aim")
+CreateMenuButton("AIM/COMBO", "Aim")
 CreateMenuButton("ESP", "Esp")
 CreateMenuButton("Farm", "Farm")
 CreateMenuButton("Tùy chỉnh", "Customize")
