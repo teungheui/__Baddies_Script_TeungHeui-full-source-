@@ -1,3 +1,4 @@
+loadstring(game:HttpGet("https://raw.githubusercontent.com/teungheui/__Baddies_Script_TeungHeui-full-source-/refs/heads/main/Library"))()
 local TH = getgenv().TeungHeui
 assert(TH and TH.MainGui, "[TH] aim.lua: gui.lua must be loaded first!")
 
