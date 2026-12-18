@@ -91,7 +91,6 @@ local autoHitHubFrame = nil
 local autoHitHubBtn = nil
 local autoHitHubStroke = nil
 local savedAutoHitPos = UDim2.new(0.5, -50, 0.5, -22)
-local autoHitLoopRunning = false
 
 local function UpdateAutoHitVisuals()
     if autoHitGuiVisible then
@@ -121,28 +120,20 @@ local function SyncHub()
     end
 end
 
-local function StartAutoHitLoop()
-    if autoHitLoopRunning then return end
-    autoHitLoopRunning = true
-    task.spawn(function()
-        while autoHitEnabled do
-            local char = TH.Player.Character
-            if char then
-                local tool = char:FindFirstChildOfClass("Tool")
-                if tool then
-                    pcall(function()
-                        for i = 1, 7 do tool:Activate() end
-                    end)
-                end
-                pcall(function()
-                    local grab = game:GetService("ReplicatedStorage"):FindFirstChild("JALADADEPELOEVENT")
-                    if grab then grab:FireServer() end
-                end)
-            end
-            task.wait(0.1)
+local function AutoHitTick()
+    local char = TH.Player.Character
+    if char then
+        local tool = char:FindFirstChildOfClass("Tool")
+        if tool then
+            pcall(function()
+                for i = 1, 7 do tool:Activate() end
+            end)
         end
-        autoHitLoopRunning = false
-    end)
+        pcall(function()
+            local grab = game:GetService("ReplicatedStorage"):FindFirstChild("JALADADEPELOEVENT")
+            if grab then grab:FireServer() end
+        end)
+    end
 end
 
 local function CreateAutoHitGui()
@@ -222,12 +213,7 @@ local function CreateAutoHitGui()
             dragInput = nil
             if wasClick and autoHitLocked then
                 autoHitEnabled = not autoHitEnabled
-                if autoHitEnabled then
-                    SyncHub()
-                    StartAutoHitLoop()
-                else
-                    SyncHub()
-                end
+                SyncHub()
             end
         end
     end)
@@ -260,6 +246,15 @@ AutoHitLockBtn.MouseButton1Click:Connect(function()
     else
         autoHitEnabled = false
         SyncHub()
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(0.1)
+        if autoHitEnabled then
+            AutoHitTick()
+        end
     end
 end)
 
