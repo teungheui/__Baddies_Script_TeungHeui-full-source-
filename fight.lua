@@ -83,13 +83,18 @@ AutoHitLockBtn.ZIndex = 10
 AutoHitLockBtn.Parent = AutoHitRow
 addCorner(AutoHitLockBtn, 5)
 
-local autoHitEnabled = false
+local autoHitGuiVisible = false
 local autoHitLocked = false
+local autoHitEnabled = false
 local autoHitGui = nil
+local autoHitHubFrame = nil
+local autoHitHubBtn = nil
+local autoHitHubStroke = nil
 local savedAutoHitPos = UDim2.new(0.5, -50, 0.5, -22)
+local autoHitLoopRunning = false
 
 local function UpdateAutoHitVisuals()
-    if autoHitEnabled then
+    if autoHitGuiVisible then
         tween(AutoHitSwitch, 0.15, {BackgroundColor3 = tFight.accent})
         tween(AutoHitKnob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
         AutoHitLbl.TextColor3 = tFight.accent
@@ -102,11 +107,7 @@ local function UpdateAutoHitVisuals()
     AutoHitLockBtn.TextColor3 = autoHitLocked and tFight.accent or tFight.subText
 end
 
-local autoHitHubBtn = nil
-local autoHitHubStroke = nil
-local autoHitHubFrame = nil
-
-local function SyncAutoHitHub()
+local function SyncHub()
     if not autoHitHubBtn or not autoHitHubFrame or not autoHitHubStroke then return end
     autoHitHubBtn.Text = autoHitEnabled and "PVP: ON" or "PVP: OFF"
     if autoHitEnabled then
@@ -118,6 +119,30 @@ local function SyncAutoHitHub()
         tween(autoHitHubStroke, 0.2, {Color = Color3.fromRGB(212, 175, 55), Transparency = 0.35})
         autoHitHubBtn.TextColor3 = Color3.fromRGB(212, 175, 55)
     end
+end
+
+local function StartAutoHitLoop()
+    if autoHitLoopRunning then return end
+    autoHitLoopRunning = true
+    task.spawn(function()
+        while autoHitEnabled do
+            local char = TH.Player.Character
+            if char then
+                local tool = char:FindFirstChildOfClass("Tool")
+                if tool then
+                    pcall(function()
+                        for i = 1, 7 do tool:Activate() end
+                    end)
+                end
+                pcall(function()
+                    local grab = game:GetService("ReplicatedStorage"):FindFirstChild("JALADADEPELOEVENT")
+                    if grab then grab:FireServer() end
+                end)
+            end
+            task.wait(0.1)
+        end
+        autoHitLoopRunning = false
+    end)
 end
 
 local function CreateAutoHitGui()
@@ -197,30 +222,27 @@ local function CreateAutoHitGui()
             dragInput = nil
             if wasClick and autoHitLocked then
                 autoHitEnabled = not autoHitEnabled
-                SyncAutoHitHub()
-                UpdateAutoHitVisuals()
+                if autoHitEnabled then
+                    SyncHub()
+                    StartAutoHitLoop()
+                else
+                    SyncHub()
+                end
             end
         end
     end)
 
     autoHitGui = gui
+    autoHitHubFrame = frame
     autoHitHubBtn = btn
     autoHitHubStroke = stroke
-    autoHitHubFrame = frame
-    SyncAutoHitHub()
+    SyncHub()
     return gui
 end
 
 AutoHitSwitch.MouseButton1Click:Connect(function()
-    if autoHitLocked then return end
-    autoHitEnabled = not autoHitEnabled
-    UpdateAutoHitVisuals()
-    SyncAutoHitHub()
-end)
-
-AutoHitLockBtn.MouseButton1Click:Connect(function()
-    autoHitLocked = not autoHitLocked
-    if autoHitLocked then
+    autoHitGuiVisible = not autoHitGuiVisible
+    if autoHitGuiVisible then
         CreateAutoHitGui()
         if autoHitGui then autoHitGui.Enabled = true end
     else
@@ -229,24 +251,15 @@ AutoHitLockBtn.MouseButton1Click:Connect(function()
     UpdateAutoHitVisuals()
 end)
 
-task.spawn(function()
-    while true do
-        task.wait(0.1)
-        if autoHitEnabled then
-            local char = TH.Player.Character
-            if char then
-                local tool = char:FindFirstChildOfClass("Tool")
-                if tool then
-                    pcall(function()
-                        for i = 1, 7 do tool:Activate() end
-                    end)
-                end
-                pcall(function()
-                    local grab = game:GetService("ReplicatedStorage"):FindFirstChild("JALADADEPELOEVENT")
-                    if grab then grab:FireServer() end
-                end)
-            end
-        end
+AutoHitLockBtn.MouseButton1Click:Connect(function()
+    autoHitLocked = not autoHitLocked
+    UpdateAutoHitVisuals()
+    if autoHitLocked then
+        CreateAutoHitGui()
+        if autoHitGui then autoHitGui.Enabled = autoHitGuiVisible end
+    else
+        autoHitEnabled = false
+        SyncHub()
     end
 end)
 
@@ -347,7 +360,7 @@ end)
 table.insert(TH.themeRefreshers, function(t)
     FightHeader.TextColor3 = t.accent
     AutoHitRow.BackgroundColor3 = t.elementBackground
-    AutoHitLbl.TextColor3 = autoHitEnabled and t.accent or t.text
+    AutoHitLbl.TextColor3 = autoHitGuiVisible and t.accent or t.text
     AutoHitLockBtn.BackgroundColor3 = t.elementBackground
     AutoHitLockBtn.TextColor3 = autoHitLocked and t.accent or t.subText
     AntiStompRow.BackgroundColor3 = t.elementBackground
