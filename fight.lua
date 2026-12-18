@@ -36,7 +36,7 @@ addCorner(AutoHitRow, 6)
 addStroke(AutoHitRow, tFight.elementStroke, 1, 0.4)
 
 local AutoHitLbl = Instance.new("TextLabel")
-AutoHitLbl.Size = UDim2.new(1, -60, 1, 0)
+AutoHitLbl.Size = UDim2.new(1, -90, 1, 0)
 AutoHitLbl.Position = UDim2.new(0, 10, 0, 0)
 AutoHitLbl.BackgroundTransparency = 1
 AutoHitLbl.Text = "🤜🏻  Auto Đánh"
@@ -44,7 +44,8 @@ AutoHitLbl.TextColor3 = tFight.text
 AutoHitLbl.Font = Enum.Font.GothamBold
 AutoHitLbl.TextSize = 10
 AutoHitLbl.TextXAlignment = Enum.TextXAlignment.Left
-AutoHitLbl.ZIndex = 6
+AutoHitLbl.ZIndex = 5
+AutoHitLbl.Active = false
 AutoHitLbl.Parent = AutoHitRow
 
 local AutoHitSwitch = Instance.new("TextButton")
@@ -54,7 +55,7 @@ AutoHitSwitch.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
 AutoHitSwitch.Text = ""
 AutoHitSwitch.BorderSizePixel = 0
 AutoHitSwitch.AutoButtonColor = false
-AutoHitSwitch.ZIndex = 6
+AutoHitSwitch.ZIndex = 10
 AutoHitSwitch.Parent = AutoHitRow
 addCorner(AutoHitSwitch, 9)
 
@@ -63,7 +64,7 @@ AutoHitKnob.Size = UDim2.new(0, 14, 0, 14)
 AutoHitKnob.Position = UDim2.new(0, 2, 0.5, -7)
 AutoHitKnob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
 AutoHitKnob.BorderSizePixel = 0
-AutoHitKnob.ZIndex = 7
+AutoHitKnob.ZIndex = 11
 AutoHitKnob.Parent = AutoHitSwitch
 addCorner(AutoHitKnob, 7)
 
@@ -78,7 +79,7 @@ AutoHitLockBtn.Font = Enum.Font.GothamBold
 AutoHitLockBtn.TextSize = 12
 AutoHitLockBtn.BorderSizePixel = 0
 AutoHitLockBtn.AutoButtonColor = false
-AutoHitLockBtn.ZIndex = 7
+AutoHitLockBtn.ZIndex = 10
 AutoHitLockBtn.Parent = AutoHitRow
 addCorner(AutoHitLockBtn, 5)
 
@@ -88,7 +89,7 @@ local autoHitGui = nil
 local savedAutoHitPos = UDim2.new(0.5, -50, 0.5, -22)
 
 local function UpdateAutoHitVisuals()
-    if autoHitLocked and autoHitEnabled then
+    if autoHitEnabled then
         tween(AutoHitSwitch, 0.15, {BackgroundColor3 = tFight.accent})
         tween(AutoHitKnob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
         AutoHitLbl.TextColor3 = tFight.accent
@@ -101,12 +102,32 @@ local function UpdateAutoHitVisuals()
     AutoHitLockBtn.TextColor3 = autoHitLocked and tFight.accent or tFight.subText
 end
 
+local autoHitHubBtn = nil
+local autoHitHubStroke = nil
+local autoHitHubFrame = nil
+
+local function SyncAutoHitHub()
+    if not autoHitHubBtn or not autoHitHubFrame or not autoHitHubStroke then return end
+    autoHitHubBtn.Text = autoHitEnabled and "PVP: ON" or "PVP: OFF"
+    if autoHitEnabled then
+        tween(autoHitHubFrame, 0.2, {BackgroundColor3 = Color3.fromRGB(30, 40, 30)})
+        tween(autoHitHubStroke, 0.2, {Color = Color3.fromRGB(100, 255, 100), Transparency = 0.05})
+        autoHitHubBtn.TextColor3 = Color3.fromRGB(100, 255, 100)
+    else
+        tween(autoHitHubFrame, 0.2, {BackgroundColor3 = Color3.fromRGB(24, 24, 29)})
+        tween(autoHitHubStroke, 0.2, {Color = Color3.fromRGB(212, 175, 55), Transparency = 0.35})
+        autoHitHubBtn.TextColor3 = Color3.fromRGB(212, 175, 55)
+    end
+end
+
 local function CreateAutoHitGui()
     if autoHitGui and autoHitGui.Parent then return autoHitGui end
 
     local gui = Instance.new("ScreenGui")
     gui.Name = "AutoHitHub"
     gui.ResetOnSpawn = false
+    gui.DisplayOrder = 999999
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     gui.Parent = Player:WaitForChild("PlayerGui")
 
     local frame = Instance.new("Frame")
@@ -128,8 +149,8 @@ local function CreateAutoHitGui()
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 1, 0)
     btn.BackgroundTransparency = 1
-    btn.Text = "PVP: OFF"
-    btn.TextColor3 = Color3.fromRGB(212, 175, 55)
+    btn.Text = autoHitEnabled and "PVP: ON" or "PVP: OFF"
+    btn.TextColor3 = autoHitEnabled and Color3.fromRGB(100, 255, 100) or Color3.fromRGB(212, 175, 55)
     btn.Font = Enum.Font.GothamBold
     btn.TextSize = 16
     btn.BorderSizePixel = 0
@@ -176,40 +197,17 @@ local function CreateAutoHitGui()
             dragInput = nil
             if wasClick and autoHitLocked then
                 autoHitEnabled = not autoHitEnabled
-                btn.Text = autoHitEnabled and "PVP: ON" or "PVP: OFF"
-                if autoHitEnabled then
-                    tween(frame, 0.2, {BackgroundColor3 = Color3.fromRGB(30, 40, 30)})
-                    tween(stroke, 0.2, {Color = Color3.fromRGB(100, 255, 100), Transparency = 0.05})
-                    btn.TextColor3 = Color3.fromRGB(100, 255, 100)
-                    task.spawn(function()
-                        while autoHitEnabled do
-                            local char = TH.Player.Character
-                            if char then
-                                local tool = char:FindFirstChildOfClass("Tool")
-                                if tool then
-                                    pcall(function()
-                                        for i = 1, 7 do tool:Activate() end
-                                    end)
-                                end
-                                pcall(function()
-                                    local grab = game:GetService("ReplicatedStorage"):FindFirstChild("JALADADEPELOEVENT")
-                                    if grab then grab:FireServer() end
-                                end)
-                            end
-                            task.wait(0.1)
-                        end
-                    end)
-                else
-                    tween(frame, 0.2, {BackgroundColor3 = Color3.fromRGB(24, 24, 29)})
-                    tween(stroke, 0.2, {Color = Color3.fromRGB(212, 175, 55), Transparency = 0.35})
-                    btn.TextColor3 = Color3.fromRGB(212, 175, 55)
-                end
+                SyncAutoHitHub()
                 UpdateAutoHitVisuals()
             end
         end
     end)
 
     autoHitGui = gui
+    autoHitHubBtn = btn
+    autoHitHubStroke = stroke
+    autoHitHubFrame = frame
+    SyncAutoHitHub()
     return gui
 end
 
@@ -217,6 +215,7 @@ AutoHitSwitch.MouseButton1Click:Connect(function()
     if autoHitLocked then return end
     autoHitEnabled = not autoHitEnabled
     UpdateAutoHitVisuals()
+    SyncAutoHitHub()
 end)
 
 AutoHitLockBtn.MouseButton1Click:Connect(function()
@@ -228,6 +227,27 @@ AutoHitLockBtn.MouseButton1Click:Connect(function()
         if autoHitGui then autoHitGui.Enabled = false end
     end
     UpdateAutoHitVisuals()
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(0.1)
+        if autoHitEnabled then
+            local char = TH.Player.Character
+            if char then
+                local tool = char:FindFirstChildOfClass("Tool")
+                if tool then
+                    pcall(function()
+                        for i = 1, 7 do tool:Activate() end
+                    end)
+                end
+                pcall(function()
+                    local grab = game:GetService("ReplicatedStorage"):FindFirstChild("JALADADEPELOEVENT")
+                    if grab then grab:FireServer() end
+                end)
+            end
+        end
+    end
 end)
 
 local AntiStompRow = Instance.new("Frame")
@@ -250,7 +270,8 @@ AntiStompLbl.TextColor3 = tFight.text
 AntiStompLbl.Font = Enum.Font.GothamBold
 AntiStompLbl.TextSize = 10
 AntiStompLbl.TextXAlignment = Enum.TextXAlignment.Left
-AntiStompLbl.ZIndex = 6
+AntiStompLbl.ZIndex = 5
+AntiStompLbl.Active = false
 AntiStompLbl.Parent = AntiStompRow
 
 local AntiStompSwitch = Instance.new("TextButton")
@@ -260,7 +281,7 @@ AntiStompSwitch.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
 AntiStompSwitch.Text = ""
 AntiStompSwitch.BorderSizePixel = 0
 AntiStompSwitch.AutoButtonColor = false
-AntiStompSwitch.ZIndex = 6
+AntiStompSwitch.ZIndex = 10
 AntiStompSwitch.Parent = AntiStompRow
 addCorner(AntiStompSwitch, 9)
 
@@ -269,7 +290,7 @@ AntiStompKnob.Size = UDim2.new(0, 14, 0, 14)
 AntiStompKnob.Position = UDim2.new(0, 2, 0.5, -7)
 AntiStompKnob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
 AntiStompKnob.BorderSizePixel = 0
-AntiStompKnob.ZIndex = 7
+AntiStompKnob.ZIndex = 11
 AntiStompKnob.Parent = AntiStompSwitch
 addCorner(AntiStompKnob, 7)
 
@@ -326,7 +347,7 @@ end)
 table.insert(TH.themeRefreshers, function(t)
     FightHeader.TextColor3 = t.accent
     AutoHitRow.BackgroundColor3 = t.elementBackground
-    AutoHitLbl.TextColor3 = t.text
+    AutoHitLbl.TextColor3 = autoHitEnabled and t.accent or t.text
     AutoHitLockBtn.BackgroundColor3 = t.elementBackground
     AutoHitLockBtn.TextColor3 = autoHitLocked and t.accent or t.subText
     AntiStompRow.BackgroundColor3 = t.elementBackground
