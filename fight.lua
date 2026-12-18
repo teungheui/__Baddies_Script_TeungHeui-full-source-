@@ -108,7 +108,7 @@ end
 
 local function SyncHub()
     if not autoHitHubBtn or not autoHitHubFrame or not autoHitHubStroke then return end
-    autoHitHubBtn.Text = autoHitEnabled and "PVP: ON" or "PVP: OFF"
+    autoHitHubBtn.Text = autoHitEnabled and "ON" or "OFF"
     if autoHitEnabled then
         tween(autoHitHubFrame, 0.2, {BackgroundColor3 = Color3.fromRGB(30, 40, 30)})
         tween(autoHitHubStroke, 0.2, {Color = Color3.fromRGB(100, 255, 100), Transparency = 0.05})
