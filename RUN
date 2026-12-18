@@ -1,0 +1,10 @@
+loadstring(game:HttpGet("https://raw.githubusercontent.com/teungheui/__Baddies_Script_TeungHeui-full-source-/refs/heads/main/Library"))()
+local base = "https://raw.githubusercontent.com/teungheui/__Baddies_Script_TeungHeui-full-source-/refs/heads/main/"
+local files = {"gui.lua","home.lua","fight.lua","aim.lua","esp.lua","farm.lua","customize.lua"}
+if typeof(getgenv) == "function" then getgenv().TeungHeui = nil end
+for _, name in ipairs(files) do
+    local src = game:HttpGet(base .. name, true)
+    local fn = loadstring(src, "=" .. name)
+    if fn then pcall(fn) end
+    task.wait(0.1)
+end
