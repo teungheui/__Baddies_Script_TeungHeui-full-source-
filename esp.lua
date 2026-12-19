@@ -191,7 +191,10 @@ end
 
 local function DestroyPvpEsp(plr)
     local data = PvpEspData[plr]
-    if data and data.gui and data.gui.Parent then data.gui:Destroy() end
+    if data then
+        if data.conn then pcall(function() data.conn:Disconnect() end) end
+        if data.gui and data.gui.Parent then data.gui:Destroy() end
+    end
     PvpEspData[plr] = nil
 end
 
@@ -209,14 +212,15 @@ local function CreatePvpEsp(plr)
     local gui = Instance.new("BillboardGui")
     gui.Name = "TH_PvpEsp"
     gui.AlwaysOnTop = true
-    gui.Size = UDim2.new(0, 200, 0, 20)
+    gui.Size = UDim2.new(0, 160, 0, 40)
     gui.StudsOffset = Vector3.new(0, 2.8, 0)
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.Adornee = head
     gui.Parent = head
     local label = Instance.new("TextLabel")
     label.Name = "TH_PvpLbl"
     label.Size = UDim2.new(0, 60, 0, 18)
-    label.Position = UDim2.new(0.5, 20, 0, 0)
+    label.Position = UDim2.new(1, 4, 0, 0)
     label.BackgroundTransparency = 1
     label.Text = ""
     label.TextColor3 = PvpOnColor
@@ -227,25 +231,39 @@ local function CreatePvpEsp(plr)
     label.TextXAlignment = Enum.TextXAlignment.Left
     label.ZIndex = 11
     label.Parent = gui
-    PvpEspData[plr] = {gui = gui, label = label}
-    return PvpEspData[plr]
+    local data = {gui = gui, label = label, char = char, conn = nil}
+    PvpEspData[plr] = data
+    data.conn = plr.CharacterAdded:Connect(function(newChar)
+        task.wait(0.5)
+        if PvpEspData[plr] then
+            DestroyPvpEsp(plr)
+            if EspState.Pvp then
+                CreatePvpEsp(plr)
+                UpdatePvpEsp()
+            end
+        end
+    end)
+    return data
 end
 
 local function UpdatePvpEsp()
     local list = {}
     for plr in pairs(PvpEspData) do table.insert(list, plr) end
     for _, plr in ipairs(list) do
-        if not plr.Parent then DestroyPvpEsp(plr) end
+        local data = PvpEspData[plr]
+        if not plr.Parent or not plr.Character or not plr.Character:FindFirstChild("Head") then
+            DestroyPvpEsp(plr)
+        end
     end
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= Player then
             local char = plr.Character
-            local root = char and char:FindFirstChild("HumanoidRootPart")
+            local head = char and char:FindFirstChild("Head")
             local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if char and root and hum and hum.Health > 0 then
+            if char and head and hum and hum.Health > 0 then
                 local data = CreatePvpEsp(plr)
                 if data then
-                    data.gui.Adornee = char
+                    if data.gui.Adornee ~= head then data.gui.Adornee = head end
                     local state = GetPvpState(plr)
                     if state == "ON" then
                         data.label.Text = "ON"
