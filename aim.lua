@@ -20,6 +20,18 @@ TH.aim = TH.aim or {}
 local aimMode = "target"
 TH.aim.mode = aimMode
 
+local guiAimSize = 100
+local guiAimAlpha = 5
+local guiComboSize = 120
+local guiComboAlpha = 5
+
+local function applyGuiLook(frame, w, alphaPct)
+    if not frame or not frame.Parent then return end
+    local h = math.floor(w * 0.44)
+    frame.Size = UDim2.new(0, w, 0, h)
+    frame.BackgroundTransparency = math.clamp(alphaPct / 100, 0, 1)
+end
+
 local AimHeader = Instance.new("TextLabel")
 AimHeader.Size = UDim2.new(1, 0, 0, 20)
 AimHeader.BackgroundTransparency = 1
@@ -849,6 +861,7 @@ local function createAimGui(id, title, fireFunc)
         end
     end
     refresh()
+    applyGuiLook(frame, guiAimSize, guiAimAlpha)
     aimGuiRefs[id] = {gui = gui, frame = frame, refresh = refresh}
     return aimGuiRefs[id]
 end
@@ -1792,9 +1805,10 @@ local function createComboExecGui(idx)
     end
     refresh()
 
+    applyGuiLook(frame, guiComboSize, guiComboAlpha)
     comboState[idx].gui = gui
     comboState[idx].guiRefresh = refresh
-    aimGuiRefs["combo" .. idx] = {gui = gui, refresh = refresh}
+    aimGuiRefs["combo" .. idx] = {gui = gui, frame = frame, refresh = refresh}
     return gui
 end
 
@@ -1821,87 +1835,74 @@ for idx = 1, 2 do
 end
 
 do
-    local function setupAimHitboxSliders()
-        local aimHitSize = 20
-        local aimHitAlpha = 0
-        local function applyAimHitbox()
-            TH.Hitbox.setSource(
-                "aim",
-                (snowAimOn or rpgAimOn) and true or false,
-                aimHitSize,
-                aimHitAlpha,
-                function() return TH.aim.SelectedTarget end
-            )
+    local function refreshAimGuis()
+        for _, id in ipairs({"snow", "rpg"}) do
+            local ref = aimGuiRefs[id]
+            if ref and ref.frame then
+                applyGuiLook(ref.frame, guiAimSize, guiAimAlpha)
+            end
         end
-        local aimSizeSlider = TH.CreateSlider({
-            parent = AimPage,
-            name = "Độ to Hitbox (Aim)",
-            min = 4, max = 40, default = 20, decimals = 0,
-            callback = function(v)
-                aimHitSize = v
-                applyAimHitbox()
-            end,
-        })
-        aimSizeSlider.frame.LayoutOrder = 10
-        local aimAlphaSlider = TH.CreateSlider({
-            parent = AimPage,
-            name = "Độ đậm Hitbox (Aim)",
-            min = 0, max = 100, default = 0, decimals = 0, suffix = "%",
-            callback = function(v)
-                aimHitAlpha = v
-                applyAimHitbox()
-            end,
-        })
-        aimAlphaSlider.frame.LayoutOrder = 11
-        SnowAimBtn.MouseButton1Click:Connect(applyAimHitbox)
-        RpgAimBtn.MouseButton1Click:Connect(applyAimHitbox)
     end
-    setupAimHitboxSliders()
+
+    local aimSizeSlider = TH.CreateSlider({
+        parent = AimPage,
+        name = "Size GUI (Aim)",
+        min = 60, max = 200, default = guiAimSize, decimals = 0,
+        callback = function(v)
+            if isAimLocked then return end
+            guiAimSize = v
+            refreshAimGuis()
+        end,
+    })
+    aimSizeSlider.frame.LayoutOrder = 10
+
+    local aimAlphaSlider = TH.CreateSlider({
+        parent = AimPage,
+        name = "Độ đậm GUI (Aim)",
+        min = 0, max = 100, default = guiAimAlpha, decimals = 0, suffix = "%",
+        callback = function(v)
+            if isAimLocked then return end
+            guiAimAlpha = v
+            refreshAimGuis()
+        end,
+    })
+    aimAlphaSlider.frame.LayoutOrder = 11
 end
 
 do
-    local function setupComboHitboxSliders()
-        local comboHitSize = 20
-        local comboHitAlpha = 0
-        local function applyComboHitbox()
-            local on = (comboState[1].toggleOn or comboState[2].toggleOn) and true or false
-            TH.Hitbox.setSource(
-                "combo",
-                on,
-                comboHitSize,
-                comboHitAlpha,
-                function() return TH.aim.SelectedTarget end
-            )
-        end
-        local comboSizeSlider = TH.CreateSlider({
-            parent = AimPage,
-            name = "Độ to Hitbox (Combo)",
-            min = 4, max = 40, default = 20, decimals = 0,
-            callback = function(v)
-                comboHitSize = v
-                applyComboHitbox()
-            end,
-        })
-        comboSizeSlider.frame.LayoutOrder = 15
-        local comboAlphaSlider = TH.CreateSlider({
-            parent = AimPage,
-            name = "Độ đậm Hitbox (Combo)",
-            min = 0, max = 100, default = 0, decimals = 0, suffix = "%",
-            callback = function(v)
-                comboHitAlpha = v
-                applyComboHitbox()
-            end,
-        })
-        comboAlphaSlider.frame.LayoutOrder = 16
+    local function refreshComboGuis()
         for idx = 1, 2 do
             local cfg = comboState[idx]
-            if cfg.toggleBtn then
-                cfg.toggleBtn.MouseButton1Click:Connect(function() task.defer(applyComboHitbox) end)
+            if cfg.gui and cfg.gui.Parent then
+                local frame = cfg.gui:FindFirstChildOfClass("Frame")
+                applyGuiLook(frame, guiComboSize, guiComboAlpha)
             end
         end
-        applyComboHitbox()
     end
-    setupComboHitboxSliders()
+
+    local comboSizeSlider = TH.CreateSlider({
+        parent = AimPage,
+        name = "Size GUI (Combo)",
+        min = 60, max = 200, default = guiComboSize, decimals = 0,
+        callback = function(v)
+            if comboState[1].locked and comboState[2].locked then return end
+            guiComboSize = v
+            refreshComboGuis()
+        end,
+    })
+    comboSizeSlider.frame.LayoutOrder = 15
+
+    local comboAlphaSlider = TH.CreateSlider({
+        parent = AimPage,
+        name = "Độ đậm GUI (Combo)",
+        min = 0, max = 100, default = guiComboAlpha, decimals = 0, suffix = "%",
+        callback = function(v)
+            if comboState[1].locked and comboState[2].locked then return end
+            guiComboAlpha = v
+            refreshComboGuis()
+        end,
+    })
+    comboAlphaSlider.frame.LayoutOrder = 16
 end
 
 updateModeVisuals()
