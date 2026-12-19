@@ -149,11 +149,149 @@ local function clearCashEsp()
 end
 workspace.DescendantAdded:Connect(function(obj) if EspState.Cash and obj:IsA("BasePart") and obj.Name == "Cash" then createCashEsp(obj) end end)
 
+local PvpEspData = {}
+local PvpColors = {
+    on = Color3.fromRGB(80, 230, 120),
+    off = Color3.fromRGB(240, 80, 80),
+    unknown = Color3.fromRGB(200, 200, 200),
+}
+local PvpShowDistance = true
+local PvpMaxDistance = 1000
+
+local function GetPvpState(plr)
+    local chars = workspace:FindFirstChild("Characters")
+    if not chars then return "UNKNOWN" end
+    local model = chars:FindFirstChild(plr.Name)
+    if not model then
+        for _, child in ipairs(chars:GetChildren()) do
+            if child:GetAttribute("Player") == plr or child:GetAttribute("UserId") == plr.UserId then
+                model = child
+                break
+            end
+        end
+    end
+    if not model then return "UNKNOWN" end
+    local gui = nil
+    for _, d in ipairs(model:GetDescendants()) do
+        if d:IsA("BillboardGui") and d.Name == "PVPOFFGUI" then
+            gui = d
+            break
+        end
+    end
+    if not gui then return "ON" end
+    if gui.Enabled == false then return "ON" end
+    local text = nil
+    for _, d in ipairs(gui:GetDescendants()) do
+        if d:IsA("TextLabel") and d.Visible and d.Text ~= "" then
+            text = d.Text
+            break
+        end
+    end
+    if not text then return "ON" end
+    local lower = string.lower(text)
+    if string.find(lower, "off", 1, true) then return "OFF" end
+    if string.find(lower, "on", 1, true) then return "ON" end
+    return "OFF"
+end
+
+local function DestroyPvpEsp(plr)
+    local data = PvpEspData[plr]
+    if data and data.gui and data.gui.Parent then data.gui:Destroy() end
+    PvpEspData[plr] = nil
+end
+
+local function ClearPvpEsp()
+    local list = {}
+    for plr in pairs(PvpEspData) do table.insert(list, plr) end
+    for _, plr in ipairs(list) do DestroyPvpEsp(plr) end
+end
+
+local function CreatePvpEsp(plr)
+    if PvpEspData[plr] then return PvpEspData[plr] end
+    local gui = Instance.new("BillboardGui")
+    gui.Name = "TH_PvpEsp"
+    gui.AlwaysOnTop = true
+    gui.Size = UDim2.new(0, 200, 0, 20)
+    gui.StudsOffset = Vector3.new(0, 3.5, 0)
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.Parent = TH.PlayerGui
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = ""
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextStrokeTransparency = 0.3
+    label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    label.TextSize = 16
+    label.Font = Enum.Font.GothamBold
+    label.TextXAlignment = Enum.TextXAlignment.Center
+    label.ZIndex = 10
+    label.Parent = gui
+    PvpEspData[plr] = {gui = gui, label = label}
+    return PvpEspData[plr]
+end
+
+local function UpdatePvpEsp()
+    local list = {}
+    for plr in pairs(PvpEspData) do table.insert(list, plr) end
+    for _, plr in ipairs(list) do
+        if not plr.Parent then DestroyPvpEsp(plr) end
+    end
+    local myChar = Player.Character
+    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= Player then
+            local char = plr.Character
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if char and root and hum and hum.Health > 0 then
+                local data = CreatePvpEsp(plr)
+                data.gui.Adornee = char
+                local dist = nil
+                if myRoot then dist = (root.Position - myRoot.Position).Magnitude end
+                if dist and dist > PvpMaxDistance then
+                    data.gui.Enabled = false
+                else
+                    data.gui.Enabled = true
+                    local state = GetPvpState(plr)
+                    local distText = ""
+                    if PvpShowDistance and dist then distText = string.format(" [%d]", math.floor(dist)) end
+                    local name = plr.DisplayName ~= "" and plr.DisplayName or plr.Name
+                    if state == "ON" then
+                        data.label.Text = name .. " | PVP: ON" .. distText
+                        data.label.TextColor3 = PvpColors.on
+                    elseif state == "OFF" then
+                        data.label.Text = name .. " | PVP: OFF" .. distText
+                        data.label.TextColor3 = PvpColors.off
+                    else
+                        data.label.Text = name .. " | PVP: ?" .. distText
+                        data.label.TextColor3 = PvpColors.unknown
+                    end
+                end
+            else
+                DestroyPvpEsp(plr)
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    while true do
+        task.wait(0.2)
+        if EspState.Pvp then
+            pcall(UpdatePvpEsp)
+        elseif next(PvpEspData) ~= nil then
+            ClearPvpEsp()
+        end
+    end
+end)
+
 local EspToggleDefs = {
     {key = "Outline", label = "ESP Outline", order = 1},
     {key = "Name", label = "ESP Tên", order = 2},
     {key = "Health", label = "ESP Máu", order = 3},
     {key = "Cash", label = "ESP Tiền", order = 4},
+    {key = "Pvp", label = "ESP PVP", order = 5},
 }
 local EspToggleRows = {}
 for _, def in ipairs(EspToggleDefs) do
@@ -216,6 +354,8 @@ for _, def in ipairs(EspToggleDefs) do
         end
         if def.key == "Cash" then
             if state then scanCash() else clearCashEsp() end
+        elseif def.key == "Pvp" then
+            if state then UpdatePvpEsp() else ClearPvpEsp() end
         else
             refreshAllEsp()
         end

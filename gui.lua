@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
-local Version = "v.7.0.0"
+local Version = "v.7.1.0"
 
 local genv = (typeof(getgenv) == "function" and getgenv()) or _G
 if not genv.TeungHeui then genv.TeungHeui = {} end
@@ -35,7 +35,7 @@ TH.aim = {
     clearTargetVisuals = function() end,
 }
 TH.esp = {
-    EspState = {Outline = false, Name = false, Health = false, Cash = false},
+    EspState = {Outline = false, Name = false, Health = false, Cash = false, Pvp = false},
     createEspForPlayer = function() end,
     refreshAllEsp = function() end,
 }
@@ -766,6 +766,139 @@ local function makeDraggable(handle, frame, shadows)
 end
 makeDraggable(TitleBar, MainFrame, {{obj = Shadow, offset = UDim2.new(0, 8, 0, 12)}, {obj = Glow, offset = UDim2.new(0, -15, 0, -15)}})
 
+-- ============ SHARED HITBOX ENGINE ============
+local Hitbox = {
+    sources = {},
+    store = {},
+    order = {"attack", "autohit", "combo", "aim"},
+    GAP = 5,
+    MIN = 4,
+    MAX = 60,
+}
+TH.Hitbox = Hitbox
+
+function Hitbox.setSource(key, on, size, alpha, target)
+    if not key then return end
+    local src = Hitbox.sources[key]
+    if not src then
+        src = {size = 20, alpha = 0}
+        Hitbox.sources[key] = src
+    end
+    src.on = on and true or false
+    if size then src.size = math.clamp(size, Hitbox.MIN, Hitbox.MAX) end
+    if alpha then src.alpha = math.clamp(alpha, 0, 100) end
+    src.target = target
+end
+
+local function hitboxSafeSize(size, dist)
+    if not dist or dist <= 0 then return size end
+    return math.clamp(dist - Hitbox.GAP, math.min(Hitbox.MIN, size), size)
+end
+
+local function hitboxRevert(plr)
+    local rec = Hitbox.store[plr]
+    if not rec then return end
+    Hitbox.store[plr] = nil
+    local hrp = rec.hrp
+    if hrp and hrp.Parent then
+        pcall(function()
+            hrp.Size = rec.Size
+            hrp.Transparency = rec.Transparency
+            hrp.Color = rec.Color
+            hrp.Material = rec.Material
+            hrp.CanCollide = rec.CanCollide
+        end)
+    end
+end
+
+function Hitbox.revertAll()
+    local list = {}
+    for plr in pairs(Hitbox.store) do table.insert(list, plr) end
+    for _, plr in ipairs(list) do pcall(hitboxRevert, plr) end
+end
+
+local function hitboxApply(plr, size, alpha, myRoot)
+    if not plr or plr == Player then return end
+    local ch = plr.Character
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not hrp then
+        if Hitbox.store[plr] then pcall(hitboxRevert, plr) end
+        return
+    end
+    local hum = ch:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then
+        if Hitbox.store[plr] then pcall(hitboxRevert, plr) end
+        return
+    end
+    local dist = myRoot and (hrp.Position - myRoot.Position).Magnitude or nil
+    local s = hitboxSafeSize(size, dist)
+    local rec = Hitbox.store[plr]
+    if rec and rec.hrp ~= hrp then
+        pcall(hitboxRevert, plr)
+        rec = nil
+    end
+    if not rec then
+        rec = {
+            hrp = hrp,
+            Size = hrp.Size,
+            Transparency = hrp.Transparency,
+            Color = hrp.Color,
+            Material = hrp.Material,
+            CanCollide = hrp.CanCollide,
+        }
+        Hitbox.store[plr] = rec
+    end
+    local vec = Vector3.new(s, s, s)
+    if rec.hrp.Size ~= vec then pcall(function() rec.hrp.Size = vec end) end
+    if rec.hrp.Transparency ~= alpha then pcall(function() rec.hrp.Transparency = alpha end) end
+    if rec.hrp.CanCollide then pcall(function() rec.hrp.CanCollide = false end) end
+end
+
+local function hitboxActive()
+    for _, key in ipairs(Hitbox.order) do
+        local src = Hitbox.sources[key]
+        if src and src.on then return src end
+    end
+    return nil
+end
+
+function Hitbox.sync()
+    local src = hitboxActive()
+    if not src then
+        Hitbox.revertAll()
+        return
+    end
+    local myChar = Player.Character
+    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    local alpha = 1 - (math.clamp(src.alpha, 0, 100) / 100)
+    local target = src.target
+    if type(target) == "function" then
+        local ok, res = pcall(target)
+        target = ok and res or nil
+    end
+    local want = {}
+    if target then
+        if target.Parent and target.Character then want[target] = true end
+    else
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= Player then want[plr] = true end
+        end
+    end
+    for plr in pairs(Hitbox.store) do
+        if not want[plr] then pcall(hitboxRevert, plr) end
+    end
+    for plr in pairs(want) do
+        pcall(hitboxApply, plr, src.size, alpha, myRoot)
+    end
+end
+
+task.spawn(function()
+    while true do
+        pcall(Hitbox.sync)
+        task.wait(0.12)
+    end
+end)
+
 local function ApplyTheme(themeKey)
     if not Themes[themeKey] then return end
     TH.currentTheme = themeKey
@@ -861,5 +994,6 @@ CreateMenuButton("Fight", "Fight")
 CreateMenuButton("AIM/COMBO", "Aim")
 CreateMenuButton("ESP", "Esp")
 CreateMenuButton("Farm", "Farm")
+CreateMenuButton("OP", "Op")
 CreateMenuButton("Tùy chỉnh", "Customize")
 

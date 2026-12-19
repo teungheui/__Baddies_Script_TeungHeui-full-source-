@@ -31,7 +31,7 @@ AutoHitRow.BackgroundTransparency = 0.3
 AutoHitRow.BorderSizePixel = 0
 AutoHitRow.ZIndex = 5
 AutoHitRow.Parent = FightPage
-AutoHitRow.LayoutOrder = 1.5
+AutoHitRow.LayoutOrder = 2
 addCorner(AutoHitRow, 6)
 addStroke(AutoHitRow, tFight.elementStroke, 1, 0.4)
 
@@ -258,6 +258,41 @@ task.spawn(function()
     end
 end)
 
+-- ============ HITBOX SLIDER CHO AUTO ĐÁNH ============
+local autoHitHitSize = 20
+local autoHitHitAlpha = 0
+
+local autoHitSizeSlider = TH.CreateSlider({
+    parent = FightPage,
+    name = "Độ to Hitbox",
+    min = 4, max = 40, default = 20, decimals = 0,
+    callback = function(v)
+        autoHitHitSize = v
+        TH.Hitbox.setSource("autohit", autoHitGuiVisible, autoHitHitSize, autoHitHitAlpha, nil)
+    end,
+})
+autoHitSizeSlider.frame.LayoutOrder = 3
+
+local autoHitAlphaSlider = TH.CreateSlider({
+    parent = FightPage,
+    name = "Độ đậm Hitbox",
+    min = 0, max = 100, default = 0, decimals = 0, suffix = "%",
+    callback = function(v)
+        autoHitHitAlpha = v
+        TH.Hitbox.setSource("autohit", autoHitGuiVisible, autoHitHitSize, autoHitHitAlpha, nil)
+    end,
+})
+autoHitAlphaSlider.frame.LayoutOrder = 4
+
+autoHitSizeSlider.frame.Visible = autoHitGuiVisible
+autoHitAlphaSlider.frame.Visible = autoHitGuiVisible
+
+AutoHitSwitch.MouseButton1Click:Connect(function()
+    autoHitSizeSlider.frame.Visible = autoHitGuiVisible
+    autoHitAlphaSlider.frame.Visible = autoHitGuiVisible
+    TH.Hitbox.setSource("autohit", autoHitGuiVisible, autoHitHitSize, autoHitHitAlpha, nil)
+end)
+
 local AntiStompRow = Instance.new("Frame")
 AntiStompRow.Size = UDim2.new(1, 0, 0, 30)
 AntiStompRow.BackgroundColor3 = tFight.elementBackground
@@ -265,7 +300,7 @@ AntiStompRow.BackgroundTransparency = 0.3
 AntiStompRow.BorderSizePixel = 0
 AntiStompRow.ZIndex = 5
 AntiStompRow.Parent = FightPage
-AntiStompRow.LayoutOrder = 2
+AntiStompRow.LayoutOrder = 5
 addCorner(AntiStompRow, 6)
 addStroke(AntiStompRow, tFight.elementStroke, 1, 0.4)
 
@@ -350,6 +385,793 @@ AntiStompSwitch.MouseButton1Click:Connect(function()
         if antiStompPart and antiStompPart.Parent then antiStompPart:Destroy() end
         antiStompPart = nil
     end
+end)
+
+-- ============ ATTACK TARGET ============
+local PhysicsService = game:GetService("PhysicsService")
+local ReplicatedStorage = TH.ReplicatedStorage
+
+local AtkCfg = {
+    distPad = 2,
+    moveSpeed = 70,
+    attackDelay = 0.05,
+    equipInterval = 0.2,
+    stompHp = 4,
+    stompHeight = 1,
+    stompReach = 3,
+    stompSnap = 8,
+    stompSpeed = 200,
+    stompCd = 0.15,
+    hitSize = 20,
+    hitAlpha = 0,
+    underFoot = -10.8,
+    groundSink = 3,
+}
+
+local atkTarget = nil
+local atkTracking = false
+local atkBuyPan = true
+local atkStompOn = true
+local atkPunchCount = 0
+local atkLastEquip = 0
+local atkPunchTool = nil
+local atkStomping = false
+local atkOnTarget = false
+local atkLastStompFire = 0
+local atkOrgWalk = nil
+local atkFollowConn = nil
+local atkSmoothVel = Vector3.zero
+local atkNoclipOn = false
+local atkNoclipConn = nil
+local atkNoclipDescConn = nil
+local atkNoclipParts = {}
+local atkNoclipSaved = {}
+local atkGroup = "THAtkNoclip"
+local atkRagCache = {target = nil, time = 0, value = false}
+local atkBodyCache = {target = nil, time = 0, pos = nil}
+
+pcall(function() PhysicsService:CreateCollisionGroup(atkGroup) end)
+pcall(function() PhysicsService:CollisionGroupSetCollidable(atkGroup, atkGroup, false) end)
+pcall(function() PhysicsService:CollisionGroupSetCollidable(atkGroup, "Default", false) end)
+
+local AtkFloorParams = RaycastParams.new()
+local atkFilterSet = pcall(function() AtkFloorParams.FilterType = Enum.RaycastFilterType.Exclude end)
+if not atkFilterSet then
+    pcall(function() AtkFloorParams.FilterType = Enum.RaycastFilterType.Blacklist end)
+end
+AtkFloorParams.IgnoreWater = true
+pcall(function() AtkFloorParams.RespectCanCollide = true end)
+
+local AtkRow = Instance.new("Frame")
+AtkRow.Size = UDim2.new(1, 0, 0, 30)
+AtkRow.BackgroundColor3 = tFight.elementBackground
+AtkRow.BackgroundTransparency = 0.3
+AtkRow.BorderSizePixel = 0
+AtkRow.ZIndex = 5
+AtkRow.Parent = FightPage
+AtkRow.LayoutOrder = 6
+addCorner(AtkRow, 6)
+addStroke(AtkRow, tFight.elementStroke, 1, 0.4)
+
+local AtkLbl = Instance.new("TextLabel")
+AtkLbl.Size = UDim2.new(1, -206, 1, 0)
+AtkLbl.Position = UDim2.new(0, 10, 0, 0)
+AtkLbl.BackgroundTransparency = 1
+AtkLbl.Text = "⚔  Attack Target"
+AtkLbl.TextColor3 = tFight.text
+AtkLbl.Font = Enum.Font.GothamBold
+AtkLbl.TextSize = 10
+AtkLbl.TextXAlignment = Enum.TextXAlignment.Left
+AtkLbl.ZIndex = 6
+AtkLbl.Parent = AtkRow
+
+local AtkBuyPanBtn = Instance.new("TextButton")
+AtkBuyPanBtn.Size = UDim2.new(0, 66, 0, 20)
+AtkBuyPanBtn.Position = UDim2.new(1, -194, 0.5, -10)
+AtkBuyPanBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 70)
+AtkBuyPanBtn.Text = "🛒 Pan"
+AtkBuyPanBtn.TextColor3 = Color3.fromRGB(245, 245, 245)
+AtkBuyPanBtn.Font = Enum.Font.GothamBold
+AtkBuyPanBtn.TextSize = 9
+AtkBuyPanBtn.BorderSizePixel = 0
+AtkBuyPanBtn.AutoButtonColor = false
+AtkBuyPanBtn.ZIndex = 8
+AtkBuyPanBtn.Parent = AtkRow
+addCorner(AtkBuyPanBtn, 5)
+
+local AtkStompBtn = Instance.new("TextButton")
+AtkStompBtn.Size = UDim2.new(0, 76, 0, 20)
+AtkStompBtn.Position = UDim2.new(1, -124, 0.5, -10)
+AtkStompBtn.BackgroundColor3 = Color3.fromRGB(140, 70, 0)
+AtkStompBtn.Text = "💢 Stomp"
+AtkStompBtn.TextColor3 = Color3.fromRGB(245, 245, 245)
+AtkStompBtn.Font = Enum.Font.GothamBold
+AtkStompBtn.TextSize = 9
+AtkStompBtn.BorderSizePixel = 0
+AtkStompBtn.AutoButtonColor = false
+AtkStompBtn.ZIndex = 8
+AtkStompBtn.Parent = AtkRow
+addCorner(AtkStompBtn, 5)
+
+local AtkSwitch = Instance.new("TextButton")
+AtkSwitch.Size = UDim2.new(0, 34, 0, 18)
+AtkSwitch.Position = UDim2.new(1, -44, 0.5, -9)
+AtkSwitch.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+AtkSwitch.Text = ""
+AtkSwitch.BorderSizePixel = 0
+AtkSwitch.AutoButtonColor = false
+AtkSwitch.ZIndex = 10
+AtkSwitch.Parent = AtkRow
+addCorner(AtkSwitch, 9)
+
+local AtkKnob = Instance.new("Frame")
+AtkKnob.Size = UDim2.new(0, 14, 0, 14)
+AtkKnob.Position = UDim2.new(0, 2, 0.5, -7)
+AtkKnob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+AtkKnob.BorderSizePixel = 0
+AtkKnob.ZIndex = 11
+AtkKnob.Parent = AtkSwitch
+addCorner(AtkKnob, 7)
+
+local AtkStatus = Instance.new("TextLabel")
+AtkStatus.Size = UDim2.new(1, 0, 0, 14)
+AtkStatus.BackgroundTransparency = 1
+AtkStatus.Text = "Đích: chưa chọn"
+AtkStatus.TextColor3 = tFight.subText
+AtkStatus.Font = Enum.Font.Gotham
+AtkStatus.TextSize = 9
+AtkStatus.TextXAlignment = Enum.TextXAlignment.Left
+AtkStatus.ZIndex = 5
+AtkStatus.Parent = FightPage
+AtkStatus.LayoutOrder = 7
+
+local AtkSelectBtn = Instance.new("TextButton")
+AtkSelectBtn.Size = UDim2.new(1, 0, 0, 26)
+AtkSelectBtn.BackgroundColor3 = tFight.elementBackground
+AtkSelectBtn.BackgroundTransparency = 0.2
+AtkSelectBtn.Text = "👤  Chọn Target"
+AtkSelectBtn.TextColor3 = tFight.text
+AtkSelectBtn.Font = Enum.Font.GothamBold
+AtkSelectBtn.TextSize = 10
+AtkSelectBtn.TextXAlignment = Enum.TextXAlignment.Left
+AtkSelectBtn.BorderSizePixel = 0
+AtkSelectBtn.AutoButtonColor = false
+AtkSelectBtn.ZIndex = 5
+AtkSelectBtn.Parent = FightPage
+AtkSelectBtn.LayoutOrder = 8
+addCorner(AtkSelectBtn, 5)
+local AtkSelectStroke = addStroke(AtkSelectBtn, tFight.elementStroke, 1, 0.4)
+local AtkSelectPad = Instance.new("UIPadding")
+AtkSelectPad.PaddingLeft = UDim.new(0, 10)
+AtkSelectPad.Parent = AtkSelectBtn
+
+local AtkListFrame = Instance.new("Frame")
+AtkListFrame.Size = UDim2.new(0, 200, 0, 150)
+AtkListFrame.BackgroundColor3 = tFight.background
+AtkListFrame.BackgroundTransparency = 0.05
+AtkListFrame.BorderSizePixel = 0
+AtkListFrame.Visible = false
+AtkListFrame.ZIndex = 100
+AtkListFrame.Parent = TH.MainGui
+addCorner(AtkListFrame, 5)
+addStroke(AtkListFrame, tFight.elementStroke, 1, 0.3)
+
+local AtkListScroll = Instance.new("ScrollingFrame")
+AtkListScroll.Size = UDim2.new(1, -6, 1, -6)
+AtkListScroll.Position = UDim2.new(0, 3, 0, 3)
+AtkListScroll.BackgroundTransparency = 1
+AtkListScroll.BorderSizePixel = 0
+AtkListScroll.ScrollBarThickness = 2
+AtkListScroll.ScrollBarImageColor3 = tFight.accent
+AtkListScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+AtkListScroll.ZIndex = 101
+AtkListScroll.Parent = AtkListFrame
+
+local AtkListLayout = Instance.new("UIListLayout")
+AtkListLayout.Padding = UDim.new(0, 3)
+AtkListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+AtkListLayout.Parent = AtkListScroll
+
+local AtkBackdrop = Instance.new("TextButton")
+AtkBackdrop.Size = UDim2.new(1, 0, 1, 0)
+AtkBackdrop.BackgroundTransparency = 1
+AtkBackdrop.Text = ""
+AtkBackdrop.AutoButtonColor = false
+AtkBackdrop.Visible = false
+AtkBackdrop.ZIndex = 99
+AtkBackdrop.Parent = TH.MainGui
+
+AtkBackdrop.MouseButton1Click:Connect(function()
+    AtkListFrame.Visible = false
+    AtkBackdrop.Visible = false
+end)
+
+local AtkSizeSlider = TH.CreateSlider({
+    parent = FightPage,
+    name = "Độ to Hitbox",
+    min = 4, max = 40, default = 20, decimals = 0,
+    callback = function(v)
+        AtkCfg.hitSize = v
+        TH.Hitbox.setSource("attack", atkTracking, AtkCfg.hitSize, AtkCfg.hitAlpha, function() return atkTarget end)
+    end,
+})
+AtkSizeSlider.frame.LayoutOrder = 9
+
+local AtkAlphaSlider = TH.CreateSlider({
+    parent = FightPage,
+    name = "Độ đậm Hitbox",
+    min = 0, max = 100, default = 0, decimals = 0, suffix = "%",
+    callback = function(v)
+        AtkCfg.hitAlpha = v
+        TH.Hitbox.setSource("attack", atkTracking, AtkCfg.hitSize, AtkCfg.hitAlpha, function() return atkTarget end)
+    end,
+})
+AtkAlphaSlider.frame.LayoutOrder = 10
+
+local function AtkDisplay(plr)
+    if not plr then return "chưa chọn" end
+    if plr.DisplayName ~= "" then return plr.DisplayName end
+    return plr.Name
+end
+
+local function AtkRootOf(plr)
+    local ch = plr and plr.Character
+    return ch and ch:FindFirstChild("HumanoidRootPart")
+end
+
+local function AtkHumOf(plr)
+    local ch = plr and plr.Character
+    return ch and ch:FindFirstChildOfClass("Humanoid")
+end
+
+local function AtkPickNearest()
+    local myRoot = AtkRootOf(Player)
+    local best, bestDist = nil, math.huge
+    for _, other in ipairs(Players:GetPlayers()) do
+        if other ~= Player and other.Character then
+            local root = AtkRootOf(other)
+            local hum = AtkHumOf(other)
+            if root and hum and hum.Health > 0 then
+                local d = myRoot and (root.Position - myRoot.Position).Magnitude or 0
+                if d < bestDist then
+                    bestDist = d
+                    best = other
+                end
+            end
+        end
+    end
+    return best
+end
+
+local function AtkIsRagdolled(char)
+    if not char then return false end
+    local now = os.clock()
+    if atkRagCache.target == char and (now - atkRagCache.time) < 0.25 then
+        return atkRagCache.value
+    end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    local isRag = false
+    if hum then
+        if hum.Health <= 0 then
+            isRag = true
+        elseif hum.PlatformStand then
+            isRag = true
+        else
+            local state = hum:GetState()
+            if state == Enum.HumanoidStateType.Physics or state == Enum.HumanoidStateType.Ragdoll then
+                isRag = true
+            else
+                local motorCount, motorOff = 0, 0
+                for _, d in ipairs(char:GetDescendants()) do
+                    if d:IsA("Motor6D") then
+                        motorCount = motorCount + 1
+                        if not d.Enabled then motorOff = motorOff + 1 end
+                    end
+                end
+                if motorCount > 0 and motorOff >= motorCount * 0.5 then isRag = true end
+            end
+        end
+    end
+    atkRagCache.target = char
+    atkRagCache.time = now
+    atkRagCache.value = isRag
+    return isRag
+end
+
+local function AtkBodyPos(char)
+    if not char then return nil end
+    local now = os.clock()
+    if atkBodyCache.target == char and (now - atkBodyCache.time) < 0.15 then
+        return atkBodyCache.pos
+    end
+    local best, bestY = nil, -math.huge
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then
+            local n = part.Name
+            if n == "Head" or n == "UpperTorso" or n == "Torso" or n == "HumanoidRootPart" then
+                if part.Position.Y > bestY then
+                    bestY = part.Position.Y
+                    best = part
+                end
+            end
+        end
+    end
+    local pos = best and best.Position or nil
+    atkBodyCache.target = char
+    atkBodyCache.time = now
+    atkBodyCache.pos = pos
+    return pos
+end
+
+local function AtkFloorY(pos)
+    local filter = {}
+    for _, other in ipairs(Players:GetPlayers()) do
+        if other.Character then table.insert(filter, other.Character) end
+    end
+    AtkFloorParams.FilterDescendantsInstances = filter
+    local res = workspace:Raycast(pos + Vector3.new(0, 20, 0), Vector3.new(0, -200, 0), AtkFloorParams)
+    return res and res.Position.Y or nil
+end
+
+local function AtkMoveAbove(myRoot, targetChar, delta)
+    local bodyPos = AtkBodyPos(targetChar)
+    if not bodyPos then return false end
+    local desired = Vector3.new(bodyPos.X, bodyPos.Y + AtkCfg.stompHeight, bodyPos.Z)
+    local myPos = myRoot.Position
+    local diff = desired - myPos
+    local dist = diff.Magnitude
+    if dist <= AtkCfg.stompReach or dist <= AtkCfg.stompSnap then
+        myRoot.CFrame = CFrame.lookAt(desired, desired + Vector3.new(0, -1, 0))
+        if myRoot.AssemblyLinearVelocity.Magnitude > 0.01 then myRoot.AssemblyLinearVelocity = Vector3.zero end
+        if myRoot.AssemblyAngularVelocity.Magnitude > 0.01 then myRoot.AssemblyAngularVelocity = Vector3.zero end
+        return true
+    end
+    local dt = math.min(delta or 0.02, 0.05)
+    local step = math.min(dist, AtkCfg.stompSpeed * dt)
+    myRoot.CFrame = CFrame.new(myPos + diff.Unit * step)
+    if myRoot.AssemblyLinearVelocity.Magnitude > 0.01 then myRoot.AssemblyLinearVelocity = Vector3.zero end
+    if myRoot.AssemblyAngularVelocity.Magnitude > 0.01 then myRoot.AssemblyAngularVelocity = Vector3.zero end
+    return false
+end
+
+local function AtkHasPan()
+    local function contains(container)
+        if not container then return false end
+        for _, item in ipairs(container:GetChildren()) do
+            if item:IsA("Tool") and string.find(string.lower(item.Name), "pan", 1, true) then return true end
+        end
+        return false
+    end
+    return contains(Player.Character) or contains(Player:FindFirstChildOfClass("Backpack")) or contains(Player:FindFirstChildOfClass("StarterGear"))
+end
+
+local function AtkBuyPanNow()
+    if AtkHasPan() then return end
+    local char = Player.Character
+    if not char then return end
+    local button = workspace:FindFirstChild("Pan Buy button", true)
+    if not button or not button:IsA("BasePart") then return end
+    pcall(function() char:PivotTo(button.CFrame + Vector3.new(0, 2, 0)) end)
+    local prompt = button:FindFirstChildWhichIsA("ProximityPrompt", true)
+    if not prompt then return end
+    local tries = 0
+    while not AtkHasPan() and tries < 60 and atkTracking do
+        if fireproximityprompt then
+            pcall(fireproximityprompt, prompt)
+        else
+            pcall(function()
+                prompt:InputHoldBegin()
+                task.wait(0.02)
+                prompt:InputHoldEnd()
+            end)
+        end
+        task.wait(0.1)
+        tries = tries + 1
+    end
+end
+
+local function AtkFindPan(container)
+    if not container then return nil end
+    for _, item in ipairs(container:GetChildren()) do
+        if item:IsA("Tool") and string.find(string.lower(item.Name), "pan", 1, true) then return item end
+    end
+    return nil
+end
+
+local function AtkEnsureTool(char, hum)
+    if atkPunchTool and atkPunchTool.Parent and atkPunchTool:IsDescendantOf(char) then return atkPunchTool end
+    local equipped = AtkFindPan(char)
+    if equipped then
+        atkPunchTool = equipped
+        return equipped
+    end
+    local fromBag = AtkFindPan(Player:FindFirstChildOfClass("Backpack"))
+    if fromBag then
+        local now = os.clock()
+        if now - atkLastEquip >= AtkCfg.equipInterval then
+            atkLastEquip = now
+            pcall(function() hum:EquipTool(fromBag) end)
+        end
+    end
+    return nil
+end
+
+local function AtkFireStomp(target)
+    local event = ReplicatedStorage:FindFirstChild("STOMPEVENT")
+    if not event or not event:IsA("RemoteEvent") then return false end
+    local ok = pcall(function() event:FireServer() end)
+    if not ok then
+        ok = pcall(function() event:FireServer(target.Character) end)
+    end
+    return ok
+end
+
+local function AtkFirePan()
+    local modules = ReplicatedStorage:FindFirstChild("Modules")
+    local net = modules and modules:FindFirstChild("Net")
+    local remote = net and net:FindFirstChild("RE/panHit")
+    if remote and remote:IsA("RemoteEvent") then
+        pcall(function() remote:FireServer(1) end)
+        return true
+    end
+    return false
+end
+
+local function AtkUpdateVisuals()
+    local t = Themes[TH.currentTheme]
+    if atkTracking then
+        tween(AtkSwitch, 0.15, {BackgroundColor3 = t.accent})
+        tween(AtkKnob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
+        AtkLbl.TextColor3 = t.accent
+        AtkStatus.Text = "▶ " .. AtkDisplay(atkTarget) .. "  |  cú: " .. tostring(atkPunchCount)
+        AtkStatus.TextColor3 = t.accent
+    else
+        tween(AtkSwitch, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
+        tween(AtkKnob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
+        AtkLbl.TextColor3 = t.text
+        AtkStatus.Text = "Đích: " .. AtkDisplay(atkTarget)
+        AtkStatus.TextColor3 = t.subText
+    end
+    if atkBuyPan then
+        AtkBuyPanBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 70)
+    else
+        AtkBuyPanBtn.BackgroundColor3 = Color3.fromRGB(90, 90, 94)
+    end
+    if atkStompOn then
+        AtkStompBtn.BackgroundColor3 = Color3.fromRGB(140, 70, 0)
+    else
+        AtkStompBtn.BackgroundColor3 = Color3.fromRGB(90, 90, 94)
+    end
+end
+
+local function AtkApplyNoclipPart(part)
+    if not part or not part:IsA("BasePart") then return end
+    if atkNoclipSaved[part] == nil then
+        atkNoclipSaved[part] = {collide = part.CanCollide, group = part.CollisionGroup}
+        table.insert(atkNoclipParts, part)
+    end
+    pcall(function()
+        part.CanCollide = false
+        part.CollisionGroup = atkGroup
+    end)
+end
+
+local function AtkStartNoclip(char)
+    atkNoclipOn = true
+    if atkNoclipConn then atkNoclipConn:Disconnect() atkNoclipConn = nil end
+    if atkNoclipDescConn then atkNoclipDescConn:Disconnect() atkNoclipDescConn = nil end
+    atkNoclipParts = {}
+    atkNoclipSaved = {}
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then AtkApplyNoclipPart(part) end
+    end
+    atkNoclipDescConn = char.DescendantAdded:Connect(function(d)
+        if atkNoclipOn and d:IsA("BasePart") then AtkApplyNoclipPart(d) end
+    end)
+    atkNoclipConn = TH.RunService.Heartbeat:Connect(function()
+        for i = 1, #atkNoclipParts do
+            local part = atkNoclipParts[i]
+            if part and part.Parent then
+                if part.CanCollide then pcall(function() part.CanCollide = false end) end
+                if part.CollisionGroup ~= atkGroup then pcall(function() part.CollisionGroup = atkGroup end) end
+            end
+        end
+    end)
+end
+
+local function AtkStopNoclip()
+    atkNoclipOn = false
+    if atkNoclipConn then atkNoclipConn:Disconnect() atkNoclipConn = nil end
+    if atkNoclipDescConn then atkNoclipDescConn:Disconnect() atkNoclipDescConn = nil end
+    for part, d in pairs(atkNoclipSaved) do
+        if part and part.Parent then
+            pcall(function()
+                part.CanCollide = d.collide
+                part.CollisionGroup = d.group
+            end)
+        end
+    end
+    atkNoclipParts = {}
+    atkNoclipSaved = {}
+end
+
+local function AtkFollowStep(delta)
+    if not atkTracking then return end
+    local target = atkTarget
+    if not target or not target.Parent or not target.Character then return end
+    local myChar = Player.Character
+    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    local targetRoot = AtkRootOf(target)
+    if not myRoot or not targetRoot then return end
+    if not atkNoclipOn then AtkStartNoclip(myChar) end
+
+    local tChar = target.Character
+    local tHum = AtkHumOf(target)
+    if atkStomping then
+        if atkStompOn and tHum and tHum.Health > 0 and tHum.Health < AtkCfg.stompHp and AtkIsRagdolled(tChar) then
+            atkOnTarget = AtkMoveAbove(myRoot, tChar, delta)
+            return
+        end
+        atkStomping = false
+        atkOnTarget = false
+    end
+
+    local dt = math.min(delta, 0.05)
+    local vel = targetRoot.AssemblyLinearVelocity
+    atkSmoothVel = atkSmoothVel:Lerp(Vector3.new(vel.X, 0, vel.Z), 1 - math.exp(-16 * dt))
+
+    local myPos = myRoot.Position
+    local flat = Vector3.new(myPos.X - targetRoot.Position.X, 0, myPos.Z - targetRoot.Position.Z)
+    if flat.Magnitude < 0.001 then flat = Vector3.new(0, 0, 1) else flat = flat.Unit end
+
+    local desired = Vector3.new(
+        targetRoot.Position.X + flat.X * AtkCfg.distPad,
+        targetRoot.Position.Y + AtkCfg.underFoot,
+        targetRoot.Position.Z + flat.Z * AtkCfg.distPad
+    )
+    local ground = AtkFloorY(desired)
+    if ground then
+        local minY = ground - AtkCfg.groundSink
+        if desired.Y < minY then desired = Vector3.new(desired.X, minY, desired.Z) end
+    end
+
+    local diff = desired - myPos
+    local dist = diff.Magnitude
+    local lookDir = (targetRoot.Position + Vector3.new(0, 8, 0)) - myPos
+    if lookDir.Magnitude < 0.001 then lookDir = Vector3.new(0, 1, 0) else lookDir = lookDir.Unit end
+
+    local newPos = myPos
+    if dist > 0.08 then
+        newPos = myPos + diff.Unit * math.min(dist, AtkCfg.moveSpeed * dt)
+    end
+    myRoot.CFrame = CFrame.lookAt(newPos, newPos + lookDir)
+    if myRoot.AssemblyLinearVelocity.Magnitude > 0.01 then myRoot.AssemblyLinearVelocity = Vector3.zero end
+    if myRoot.AssemblyAngularVelocity.Magnitude > 0.01 then myRoot.AssemblyAngularVelocity = Vector3.zero end
+end
+
+local function AtkAttackStep()
+    local char = Player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not char or not hum or hum.Health <= 0 then return end
+    local target = atkTarget
+    if not target or not target.Parent or not target.Character then return end
+    local tChar = target.Character
+    local tHum = AtkHumOf(target)
+    local targetDead = false
+    local canStomp = false
+    if tHum then
+        if tHum.Health <= 0 then
+            targetDead = true
+        elseif atkStompOn and tHum.Health < AtkCfg.stompHp and AtkIsRagdolled(tChar) then
+            canStomp = true
+        end
+    end
+    if canStomp and not targetDead then
+        atkStomping = true
+        if atkOnTarget then
+            local now = os.clock()
+            if now - atkLastStompFire >= AtkCfg.stompCd then
+                atkLastStompFire = now
+                if AtkFireStomp(target) then atkPunchCount = atkPunchCount + 1 end
+            end
+        end
+        return
+    end
+    atkStomping = false
+    atkOnTarget = false
+    if targetDead then return end
+    local tool = AtkEnsureTool(char, hum)
+    if AtkFirePan() then atkPunchCount = atkPunchCount + 1 end
+    if tool and tool.Parent == char then
+        pcall(function() tool.Enabled = true end)
+        pcall(function() tool:Activate() end)
+    end
+end
+
+local function AtkStart()
+    if atkTracking then return end
+    if not atkTarget or not atkTarget.Parent then atkTarget = AtkPickNearest() end
+    if not atkTarget then
+        AtkStatus.Text = "Không có người chơi khác!"
+        AtkStatus.TextColor3 = Color3.fromRGB(255, 120, 120)
+        return
+    end
+    atkTracking = true
+    atkPunchCount = 0
+    atkSmoothVel = Vector3.zero
+    local char = Player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        atkOrgWalk = hum.WalkSpeed
+        hum.WalkSpeed = 0
+        hum.AutoRotate = false
+    end
+    AtkStartNoclip(char)
+    TH.Hitbox.setSource("attack", true, AtkCfg.hitSize, AtkCfg.hitAlpha, function() return atkTarget end)
+    if atkFollowConn then atkFollowConn:Disconnect() end
+    atkFollowConn = TH.RunService.RenderStepped:Connect(function(delta) pcall(AtkFollowStep, delta) end)
+    task.spawn(function()
+        if atkBuyPan and not AtkHasPan() then pcall(AtkBuyPanNow) end
+        while atkTracking do
+            pcall(AtkAttackStep)
+            task.wait(AtkCfg.attackDelay)
+        end
+    end)
+    AtkUpdateVisuals()
+end
+
+local function AtkStop()
+    if not atkTracking then return end
+    atkTracking = false
+    if atkFollowConn then atkFollowConn:Disconnect() atkFollowConn = nil end
+    AtkStopNoclip()
+    TH.Hitbox.setSource("attack", false, nil, nil, nil)
+    local hum = Player.Character and Player.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        pcall(function() hum.AutoRotate = true end)
+        if atkOrgWalk ~= nil then pcall(function() hum.WalkSpeed = atkOrgWalk end) end
+    end
+    atkOrgWalk = nil
+    atkStomping = false
+    atkOnTarget = false
+    AtkUpdateVisuals()
+end
+
+local function AtkRefreshList()
+    for _, child in ipairs(AtkListScroll:GetChildren()) do
+        if child:IsA("TextButton") or child:IsA("TextLabel") then child:Destroy() end
+    end
+    local count = 0
+    for _, other in ipairs(Players:GetPlayers()) do
+        if other ~= Player then
+            count = count + 1
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(1, -3, 0, 22)
+            btn.BackgroundColor3 = Themes[TH.currentTheme].elementBackground
+            btn.BackgroundTransparency = 0.4
+            btn.Text = "  " .. AtkDisplay(other)
+            btn.TextColor3 = Themes[TH.currentTheme].text
+            btn.Font = Enum.Font.Gotham
+            btn.TextSize = 9
+            btn.TextXAlignment = Enum.TextXAlignment.Left
+            btn.BorderSizePixel = 0
+            btn.AutoButtonColor = false
+            btn.ZIndex = 102
+            btn.Parent = AtkListScroll
+            addCorner(btn, 4)
+            if other == atkTarget then
+                btn.TextColor3 = Themes[TH.currentTheme].accent
+                btn.BackgroundTransparency = 0.2
+            end
+            btn.MouseButton1Click:Connect(function()
+                atkTarget = other
+                AtkListFrame.Visible = false
+                AtkBackdrop.Visible = false
+                AtkSelectBtn.Text = "👤  " .. AtkDisplay(other)
+                AtkSelectBtn.TextColor3 = Themes[TH.currentTheme].accent
+                tween(AtkSelectStroke, 0.2, {Color = Themes[TH.currentTheme].accent, Transparency = 0.2})
+                TH.Hitbox.setSource("attack", atkTracking, AtkCfg.hitSize, AtkCfg.hitAlpha, function() return atkTarget end)
+                AtkUpdateVisuals()
+            end)
+        end
+    end
+    if count == 0 then
+        local empty = Instance.new("TextLabel")
+        empty.Size = UDim2.new(1, -3, 0, 22)
+        empty.BackgroundTransparency = 1
+        empty.Text = "  Không có người chơi khác"
+        empty.TextColor3 = Themes[TH.currentTheme].subText
+        empty.Font = Enum.Font.Gotham
+        empty.TextSize = 9
+        empty.TextXAlignment = Enum.TextXAlignment.Left
+        empty.ZIndex = 102
+        empty.Parent = AtkListScroll
+    end
+    task.defer(function()
+        AtkListScroll.CanvasSize = UDim2.new(0, 0, 0, AtkListLayout.AbsoluteContentSize.Y + 6)
+    end)
+end
+
+AtkSwitch.MouseButton1Click:Connect(function()
+    if atkTracking then AtkStop() else AtkStart() end
+end)
+
+AtkSelectBtn.MouseButton1Click:Connect(function()
+    AtkListFrame.Visible = not AtkListFrame.Visible
+    if AtkListFrame.Visible then
+        local abs = AtkSelectBtn.AbsolutePosition
+        local sz = AtkSelectBtn.AbsoluteSize
+        AtkListFrame.Position = UDim2.fromOffset(abs.X, abs.Y + sz.Y + 4)
+        AtkListFrame.Size = UDim2.fromOffset(math.max(sz.X, 160), 150)
+        AtkBackdrop.Visible = true
+        AtkRefreshList()
+    else
+        AtkBackdrop.Visible = false
+    end
+end)
+
+AtkStompBtn.MouseButton1Click:Connect(function()
+    atkStompOn = not atkStompOn
+    if not atkStompOn then
+        atkStomping = false
+        atkOnTarget = false
+    end
+    AtkUpdateVisuals()
+end)
+
+AtkBuyPanBtn.MouseButton1Click:Connect(function()
+    atkBuyPan = not atkBuyPan
+    AtkUpdateVisuals()
+    if atkBuyPan and atkTracking and not AtkHasPan() then
+        task.spawn(function() pcall(AtkBuyPanNow) end)
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(other)
+    if atkTarget == other then
+        if atkTracking then AtkStop() end
+        atkTarget = nil
+        AtkSelectBtn.Text = "👤  Chọn Target"
+        AtkSelectBtn.TextColor3 = Themes[TH.currentTheme].text
+        tween(AtkSelectStroke, 0.2, {Color = Themes[TH.currentTheme].elementStroke, Transparency = 0.4})
+        AtkUpdateVisuals()
+    end
+    if AtkListFrame.Visible then task.defer(AtkRefreshList) end
+end)
+
+Player.CharacterAdded:Connect(function(char)
+    if not atkTracking then return end
+    task.wait(0.4)
+    if not atkTracking then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        atkOrgWalk = hum.WalkSpeed
+        pcall(function()
+            hum.WalkSpeed = 0
+            hum.AutoRotate = false
+        end)
+    end
+    AtkStartNoclip(char)
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(1)
+        if atkTracking then AtkUpdateVisuals() end
+    end
+end)
+
+AtkUpdateVisuals()
+
+table.insert(TH.themeRefreshers, function(t)
+    AtkRow.BackgroundColor3 = t.elementBackground
+    AtkLbl.TextColor3 = atkTracking and t.accent or t.text
+    AtkSelectBtn.BackgroundColor3 = t.elementBackground
+    AtkSelectStroke.Color = atkTarget and t.accent or t.elementStroke
+    AtkListFrame.BackgroundColor3 = t.background
+    AtkListScroll.ScrollBarImageColor3 = t.accent
+    if not atkTracking then AtkStatus.TextColor3 = t.subText end
 end)
 
 table.insert(TH.themeRefreshers, function(t)

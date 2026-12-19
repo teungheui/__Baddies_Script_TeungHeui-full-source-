@@ -152,10 +152,35 @@ local function COLLECTCASHPROMPT(cash)
     end
 end
 
+local atmHiddenVisuals = {}
+
+local function HIDEATMVISUAL(obj)
+    if atmHiddenVisuals[obj] ~= nil then return end
+    local data = {}
+    if obj:IsA("BillboardGui") or obj:IsA("SurfaceGui") or obj:IsA("Beam") or obj:IsA("ParticleEmitter")
+        or obj:IsA("Trail") or obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("Highlight")
+        or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+        data.Enabled = obj.Enabled
+        atmHiddenVisuals[obj] = data
+        pcall(function() obj.Enabled = false end)
+    elseif obj:IsA("Decal") or obj:IsA("Texture") then
+        data.Transparency = obj.Transparency
+        atmHiddenVisuals[obj] = data
+        pcall(function() obj.Transparency = 1 end)
+    end
+end
+
+local function HIDEATMMODEL(model)
+    for _, obj in ipairs(model:GetDescendants()) do
+        HIDEATMVISUAL(obj)
+    end
+end
+
 local function MODIFYATMTARGETS()
     local damageables = workspace:FindFirstChild("Damageables")
     if damageables then
         for _, model in ipairs(damageables:GetChildren()) do
+            HIDEATMMODEL(model)
             for _, part in ipairs(model:GetDescendants()) do
                 if part:IsA("BasePart") then
                     if not atmOriginalParts[part] then
@@ -163,15 +188,44 @@ local function MODIFYATMTARGETS()
                             Size = part.Size,
                             Transparency = part.Transparency,
                             CanCollide = part.CanCollide,
+                            CastShadow = part.CastShadow,
                         }
                     end
                     part.Transparency = 1
+                    pcall(function() part.LocalTransparencyModifier = 1 end)
+                    pcall(function() part.CastShadow = false end)
                     part.Size = Vector3.new(1000, 1000, 1000)
                     part.CanCollide = false
                 end
             end
         end
     end
+end
+
+local function RESTOREATMTARGETS()
+    for obj, data in pairs(atmHiddenVisuals) do
+        if obj and obj.Parent then
+            if data.Enabled ~= nil then
+                pcall(function() obj.Enabled = data.Enabled end)
+            end
+            if data.Transparency ~= nil then
+                pcall(function() obj.Transparency = data.Transparency end)
+            end
+        end
+    end
+    atmHiddenVisuals = {}
+    for part, data in pairs(atmOriginalParts) do
+        if part and part.Parent then
+            pcall(function()
+                part.Size = data.Size
+                part.Transparency = data.Transparency
+                part.CanCollide = data.CanCollide
+                part.CastShadow = data.CastShadow
+                part.LocalTransparencyModifier = 0
+            end)
+        end
+    end
+    atmOriginalParts = {}
 end
 
 local function CLEARATMZONES()
@@ -248,6 +302,7 @@ local function StopATMFarm()
         atmTween = nil
     end
     DISABLEFARMNOCLIP()
+    RESTOREATMTARGETS()
     UpdateATMVisuals()
 end
 

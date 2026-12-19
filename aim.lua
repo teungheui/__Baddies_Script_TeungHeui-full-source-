@@ -1075,9 +1075,6 @@ task.spawn(function()
                     runSnowCycle(golden, snow)
                 end
             end)
-            if not ok then
-                print()
-            end
         end
     end
 end)
@@ -1134,7 +1131,6 @@ AutoReloadBtn.MouseButton1Click:Connect(function()
         tween(AutoReloadKnob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
         AutoReloadText.TextColor3 = tAim.subText
     end
-    print("[SNOW] autoSnowReload =", autoSnowReload)
 end)
 
 local ComboDivider = Instance.new("Frame")
@@ -1144,7 +1140,7 @@ ComboDivider.BackgroundTransparency = 0.3
 ComboDivider.BorderSizePixel = 0
 ComboDivider.ZIndex = 5
 ComboDivider.Parent = AimPage
-setLO(ComboDivider, 10)
+setLO(ComboDivider, 12)
 
 local ComboHeader = Instance.new("TextLabel")
 ComboHeader.Size = UDim2.new(1, 0, 0, 20)
@@ -1156,14 +1152,14 @@ ComboHeader.TextSize = 12
 ComboHeader.TextXAlignment = Enum.TextXAlignment.Left
 ComboHeader.ZIndex = 5
 ComboHeader.Parent = AimPage
-setLO(ComboHeader, 11)
+setLO(ComboHeader, 13)
 
 local ComboConfigRow = Instance.new("Frame")
 ComboConfigRow.Size = UDim2.new(1, 0, 0, 260)
 ComboConfigRow.BackgroundTransparency = 1
 ComboConfigRow.ZIndex = 5
 ComboConfigRow.Parent = AimPage
-setLO(ComboConfigRow, 12)
+setLO(ComboConfigRow, 14)
 
 local ConfigLayout = Instance.new("UIListLayout")
 ConfigLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -1822,6 +1818,90 @@ for idx = 1, 2 do
             aimGuiRefs["combo" .. idx] = nil
         end
     end)
+end
+
+do
+    local function setupAimHitboxSliders()
+        local aimHitSize = 20
+        local aimHitAlpha = 0
+        local function applyAimHitbox()
+            TH.Hitbox.setSource(
+                "aim",
+                (snowAimOn or rpgAimOn) and true or false,
+                aimHitSize,
+                aimHitAlpha,
+                function() return TH.aim.SelectedTarget end
+            )
+        end
+        local aimSizeSlider = TH.CreateSlider({
+            parent = AimPage,
+            name = "Độ to Hitbox (Aim)",
+            min = 4, max = 40, default = 20, decimals = 0,
+            callback = function(v)
+                aimHitSize = v
+                applyAimHitbox()
+            end,
+        })
+        aimSizeSlider.frame.LayoutOrder = 10
+        local aimAlphaSlider = TH.CreateSlider({
+            parent = AimPage,
+            name = "Độ đậm Hitbox (Aim)",
+            min = 0, max = 100, default = 0, decimals = 0, suffix = "%",
+            callback = function(v)
+                aimHitAlpha = v
+                applyAimHitbox()
+            end,
+        })
+        aimAlphaSlider.frame.LayoutOrder = 11
+        SnowAimBtn.MouseButton1Click:Connect(applyAimHitbox)
+        RpgAimBtn.MouseButton1Click:Connect(applyAimHitbox)
+    end
+    setupAimHitboxSliders()
+end
+
+do
+    local function setupComboHitboxSliders()
+        local comboHitSize = 20
+        local comboHitAlpha = 0
+        local function applyComboHitbox()
+            local on = (comboState[1].toggleOn or comboState[2].toggleOn) and true or false
+            TH.Hitbox.setSource(
+                "combo",
+                on,
+                comboHitSize,
+                comboHitAlpha,
+                function() return TH.aim.SelectedTarget end
+            )
+        end
+        local comboSizeSlider = TH.CreateSlider({
+            parent = AimPage,
+            name = "Độ to Hitbox (Combo)",
+            min = 4, max = 40, default = 20, decimals = 0,
+            callback = function(v)
+                comboHitSize = v
+                applyComboHitbox()
+            end,
+        })
+        comboSizeSlider.frame.LayoutOrder = 15
+        local comboAlphaSlider = TH.CreateSlider({
+            parent = AimPage,
+            name = "Độ đậm Hitbox (Combo)",
+            min = 0, max = 100, default = 0, decimals = 0, suffix = "%",
+            callback = function(v)
+                comboHitAlpha = v
+                applyComboHitbox()
+            end,
+        })
+        comboAlphaSlider.frame.LayoutOrder = 16
+        for idx = 1, 2 do
+            local cfg = comboState[idx]
+            if cfg.toggleBtn then
+                cfg.toggleBtn.MouseButton1Click:Connect(function() task.defer(applyComboHitbox) end)
+            end
+        end
+        applyComboHitbox()
+    end
+    setupComboHitboxSliders()
 end
 
 updateModeVisuals()
