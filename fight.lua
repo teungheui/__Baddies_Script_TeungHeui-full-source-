@@ -12,6 +12,37 @@ local addStroke = TH.addStroke
 local FightPage = TH.CreatePage("Fight")
 local tFight = Themes[TH.currentTheme]
 
+local BASE_GUI_W = 100
+local BASE_GUI_H = 44
+local BASE_CORNER = 10
+local BASE_STROKE = 2
+
+local autoAttackGuiSize = 100
+local autoAttackGuiAlpha = 5
+
+local function applyGuiLook(frame, w, alphaPct)
+    if not frame or not frame.Parent then return end
+    local scale = w / BASE_GUI_W
+    frame.Size = UDim2.new(0, w, 0, math.floor(BASE_GUI_H * scale))
+    frame.BackgroundTransparency = math.clamp(alphaPct / 100, 0, 1)
+    for _, d in ipairs(frame:GetDescendants()) do
+        if d:IsA("UICorner") then
+            d.CornerRadius = UDim.new(0, math.floor(BASE_CORNER * scale))
+        elseif d:IsA("UIStroke") then
+            d.Thickness = math.max(1, BASE_STROKE * scale)
+        elseif d:IsA("TextButton") or d:IsA("TextLabel") then
+            if d.TextSize and d.TextSize > 0 then
+                local base = d:GetAttribute("TH_BaseTextSize")
+                if not base then
+                    base = d.TextSize
+                    d:SetAttribute("TH_BaseTextSize", base)
+                end
+                d.TextSize = math.max(6, math.floor(base * scale))
+            end
+        end
+    end
+end
+
 local FightHeader = Instance.new("TextLabel")
 FightHeader.Size = UDim2.new(1, 0, 0, 20)
 FightHeader.BackgroundTransparency = 1
@@ -222,6 +253,7 @@ local function CreateAutoHitGui()
     autoHitHubFrame = frame
     autoHitHubBtn = btn
     autoHitHubStroke = stroke
+    applyGuiLook(frame, autoAttackGuiSize, autoAttackGuiAlpha)
     SyncHub()
     return gui
 end
@@ -258,39 +290,31 @@ task.spawn(function()
     end
 end)
 
-local autoHitHitSize = 20
-local autoHitHitAlpha = 0
-
-local autoHitSizeSlider = TH.CreateSlider({
+local autoAttackSizeSlider = TH.CreateSlider({
     parent = FightPage,
-    name = "Độ to Hitbox",
-    min = 4, max = 40, default = 20, decimals = 0,
+    name = "Size GUI (Auto Attack)",
+    min = 60, max = 200, default = autoAttackGuiSize, decimals = 0,
     callback = function(v)
-        autoHitHitSize = v
-        TH.Hitbox.setSource("autohit", autoHitGuiVisible, autoHitHitSize, autoHitHitAlpha, nil)
+        autoAttackGuiSize = v
+        if autoHitHubFrame then
+            applyGuiLook(autoHitHubFrame, autoAttackGuiSize, autoAttackGuiAlpha)
+        end
     end,
 })
-autoHitSizeSlider.frame.LayoutOrder = 3
+autoAttackSizeSlider.frame.LayoutOrder = 3
 
-local autoHitAlphaSlider = TH.CreateSlider({
+local autoAttackAlphaSlider = TH.CreateSlider({
     parent = FightPage,
-    name = "Độ đậm Hitbox",
-    min = 0, max = 100, default = 0, decimals = 0, suffix = "%",
+    name = "Độ đậm GUI (Auto Attack)",
+    min = 0, max = 100, default = autoAttackGuiAlpha, decimals = 0, suffix = "%",
     callback = function(v)
-        autoHitHitAlpha = v
-        TH.Hitbox.setSource("autohit", autoHitGuiVisible, autoHitHitSize, autoHitHitAlpha, nil)
+        autoAttackGuiAlpha = v
+        if autoHitHubFrame then
+            applyGuiLook(autoHitHubFrame, autoAttackGuiSize, autoAttackGuiAlpha)
+        end
     end,
 })
-autoHitAlphaSlider.frame.LayoutOrder = 4
-
-autoHitSizeSlider.frame.Visible = autoHitGuiVisible
-autoHitAlphaSlider.frame.Visible = autoHitGuiVisible
-
-AutoHitSwitch.MouseButton1Click:Connect(function()
-    autoHitSizeSlider.frame.Visible = autoHitGuiVisible
-    autoHitAlphaSlider.frame.Visible = autoHitGuiVisible
-    TH.Hitbox.setSource("autohit", autoHitGuiVisible, autoHitHitSize, autoHitHitAlpha, nil)
-end)
+autoAttackAlphaSlider.frame.LayoutOrder = 4
 
 local AntiStompRow = Instance.new("Frame")
 AntiStompRow.Size = UDim2.new(1, 0, 0, 30)
@@ -400,8 +424,6 @@ local AtkCfg = {
     stompSnap = 8,
     stompSpeed = 200,
     stompCd = 0.15,
-    hitSize = 20,
-    hitAlpha = 0,
     underFoot = -10.8,
     groundSink = 3,
 }
@@ -466,10 +488,10 @@ AtkLbl.Parent = AtkRow
 local AtkBuyPanBtn = Instance.new("TextButton")
 AtkBuyPanBtn.Size = UDim2.new(0, 66, 0, 20)
 AtkBuyPanBtn.Position = UDim2.new(1, -194, 0.5, -10)
-AtkBuyPanBtn.BackgroundColor3 = tFight.elementBackground
-AtkBuyPanBtn.BackgroundTransparency = 0.2
+AtkBuyPanBtn.BackgroundColor3 = tFight.accent
+AtkBuyPanBtn.BackgroundTransparency = 0
 AtkBuyPanBtn.Text = "🛒 Pan"
-AtkBuyPanBtn.TextColor3 = tFight.accent
+AtkBuyPanBtn.TextColor3 = tFight.tabSelectedText
 AtkBuyPanBtn.Font = Enum.Font.GothamBold
 AtkBuyPanBtn.TextSize = 9
 AtkBuyPanBtn.BorderSizePixel = 0
@@ -477,15 +499,15 @@ AtkBuyPanBtn.AutoButtonColor = false
 AtkBuyPanBtn.ZIndex = 8
 AtkBuyPanBtn.Parent = AtkRow
 addCorner(AtkBuyPanBtn, 5)
-local AtkBuyPanStroke = addStroke(AtkBuyPanBtn, tFight.accent, 1, 0.3)
+local AtkBuyPanStroke = addStroke(AtkBuyPanBtn, tFight.accentLight, 1, 0)
 
 local AtkStompBtn = Instance.new("TextButton")
 AtkStompBtn.Size = UDim2.new(0, 76, 0, 20)
 AtkStompBtn.Position = UDim2.new(1, -124, 0.5, -10)
-AtkStompBtn.BackgroundColor3 = tFight.elementBackground
-AtkStompBtn.BackgroundTransparency = 0.2
+AtkStompBtn.BackgroundColor3 = tFight.accent
+AtkStompBtn.BackgroundTransparency = 0
 AtkStompBtn.Text = "💢 Stomp"
-AtkStompBtn.TextColor3 = tFight.accent
+AtkStompBtn.TextColor3 = tFight.tabSelectedText
 AtkStompBtn.Font = Enum.Font.GothamBold
 AtkStompBtn.TextSize = 9
 AtkStompBtn.BorderSizePixel = 0
@@ -493,7 +515,7 @@ AtkStompBtn.AutoButtonColor = false
 AtkStompBtn.ZIndex = 8
 AtkStompBtn.Parent = AtkRow
 addCorner(AtkStompBtn, 5)
-local AtkStompStroke = addStroke(AtkStompBtn, tFight.accent, 1, 0.3)
+local AtkStompStroke = addStroke(AtkStompBtn, tFight.accentLight, 1, 0)
 
 local AtkSwitch = Instance.new("TextButton")
 AtkSwitch.Size = UDim2.new(0, 34, 0, 18)
@@ -564,10 +586,10 @@ AtkSelectPad.Parent = AtkSelectBtn
 local AtkCollapseBtn = Instance.new("TextButton")
 AtkCollapseBtn.Size = UDim2.new(0, 22, 0, 26)
 AtkCollapseBtn.Position = UDim2.new(1, -24, 0, 0)
-AtkCollapseBtn.BackgroundColor3 = tFight.elementBackground
-AtkCollapseBtn.BackgroundTransparency = 0.2
+AtkCollapseBtn.BackgroundColor3 = Color3.fromRGB(90, 90, 94)
+AtkCollapseBtn.BackgroundTransparency = 0
 AtkCollapseBtn.Text = "v"
-AtkCollapseBtn.TextColor3 = tFight.accent
+AtkCollapseBtn.TextColor3 = Color3.fromRGB(180, 180, 185)
 AtkCollapseBtn.Font = Enum.Font.GothamBold
 AtkCollapseBtn.TextSize = 12
 AtkCollapseBtn.BorderSizePixel = 0
@@ -576,7 +598,18 @@ AtkCollapseBtn.ZIndex = 5
 AtkCollapseBtn.Parent = AtkTargetContainer
 AtkCollapseBtn.LayoutOrder = 2
 addCorner(AtkCollapseBtn, 5)
-local AtkCollapseStroke = addStroke(AtkCollapseBtn, tFight.elementStroke, 1, 0.4)
+
+local AtkCollapseHint = Instance.new("TextLabel")
+AtkCollapseHint.Size = UDim2.new(1, 0, 0, 12)
+AtkCollapseHint.BackgroundTransparency = 1
+AtkCollapseHint.Text = "Open Choose Target"
+AtkCollapseHint.TextColor3 = tFight.subText
+AtkCollapseHint.Font = Enum.Font.Gotham
+AtkCollapseHint.TextSize = 8
+AtkCollapseHint.TextXAlignment = Enum.TextXAlignment.Right
+AtkCollapseHint.ZIndex = 5
+AtkCollapseHint.Parent = AtkTargetContainer
+AtkCollapseHint.LayoutOrder = 3
 
 AtkCollapseBtn.MouseButton1Click:Connect(function()
     local btn = AtkCollapseBtn
@@ -586,19 +619,25 @@ AtkCollapseBtn.MouseButton1Click:Connect(function()
     if hidden then
         for _, child in ipairs(parentFrame:GetChildren()) do
             if child:IsA("TextLabel") or child:IsA("TextButton") then
-                if child ~= btn then child.Visible = true end
+                if child ~= btn and child ~= AtkCollapseHint then
+                    child.Visible = true
+                end
             end
         end
         btn.Text = "v"
         btn:SetAttribute("collapsed", false)
+        AtkCollapseHint.Visible = true
     else
         for _, child in ipairs(parentFrame:GetChildren()) do
             if child:IsA("TextLabel") or child:IsA("TextButton") then
-                if child ~= btn then child.Visible = false end
+                if child ~= btn then
+                    child.Visible = false
+                end
             end
         end
         btn.Text = "^"
         btn:SetAttribute("collapsed", true)
+        AtkCollapseHint.Visible = false
         AtkListFrame.Visible = false
         AtkBackdrop.Visible = false
     end
@@ -644,28 +683,6 @@ AtkBackdrop.MouseButton1Click:Connect(function()
     AtkListFrame.Visible = false
     AtkBackdrop.Visible = false
 end)
-
-local AtkSizeSlider = TH.CreateSlider({
-    parent = FightPage,
-    name = "Độ to Hitbox",
-    min = 4, max = 40, default = 20, decimals = 0,
-    callback = function(v)
-        AtkCfg.hitSize = v
-        TH.Hitbox.setSource("attack", atkTracking, AtkCfg.hitSize, AtkCfg.hitAlpha, function() return atkTarget end)
-    end,
-})
-AtkSizeSlider.frame.LayoutOrder = 9
-
-local AtkAlphaSlider = TH.CreateSlider({
-    parent = FightPage,
-    name = "Độ đậm Hitbox",
-    min = 4, max = 100, default = 0, decimals = 0, suffix = "%",
-    callback = function(v)
-        AtkCfg.hitAlpha = v
-        TH.Hitbox.setSource("attack", atkTracking, AtkCfg.hitSize, AtkCfg.hitAlpha, function() return atkTarget end)
-    end,
-})
-AtkAlphaSlider.frame.LayoutOrder = 10
 
 local function AtkDisplay(plr)
     if not plr then return "chưa chọn" end
@@ -882,8 +899,13 @@ local function AtkUpdateVisuals()
         tween(AtkSwitch, 0.15, {BackgroundColor3 = t.accent})
         tween(AtkKnob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
         AtkLbl.TextColor3 = t.accent
-        AtkStatus.Text = "▶ " .. AtkDisplay(atkTarget) .. "  |  cú: " .. tostring(atkPunchCount)
-        AtkStatus.TextColor3 = t.accent
+        if atkTarget then
+            AtkStatus.Text = "▶ " .. AtkDisplay(atkTarget) .. "  |  cú: " .. tostring(atkPunchCount)
+            AtkStatus.TextColor3 = t.accent
+        else
+            AtkStatus.Text = "⚠ Chưa chọn target!"
+            AtkStatus.TextColor3 = Color3.fromRGB(255, 170, 60)
+        end
     else
         tween(AtkSwitch, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
         tween(AtkKnob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
@@ -1080,7 +1102,7 @@ local function AtkStart()
         hum.AutoRotate = false
     end
     AtkStartNoclip(char)
-    TH.Hitbox.setSource("attack", true, AtkCfg.hitSize, AtkCfg.hitAlpha, function() return atkTarget end)
+    TH.Hitbox.setSource("attack", true, 20, 0, function() return atkTarget end)
     if atkFollowConn then atkFollowConn:Disconnect() end
     atkFollowConn = TH.RunService.RenderStepped:Connect(function(delta) pcall(AtkFollowStep, delta) end)
     task.spawn(function()
@@ -1143,7 +1165,6 @@ local function AtkRefreshList()
                 AtkSelectBtn.Text = "👤  " .. AtkDisplay(other)
                 AtkSelectBtn.TextColor3 = Themes[TH.currentTheme].accent
                 tween(AtkSelectStroke, 0.2, {Color = Themes[TH.currentTheme].accent, Transparency = 0.2})
-                TH.Hitbox.setSource("attack", atkTracking, AtkCfg.hitSize, AtkCfg.hitAlpha, function() return atkTarget end)
                 AtkUpdateVisuals()
             end)
         end
@@ -1242,9 +1263,9 @@ table.insert(TH.themeRefreshers, function(t)
     AtkLbl.TextColor3 = atkTracking and t.accent or t.text
     AtkSelectBtn.BackgroundColor3 = t.elementBackground
     AtkSelectStroke.Color = atkTarget and t.accent or t.elementStroke
-    AtkCollapseBtn.BackgroundColor3 = t.elementBackground
-    AtkCollapseStroke.Color = t.elementStroke
-    AtkCollapseBtn.TextColor3 = t.accent
+    AtkCollapseBtn.BackgroundColor3 = Color3.fromRGB(90, 90, 94)
+    AtkCollapseBtn.TextColor3 = Color3.fromRGB(180, 180, 185)
+    AtkCollapseHint.TextColor3 = t.subText
     AtkListFrame.BackgroundColor3 = t.background
     AtkListScroll.ScrollBarImageColor3 = t.accent
     if not atkTracking then AtkStatus.TextColor3 = t.subText end
