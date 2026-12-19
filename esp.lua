@@ -191,7 +191,7 @@ end
 
 local function DestroyPvpEsp(plr)
     local data = PvpEspData[plr]
-    if data and data.gui and data.gui.Parent then data.gui:Destroy() end
+    if data and data.label and data.label.Parent then data.label:Destroy() end
     PvpEspData[plr] = nil
 end
 
@@ -203,26 +203,35 @@ end
 
 local function CreatePvpEsp(plr)
     if PvpEspData[plr] then return PvpEspData[plr] end
-    local gui = Instance.new("BillboardGui")
-    gui.Name = "TH_PvpEsp"
-    gui.AlwaysOnTop = true
-    gui.Size = UDim2.new(0, 200, 0, 20)
-    gui.StudsOffset = Vector3.new(0, 3.5, 0)
-    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.Parent = TH.PlayerGui
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, 0, 1, 0)
-    label.BackgroundTransparency = 1
-    label.Text = ""
-    label.TextColor3 = PvpOnColor
-    label.TextStrokeTransparency = 0.3
-    label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-    label.TextSize = 16
-    label.Font = Enum.Font.GothamBold
-    label.TextXAlignment = Enum.TextXAlignment.Center
-    label.ZIndex = 10
-    label.Parent = gui
-    PvpEspData[plr] = {gui = gui, label = label}
+    local char = plr.Character
+    local head = char and char:FindFirstChild("Head")
+    if not head then return nil end
+    local bb = head:FindFirstChild("TH_InfoEsp")
+    if not bb then
+        bb = Instance.new("BillboardGui")
+        bb.Name = "TH_InfoEsp"
+        bb.Size = UDim2.new(0, 160, 0, 40)
+        bb.StudsOffset = Vector3.new(0, 2.8, 0)
+        bb.AlwaysOnTop = true
+        bb.Adornee = head
+        bb.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        bb.Parent = head
+    end
+    local pvpLbl = Instance.new("TextLabel")
+    pvpLbl.Name = "TH_PvpLbl"
+    pvpLbl.Size = UDim2.new(0, 60, 0, 18)
+    pvpLbl.Position = UDim2.new(1, 4, 0, 0)
+    pvpLbl.BackgroundTransparency = 1
+    pvpLbl.Text = ""
+    pvpLbl.TextColor3 = PvpOnColor
+    pvpLbl.TextStrokeTransparency = 0
+    pvpLbl.TextStrokeColor3 = Color3.fromRGB(40, 40, 40)
+    pvpLbl.Font = Enum.Font.GothamBold
+    pvpLbl.TextSize = 14
+    pvpLbl.TextXAlignment = Enum.TextXAlignment.Left
+    pvpLbl.ZIndex = 11
+    pvpLbl.Parent = bb
+    PvpEspData[plr] = {label = pvpLbl, bb = bb}
     return PvpEspData[plr]
 end
 
@@ -239,16 +248,15 @@ local function UpdatePvpEsp()
             local hum = char and char:FindFirstChildOfClass("Humanoid")
             if char and root and hum and hum.Health > 0 then
                 local data = CreatePvpEsp(plr)
-                data.gui.Adornee = char
-                data.gui.Enabled = true
-                local state = GetPvpState(plr)
-                local name = plr.DisplayName ~= "" and plr.DisplayName or plr.Name
-                if state == "ON" then
-                    data.label.Text = name .. " | ON"
-                    data.label.TextColor3 = PvpOnColor
-                else
-                    data.label.Text = name .. " | OFF"
-                    data.label.TextColor3 = PvpOffColor
+                if data then
+                    local state = GetPvpState(plr)
+                    if state == "ON" then
+                        data.label.Text = "ON"
+                        data.label.TextColor3 = PvpOnColor
+                    else
+                        data.label.Text = "OFF"
+                        data.label.TextColor3 = PvpOffColor
+                    end
                 end
             else
                 DestroyPvpEsp(plr)
