@@ -20,16 +20,36 @@ local BASE_STROKE = 2
 local autoAttackGuiSize = 100
 local autoAttackGuiAlpha = 5
 
+local function setSliderEnabled(slider, enabled)
+    if not slider or not slider.frame then return end
+    slider.frame.Active = enabled
+    for _, d in ipairs(slider.frame:GetDescendants()) do
+        if d:IsA("GuiButton") then d.Active = enabled end
+    end
+    for _, d in ipairs(slider.frame:GetDescendants()) do
+        if d:IsA("TextLabel") then
+            d.TextTransparency = enabled and 0 or 0.6
+        end
+    end
+end
+
 local function applyGuiLook(frame, w, alphaPct)
     if not frame or not frame.Parent then return end
     local scale = w / BASE_GUI_W
+    local a = math.clamp(alphaPct / 100, 0, 1)
     frame.Size = UDim2.new(0, w, 0, math.floor(BASE_GUI_H * scale))
-    frame.BackgroundTransparency = math.clamp(alphaPct / 100, 0, 1)
+    frame.BackgroundTransparency = a
     for _, d in ipairs(frame:GetDescendants()) do
         if d:IsA("UICorner") then
             d.CornerRadius = UDim.new(0, math.floor(BASE_CORNER * scale))
         elseif d:IsA("UIStroke") then
+            local baseT = d:GetAttribute("TH_BaseTransparency")
+            if not baseT then
+                baseT = d.Transparency
+                d:SetAttribute("TH_BaseTransparency", baseT)
+            end
             d.Thickness = math.max(1, BASE_STROKE * scale)
+            d.Transparency = math.clamp(baseT + a * (1 - baseT), 0, 1)
         elseif d:IsA("TextButton") or d:IsA("TextLabel") then
             if d.TextSize and d.TextSize > 0 then
                 local base = d:GetAttribute("TH_BaseTextSize")
@@ -39,6 +59,12 @@ local function applyGuiLook(frame, w, alphaPct)
                 end
                 d.TextSize = math.max(6, math.floor(base * scale))
             end
+            local baseTT = d:GetAttribute("TH_BaseTextTransparency")
+            if not baseTT then
+                baseTT = d.TextTransparency
+                d:SetAttribute("TH_BaseTextTransparency", baseTT)
+            end
+            d.TextTransparency = math.clamp(baseTT + a * (1 - baseTT), 0, 1)
         end
     end
 end
@@ -258,31 +284,6 @@ local function CreateAutoHitGui()
     return gui
 end
 
-AutoHitSwitch.MouseButton1Click:Connect(function()
-    autoHitGuiVisible = not autoHitGuiVisible
-    if autoHitGuiVisible then
-        CreateAutoHitGui()
-        if autoHitGui then autoHitGui.Enabled = true end
-    else
-        if autoHitGui then autoHitGui.Enabled = false end
-    end
-    UpdateAutoHitVisuals()
-    if autoAttackSizeSlider then autoAttackSizeSlider.frame.Visible = autoHitGuiVisible end
-    if autoAttackAlphaSlider then autoAttackAlphaSlider.frame.Visible = autoHitGuiVisible end
-end)
-
-AutoHitLockBtn.MouseButton1Click:Connect(function()
-    autoHitLocked = not autoHitLocked
-    UpdateAutoHitVisuals()
-    if autoHitLocked then
-        CreateAutoHitGui()
-        if autoHitGui then autoHitGui.Enabled = autoHitGuiVisible end
-    else
-        autoHitEnabled = false
-        SyncHub()
-    end
-end)
-
 task.spawn(function()
     while true do
         task.wait(0.1)
@@ -319,6 +320,33 @@ local autoAttackAlphaSlider = TH.CreateSlider({
 })
 autoAttackAlphaSlider.frame.LayoutOrder = 4
 autoAttackAlphaSlider.frame.Visible = autoHitGuiVisible
+
+AutoHitSwitch.MouseButton1Click:Connect(function()
+    autoHitGuiVisible = not autoHitGuiVisible
+    if autoHitGuiVisible then
+        CreateAutoHitGui()
+        if autoHitGui then autoHitGui.Enabled = true end
+    else
+        if autoHitGui then autoHitGui.Enabled = false end
+    end
+    UpdateAutoHitVisuals()
+    if autoAttackSizeSlider then autoAttackSizeSlider.frame.Visible = autoHitGuiVisible end
+    if autoAttackAlphaSlider then autoAttackAlphaSlider.frame.Visible = autoHitGuiVisible end
+end)
+
+AutoHitLockBtn.MouseButton1Click:Connect(function()
+    autoHitLocked = not autoHitLocked
+    UpdateAutoHitVisuals()
+    if autoHitLocked then
+        CreateAutoHitGui()
+        if autoHitGui then autoHitGui.Enabled = autoHitGuiVisible end
+    else
+        autoHitEnabled = false
+        SyncHub()
+    end
+    if autoAttackSizeSlider then setSliderEnabled(autoAttackSizeSlider, not autoHitLocked) end
+    if autoAttackAlphaSlider then setSliderEnabled(autoAttackAlphaSlider, not autoHitLocked) end
+end)
 
 local AntiStompRow = Instance.new("Frame")
 AntiStompRow.Size = UDim2.new(1, 0, 0, 30)
