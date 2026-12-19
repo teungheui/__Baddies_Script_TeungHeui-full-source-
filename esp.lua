@@ -150,17 +150,12 @@ end
 workspace.DescendantAdded:Connect(function(obj) if EspState.Cash and obj:IsA("BasePart") and obj.Name == "Cash" then createCashEsp(obj) end end)
 
 local PvpEspData = {}
-local PvpColors = {
-    on = Color3.fromRGB(80, 230, 120),
-    off = Color3.fromRGB(240, 80, 80),
-    unknown = Color3.fromRGB(200, 200, 200),
-}
-local PvpShowDistance = true
-local PvpMaxDistance = 1000
+local PvpOnColor = Color3.fromRGB(80, 230, 120)
+local PvpOffColor = Color3.fromRGB(240, 80, 80)
 
 local function GetPvpState(plr)
     local chars = workspace:FindFirstChild("Characters")
-    if not chars then return "UNKNOWN" end
+    if not chars then return "ON" end
     local model = chars:FindFirstChild(plr.Name)
     if not model then
         for _, child in ipairs(chars:GetChildren()) do
@@ -170,7 +165,7 @@ local function GetPvpState(plr)
             end
         end
     end
-    if not model then return "UNKNOWN" end
+    if not model then return "ON" end
     local gui = nil
     for _, d in ipairs(model:GetDescendants()) do
         if d:IsA("BillboardGui") and d.Name == "PVPOFFGUI" then
@@ -219,7 +214,7 @@ local function CreatePvpEsp(plr)
     label.Size = UDim2.new(1, 0, 1, 0)
     label.BackgroundTransparency = 1
     label.Text = ""
-    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextColor3 = PvpOnColor
     label.TextStrokeTransparency = 0.3
     label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
     label.TextSize = 16
@@ -237,8 +232,6 @@ local function UpdatePvpEsp()
     for _, plr in ipairs(list) do
         if not plr.Parent then DestroyPvpEsp(plr) end
     end
-    local myChar = Player.Character
-    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= Player then
             local char = plr.Character
@@ -247,26 +240,15 @@ local function UpdatePvpEsp()
             if char and root and hum and hum.Health > 0 then
                 local data = CreatePvpEsp(plr)
                 data.gui.Adornee = char
-                local dist = nil
-                if myRoot then dist = (root.Position - myRoot.Position).Magnitude end
-                if dist and dist > PvpMaxDistance then
-                    data.gui.Enabled = false
+                data.gui.Enabled = true
+                local state = GetPvpState(plr)
+                local name = plr.DisplayName ~= "" and plr.DisplayName or plr.Name
+                if state == "ON" then
+                    data.label.Text = name .. " | ON"
+                    data.label.TextColor3 = PvpOnColor
                 else
-                    data.gui.Enabled = true
-                    local state = GetPvpState(plr)
-                    local distText = ""
-                    if PvpShowDistance and dist then distText = string.format(" [%d]", math.floor(dist)) end
-                    local name = plr.DisplayName ~= "" and plr.DisplayName or plr.Name
-                    if state == "ON" then
-                        data.label.Text = name .. " | PVP: ON" .. distText
-                        data.label.TextColor3 = PvpColors.on
-                    elseif state == "OFF" then
-                        data.label.Text = name .. " | PVP: OFF" .. distText
-                        data.label.TextColor3 = PvpColors.off
-                    else
-                        data.label.Text = name .. " | PVP: ?" .. distText
-                        data.label.TextColor3 = PvpColors.unknown
-                    end
+                    data.label.Text = name .. " | OFF"
+                    data.label.TextColor3 = PvpOffColor
                 end
             else
                 DestroyPvpEsp(plr)
