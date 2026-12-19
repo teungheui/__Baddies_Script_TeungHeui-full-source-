@@ -20,6 +20,12 @@ TH.aim = TH.aim or {}
 local aimMode = "target"
 TH.aim.mode = aimMode
 
+local BASE_GUI_W = 100
+local BASE_GUI_H = 44
+local BASE_TEXT = 16
+local BASE_CORNER = 10
+local BASE_STROKE = 2
+
 local guiAimSize = 100
 local guiAimAlpha = 5
 local guiComboSize = 120
@@ -27,9 +33,25 @@ local guiComboAlpha = 5
 
 local function applyGuiLook(frame, w, alphaPct)
     if not frame or not frame.Parent then return end
-    local h = math.floor(w * 0.44)
-    frame.Size = UDim2.new(0, w, 0, h)
+    local scale = w / BASE_GUI_W
+    frame.Size = UDim2.new(0, w, 0, math.floor(BASE_GUI_H * scale))
     frame.BackgroundTransparency = math.clamp(alphaPct / 100, 0, 1)
+    for _, d in ipairs(frame:GetDescendants()) do
+        if d:IsA("UICorner") then
+            d.CornerRadius = UDim.new(0, math.floor(BASE_CORNER * scale))
+        elseif d:IsA("UIStroke") then
+            d.Thickness = math.max(1, BASE_STROKE * scale)
+        elseif d:IsA("TextButton") or d:IsA("TextLabel") then
+            if d.TextSize and d.TextSize > 0 then
+                local base = d:GetAttribute("TH_BaseTextSize")
+                if not base then
+                    base = d.TextSize
+                    d:SetAttribute("TH_BaseTextSize", base)
+                end
+                d.TextSize = math.max(6, math.floor(base * scale))
+            end
+        end
+    end
 end
 
 local AimHeader = Instance.new("TextLabel")
