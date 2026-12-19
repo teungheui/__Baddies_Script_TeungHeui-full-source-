@@ -22,7 +22,6 @@ TH.aim.mode = aimMode
 
 local BASE_GUI_W = 100
 local BASE_GUI_H = 44
-local BASE_TEXT = 16
 local BASE_CORNER = 10
 local BASE_STROKE = 2
 
@@ -949,6 +948,9 @@ SnowAimBtn.MouseButton1Click:Connect(function()
         tween(SnowAimStroke, 0.2, {Color = t.accent, Transparency = 0.3})
         if aimGuiRefs["snow"] and aimGuiRefs["snow"].gui then aimGuiRefs["snow"].gui:Destroy(); aimGuiRefs["snow"] = nil end
     end
+    if TH._aimGuiSliders then
+        for _, s in ipairs(TH._aimGuiSliders) do s.frame.Visible = (snowAimOn or rpgAimOn) end
+    end
 end)
 RpgAimBtn.MouseButton1Click:Connect(function()
     rpgAimOn = not rpgAimOn
@@ -965,6 +967,9 @@ RpgAimBtn.MouseButton1Click:Connect(function()
         RpgAimBtn.TextColor3 = t.accent
         tween(RpgAimStroke, 0.2, {Color = t.accent, Transparency = 0.3})
         if aimGuiRefs["rpg"] and aimGuiRefs["rpg"].gui then aimGuiRefs["rpg"].gui:Destroy(); aimGuiRefs["rpg"] = nil end
+    end
+    if TH._aimGuiSliders then
+        for _, s in ipairs(TH._aimGuiSliders) do s.frame.Visible = (snowAimOn or rpgAimOn) end
     end
 end)
 
@@ -1853,6 +1858,11 @@ for idx = 1, 2 do
             cfg.gui = nil
             aimGuiRefs["combo" .. idx] = nil
         end
+        if TH._comboGuiSliders then
+            for _, s in ipairs(TH._comboGuiSliders) do
+                s.frame.Visible = (comboState[1].toggleOn or comboState[2].toggleOn)
+            end
+        end
     end)
 end
 
@@ -1877,6 +1887,7 @@ do
         end,
     })
     aimSizeSlider.frame.LayoutOrder = 10
+    aimSizeSlider.frame.Visible = (snowAimOn or rpgAimOn)
 
     local aimAlphaSlider = TH.CreateSlider({
         parent = AimPage,
@@ -1889,6 +1900,9 @@ do
         end,
     })
     aimAlphaSlider.frame.LayoutOrder = 11
+    aimAlphaSlider.frame.Visible = (snowAimOn or rpgAimOn)
+
+    TH._aimGuiSliders = {aimSizeSlider, aimAlphaSlider}
 end
 
 do
@@ -1913,6 +1927,7 @@ do
         end,
     })
     comboSizeSlider.frame.LayoutOrder = 15
+    comboSizeSlider.frame.Visible = (comboState[1].toggleOn or comboState[2].toggleOn)
 
     local comboAlphaSlider = TH.CreateSlider({
         parent = AimPage,
@@ -1925,6 +1940,9 @@ do
         end,
     })
     comboAlphaSlider.frame.LayoutOrder = 16
+    comboAlphaSlider.frame.Visible = (comboState[1].toggleOn or comboState[2].toggleOn)
+
+    TH._comboGuiSliders = {comboSizeSlider, comboAlphaSlider}
 end
 
 updateModeVisuals()
