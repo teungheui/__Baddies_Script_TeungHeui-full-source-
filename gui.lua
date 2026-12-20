@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
-local Version = "v.7.1.0"
+local Version = "vs_1.2.2"
 
 local genv = (typeof(getgenv) == "function" and getgenv()) or _G
 if not genv.TeungHeui then genv.TeungHeui = {} end
@@ -118,7 +118,6 @@ end
 local oldBlur = Lighting:FindFirstChild("TeungHeuiBlur")
 if oldBlur then oldBlur:Destroy() end
 
--- ============ SCREENGUIS ============
 local MainGui = Instance.new("ScreenGui")
 MainGui.Name = "TeungHeuiGui"
 MainGui.ResetOnSpawn = false
@@ -211,7 +210,7 @@ local TitleText = Instance.new("TextLabel")
 TitleText.Size = UDim2.new(1, -110, 1, 0)
 TitleText.Position = UDim2.new(0, 18, 0, 0)
 TitleText.BackgroundTransparency = 1
-TitleText.Text = "TEUNGHEUI  ◆  " .. Version
+TitleText.Text = "Teh Community | " .. Version
 TitleText.TextColor3 = Color3.fromRGB(212, 175, 55)
 TitleText.Font = Enum.Font.GothamBold
 TitleText.TextSize = 13
@@ -766,7 +765,6 @@ local function makeDraggable(handle, frame, shadows)
 end
 makeDraggable(TitleBar, MainFrame, {{obj = Shadow, offset = UDim2.new(0, 8, 0, 12)}, {obj = Glow, offset = UDim2.new(0, -15, 0, -15)}})
 
--- ============ SHARED HITBOX ENGINE ============
 local Hitbox = {
     sources = {},
     store = {},
