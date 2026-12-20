@@ -584,7 +584,7 @@ AtkStompBtn.Size = UDim2.new(0, 76, 0, 20)
 AtkStompBtn.Position = UDim2.new(1, -124, 0.5, -10)
 AtkStompBtn.BackgroundColor3 = tFight.accent
 AtkStompBtn.BackgroundTransparency = 0
-AtkStompBtn.Text = "💢 Stomp"
+AtkStompBtn.Text = "🥾 Stomp (UNFINISHED)"
 AtkStompBtn.TextColor3 = tFight.tabSelectedText
 AtkStompBtn.Font = Enum.Font.GothamBold
 AtkStompBtn.TextSize = 9
@@ -638,7 +638,7 @@ AtkStatus.TextSize = 9
 AtkStatus.TextXAlignment = Enum.TextXAlignment.Left
 AtkStatus.ZIndex = 5
 AtkStatus.Parent = AtkTargetContainer
-AtkStatus.LayoutOrder = 1
+AtkStatus.LayoutOrder = 2
 
 local AtkSelectBtn = Instance.new("TextButton")
 AtkSelectBtn.Size = UDim2.new(1, 0, 0, 26)
@@ -654,7 +654,7 @@ AtkSelectBtn.BorderSizePixel = 0
 AtkSelectBtn.AutoButtonColor = false
 AtkSelectBtn.ZIndex = 5
 AtkSelectBtn.Parent = AtkTargetContainer
-AtkSelectBtn.LayoutOrder = 2
+AtkSelectBtn.LayoutOrder = 1
 addCorner(AtkSelectBtn, 5)
 local AtkSelectStroke = addStroke(AtkSelectBtn, tFight.elementStroke, 1, 0.4)
 local AtkSelectPad = Instance.new("UIPadding")
