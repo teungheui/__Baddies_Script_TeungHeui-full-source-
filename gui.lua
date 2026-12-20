@@ -221,25 +221,36 @@ local TitleTextGrad = addGradient(TitleText, seq({0, Color3.fromRGB(255, 215, 12
 
 TH.TitleBar = TitleBar
 
-local function CreateCircleButton(parent, name, pos, hoverColor)
+local function CreateCircleButton(parent, name, pos, hoverColor, symbol)
     local btn = Instance.new("TextButton")
     btn.Name = name
-    btn.Size = UDim2.new(0, 15, 0, 15)
+    btn.Size = UDim2.new(0, 20, 0, 20)
     btn.Position = pos
     btn.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
-    btn.Text = ""
+    btn.Text = symbol or ""
+    btn.TextColor3 = Color3.fromRGB(160, 160, 170)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 12
     btn.BorderSizePixel = 0
     btn.AutoButtonColor = false
     btn.ZIndex = 4
     btn.Parent = parent
     addCorner(btn, 999)
     local s = addStroke(btn, Color3.fromRGB(55, 55, 63), 1, 0.4)
-    btn.MouseEnter:Connect(function() tween(btn, 0.25, {BackgroundColor3 = hoverColor}) tween(s, 0.25, {Transparency = 0, Color = hoverColor}) end)
-    btn.MouseLeave:Connect(function() tween(btn, 0.25, {BackgroundColor3 = Color3.fromRGB(16, 16, 20)}) tween(s, 0.25, {Transparency = 0.4, Color = Color3.fromRGB(55, 55, 63)}) end)
+    btn.MouseEnter:Connect(function()
+        tween(btn, 0.25, {BackgroundColor3 = hoverColor})
+        tween(s, 0.25, {Transparency = 0, Color = hoverColor})
+        tween(btn, 0.25, {TextColor3 = Color3.fromRGB(20, 20, 20)})
+    end)
+    btn.MouseLeave:Connect(function()
+        tween(btn, 0.25, {BackgroundColor3 = Color3.fromRGB(16, 16, 20)})
+        tween(s, 0.25, {Transparency = 0.4, Color = Color3.fromRGB(55, 55, 63)})
+        tween(btn, 0.25, {TextColor3 = Color3.fromRGB(160, 160, 170)})
+    end)
     return btn
 end
-local MinimizeBtn = CreateCircleButton(TitleBar, "MinimizeBtn", UDim2.new(1, -48, 0.5, -7), Color3.fromRGB(240, 190, 60))
-local CloseBtn = CreateCircleButton(TitleBar, "CloseBtn", UDim2.new(1, -26, 0.5, -7), Color3.fromRGB(220, 70, 70))
+local MinimizeBtn = CreateCircleButton(TitleBar, "MinimizeBtn", UDim2.new(1, -64, 0.5, -10), Color3.fromRGB(240, 190, 60), "–")
+local CloseBtn = CreateCircleButton(TitleBar, "CloseBtn", UDim2.new(1, -38, 0.5, -10), Color3.fromRGB(220, 70, 70), "X")
 
 local Sidebar = Instance.new("ScrollingFrame")
 Sidebar.Name = "Sidebar"
@@ -616,7 +627,7 @@ CircleBtn.Size = UDim2.new(0, 44, 0, 44)
 CircleBtn.AnchorPoint = Vector2.new(0.5, 0)
 CircleBtn.Position = UDim2.new(0.5, 0, 0, 16)
 CircleBtn.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
-CircleBtn.Text = "TH"
+CircleBtn.Text = ""
 CircleBtn.TextColor3 = Color3.fromRGB(212, 175, 55)
 CircleBtn.Font = Enum.Font.GothamBold
 CircleBtn.TextSize = 13
@@ -628,6 +639,32 @@ CircleBtn.Parent = CircleGui
 addCorner(CircleBtn, 999)
 local CircleStroke = addStroke(CircleBtn, Color3.fromRGB(212, 175, 55), 1.5, 0.15)
 local CircleBtnGrad = addGradient(CircleBtn, seq({0, Color3.fromRGB(30, 26, 20)}, {1, Color3.fromRGB(16, 16, 20)}), 135)
+
+local CircleImg = Instance.new("ImageLabel")
+CircleImg.Size = UDim2.new(1, -10, 1, -10)
+CircleImg.Position = UDim2.new(0, 5, 0, 5)
+CircleImg.BackgroundTransparency = 1
+CircleImg.Image = ""
+CircleImg.ScaleType = Enum.ScaleType.Fit
+CircleImg.ZIndex = 3
+CircleImg.Parent = CircleBtn
+
+do
+    local url = "https://cdn.upanhlaylink.com/i/RZ1wIk6t.jpg"
+    local path = "circle_icon.jpg"
+    local okWrite = pcall(function()
+        if type(isfile) == "function" and isfile(path) then
+            return
+        end
+        writefile(path, game:HttpGet(url))
+    end)
+    if okWrite then
+        local okAsset, asset = pcall(getcustomasset, path)
+        if okAsset and asset then
+            CircleImg.Image = asset
+        end
+    end
+end
 
 task.spawn(function()
     while CircleGui.Parent do
@@ -652,10 +689,10 @@ TH.CircleBtnGrad = CircleBtnGrad
 local CIRCLE_CENTER_Y = 38
 local TARGET_MAIN = UDim2.new(0.5, -OpenSize.X.Offset / 2, 0, CIRCLE_CENTER_Y - OpenSize.Y.Offset / 2)
 local TARGET_SHADOW = TARGET_MAIN
-local TARGET_GLOW = UDim2.new(0.5, -(OpenSize.X.Offset + 30) / 2, 0, CIRCLE_CENTER_Y - (OpenSize.Y.Offset + 30) / 2)
+local TARGET_GLOW = UDim2.new(0.5, -(OpenSize.X.Offset + 12) / 2, 0, CIRCLE_CENTER_Y - (OpenSize.Y.Offset + 12) / 2)
 local savedMainPos = StartPos
-local savedShadowPos = StartPos + UDim2.new(0, 8, 0, 12)
-local savedGlowPos = StartPos - UDim2.new(0, 15, 0, 15)
+local savedShadowPos = StartPos + UDim2.new(0, 4, 0, 6)
+local savedGlowPos = StartPos - UDim2.new(0, 6, 0, 6)
 local mainOpen = true
 TH.mainOpen = true
 
@@ -763,7 +800,7 @@ local function makeDraggable(handle, frame, shadows)
         end
     end)
 end
-makeDraggable(TitleBar, MainFrame, {{obj = Shadow, offset = UDim2.new(0, 8, 0, 12)}, {obj = Glow, offset = UDim2.new(0, -15, 0, -15)}})
+makeDraggable(TitleBar, MainFrame, {{obj = Shadow, offset = UDim2.new(0, 4, 0, 6)}, {obj = Glow, offset = UDim2.new(0, -6, 0, -6)}})
 
 local Hitbox = {
     sources = {},
@@ -994,4 +1031,3 @@ CreateMenuButton("ESP", "Esp")
 CreateMenuButton("Farm", "Farm")
 CreateMenuButton("OP", "Op")
 CreateMenuButton("Tùy chỉnh", "Customize")
-
