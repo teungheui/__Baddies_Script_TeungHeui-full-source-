@@ -22,13 +22,24 @@ local autoAttackGuiAlpha = 5
 
 local function setSliderEnabled(slider, enabled)
     if not slider or not slider.frame then return end
+    slider._disabled = not enabled
     slider.frame.Active = enabled
     for _, d in ipairs(slider.frame:GetDescendants()) do
-        if d:IsA("GuiButton") then d.Active = enabled end
-    end
-    for _, d in ipairs(slider.frame:GetDescendants()) do
+        if d:IsA("GuiButton") then
+            d.Active = enabled
+            d.Selectable = enabled
+        end
         if d:IsA("TextLabel") then
             d.TextTransparency = enabled and 0 or 0.6
+        end
+    end
+    for _, key in ipairs({"knob", "fill", "track", "bar", "handle"}) do
+        local part = slider[key]
+        if part and part:IsA("GuiObject") then
+            part.Active = enabled
+            for _, d in ipairs(part:GetDescendants()) do
+                if d:IsA("GuiButton") then d.Active = enabled end
+            end
         end
     end
 end
@@ -148,6 +159,36 @@ local autoHitHubFrame = nil
 local autoHitHubBtn = nil
 local autoHitHubStroke = nil
 local savedAutoHitPos = UDim2.new(0.5, -50, 0.5, -22)
+local isDraggingHub = false
+
+local autoAttackSizeSlider
+local autoAttackAlphaSlider
+local sliderBlockers = {}
+
+local function makeBlocker(slider)
+    if not slider or not slider.frame then return end
+    if sliderBlockers[slider] then return end
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, 0, 1, 0)
+    b.BackgroundTransparency = 1
+    b.Text = ""
+    b.AutoButtonColor = false
+    b.Active = true
+    b.Visible = false
+    b.ZIndex = 50
+    b.Parent = slider.frame
+    sliderBlockers[slider] = b
+end
+
+local function refreshBlockers()
+    for s, b in pairs(sliderBlockers) do
+        if b and b.Parent then
+            local block = (s._disabled == true) or isDraggingHub
+            b.Visible = block
+            b.Active = block
+        end
+    end
+end
 
 local function UpdateAutoHitVisuals()
     if autoHitGuiVisible then
@@ -161,6 +202,9 @@ local function UpdateAutoHitVisuals()
     end
     AutoHitLockBtn.Text = autoHitLocked and "🔒" or "🔓"
     AutoHitLockBtn.TextColor3 = autoHitLocked and tFight.accent or tFight.subText
+    if autoAttackSizeSlider then setSliderEnabled(autoAttackSizeSlider, not autoHitLocked) end
+    if autoAttackAlphaSlider then setSliderEnabled(autoAttackAlphaSlider, not autoHitLocked) end
+    refreshBlockers()
 end
 
 local function SyncHub()
@@ -249,6 +293,10 @@ local function CreateAutoHitGui()
             startPos = frame.Position
             didMove = false
             dragging = not autoHitLocked
+            if dragging then
+                isDraggingHub = true
+                refreshBlockers()
+            end
         end
     end)
 
@@ -268,6 +316,10 @@ local function CreateAutoHitGui()
             local wasClick = not didMove
             dragging = false
             dragInput = nil
+            if isDraggingHub then
+                isDraggingHub = false
+                refreshBlockers()
+            end
             if wasClick and autoHitLocked then
                 autoHitEnabled = not autoHitEnabled
                 SyncHub()
@@ -293,11 +345,12 @@ task.spawn(function()
     end
 end)
 
-local autoAttackSizeSlider = TH.CreateSlider({
+autoAttackSizeSlider = TH.CreateSlider({
     parent = FightPage,
     name = "Size GUI (Auto Attack)",
     min = 60, max = 200, default = autoAttackGuiSize, decimals = 0,
     callback = function(v)
+        if autoHitLocked then return end
         autoAttackGuiSize = v
         if autoHitHubFrame then
             applyGuiLook(autoHitHubFrame, autoAttackGuiSize, autoAttackGuiAlpha)
@@ -307,11 +360,12 @@ local autoAttackSizeSlider = TH.CreateSlider({
 autoAttackSizeSlider.frame.LayoutOrder = 3
 autoAttackSizeSlider.frame.Visible = autoHitGuiVisible
 
-local autoAttackAlphaSlider = TH.CreateSlider({
+autoAttackAlphaSlider = TH.CreateSlider({
     parent = FightPage,
     name = "Độ đậm GUI (Auto Attack)",
     min = 0, max = 100, default = autoAttackGuiAlpha, decimals = 0, suffix = "%",
     callback = function(v)
+        if autoHitLocked then return end
         autoAttackGuiAlpha = v
         if autoHitHubFrame then
             applyGuiLook(autoHitHubFrame, autoAttackGuiSize, autoAttackGuiAlpha)
@@ -320,6 +374,12 @@ local autoAttackAlphaSlider = TH.CreateSlider({
 })
 autoAttackAlphaSlider.frame.LayoutOrder = 4
 autoAttackAlphaSlider.frame.Visible = autoHitGuiVisible
+
+makeBlocker(autoAttackSizeSlider)
+makeBlocker(autoAttackAlphaSlider)
+setSliderEnabled(autoAttackSizeSlider, not autoHitLocked)
+setSliderEnabled(autoAttackAlphaSlider, not autoHitLocked)
+refreshBlockers()
 
 AutoHitSwitch.MouseButton1Click:Connect(function()
     autoHitGuiVisible = not autoHitGuiVisible
@@ -346,6 +406,7 @@ AutoHitLockBtn.MouseButton1Click:Connect(function()
     end
     if autoAttackSizeSlider then setSliderEnabled(autoAttackSizeSlider, not autoHitLocked) end
     if autoAttackAlphaSlider then setSliderEnabled(autoAttackAlphaSlider, not autoHitLocked) end
+    refreshBlockers()
 end)
 
 local AntiStompRow = Instance.new("Frame")
