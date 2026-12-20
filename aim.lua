@@ -1224,7 +1224,7 @@ ComboHeader.Parent = AimPage
 setLO(ComboHeader, 13)
 
 local ComboConfigRow = Instance.new("Frame")
-ComboConfigRow.Size = UDim2.new(1, 0, 0, 260)
+ComboConfigRow.Size = UDim2.new(1, 0, 0, 238)
 ComboConfigRow.BackgroundTransparency = 1
 ComboConfigRow.ZIndex = 5
 ComboConfigRow.Parent = AimPage
@@ -1649,7 +1649,7 @@ end
 
 for idx = 1, 2 do
     local col = Instance.new("Frame")
-    col.Size = UDim2.new(0.5, -3, 0, 260)
+    col.Size = UDim2.new(0.5, -3, 0, 238)
     col.BackgroundColor3 = tAim.elementBackground
     col.BackgroundTransparency = 0.4
     col.BorderSizePixel = 0
