@@ -118,7 +118,6 @@ end
 CreateStatusRow("Phiên bản", Version)
 CreateStatusRow("Anti-cheat", "🟢")
 CreateStatusRow("Anti-teleport", "🔴")
-CreateStatusRow("Người chơi trực tuyến", tostring(#Players:GetPlayers()))
 
 local GameHeader = Instance.new("TextLabel")
 GameHeader.Size = UDim2.new(1, 0, 0, 18)
@@ -134,7 +133,7 @@ GameHeader.Parent = HomePage
 local GameNameLabel = Instance.new("TextLabel")
 GameNameLabel.Size = UDim2.new(1, 0, 0, 20)
 GameNameLabel.BackgroundTransparency = 1
-GameNameLabel.Text = "🎮  Đang tải tên game..."
+GameNameLabel.Text = "🎮  Baddies💅🏻"
 GameNameLabel.TextColor3 = t0.text
 GameNameLabel.Font = Enum.Font.GothamBold
 GameNameLabel.TextSize = 11
@@ -143,6 +142,7 @@ GameNameLabel.ZIndex = 5
 GameNameLabel.Parent = HomePage
 
 CreateStatusRow("Place ID", tostring(game.PlaceId))
+CreateStatusRow("Người chơi trực tuyến", tostring(#Players:GetPlayers()))
 local _, TimeLabel = CreateStatusRow("Thời gian hiện tại", "")
 TimeLabel.Text = os.date("%H:%M:%S")
 
