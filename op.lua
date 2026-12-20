@@ -49,7 +49,7 @@ local OpLoveStroke = addStroke(OpLoveRow, tOp.elementStroke, 1, 0.4)
 local OpLoveBtn = Instance.new("TextButton")
 OpLoveBtn.Size = UDim2.new(1, 0, 1, 0)
 OpLoveBtn.BackgroundTransparency = 1
-OpLoveBtn.Text = "  Get Loveboard"
+OpLoveBtn.Text = ""
 OpLoveBtn.TextColor3 = tOp.accent
 OpLoveBtn.Font = Enum.Font.GothamBold
 OpLoveBtn.TextSize = 11
@@ -59,13 +59,70 @@ OpLoveBtn.Active = true
 OpLoveBtn.ZIndex = 6
 OpLoveBtn.Parent = OpLoveRow
 
+local OpLoveContent = Instance.new("Frame")
+OpLoveContent.Size = UDim2.new(0, 0, 1, 0)
+OpLoveContent.Position = UDim2.new(0.5, 0, 0, 0)
+OpLoveContent.AnchorPoint = Vector2.new(0.5, 0)
+OpLoveContent.BackgroundTransparency = 1
+OpLoveContent.ZIndex = 7
+OpLoveContent.Parent = OpLoveBtn
+
 local OpLoveIcon = Instance.new("ImageLabel")
 OpLoveIcon.Size = UDim2.new(0, 20, 0, 20)
-OpLoveIcon.Position = UDim2.new(0, 6, 0.5, -10)
+OpLoveIcon.Position = UDim2.new(0, 0, 0.5, -10)
 OpLoveIcon.BackgroundTransparency = 1
 OpLoveIcon.Image = "rbxassetid://18208773981"
-OpLoveIcon.ZIndex = 7
-OpLoveIcon.Parent = OpLoveBtn
+OpLoveIcon.ZIndex = 8
+OpLoveIcon.Parent = OpLoveContent
+
+local OpLoveText = Instance.new("TextLabel")
+OpLoveText.Size = UDim2.new(0, 0, 1, 0)
+OpLoveText.Position = UDim2.new(0, 24, 0, 0)
+OpLoveText.BackgroundTransparency = 1
+OpLoveText.Text = "Get Loveboard"
+OpLoveText.TextColor3 = tOp.accent
+OpLoveText.Font = Enum.Font.GothamBold
+OpLoveText.TextSize = 11
+OpLoveText.TextXAlignment = Enum.TextXAlignment.Left
+OpLoveText.ZIndex = 8
+OpLoveText.Parent = OpLoveContent
+
+local function UpdateContentSize()
+    OpLoveText.Size = UDim2.new(0, OpLoveText.TextBounds.X, 1, 0)
+    OpLoveContent.Size = UDim2.new(0, 24 + OpLoveText.TextBounds.X, 1, 0)
+end
+UpdateContentSize()
+OpLoveText:GetPropertyChangedSignal("TextBounds"):Connect(UpdateContentSize)
+
+local shimmerConn
+local function StartShimmer()
+    if shimmerConn then shimmerConn:Disconnect() end
+    local base = 0.5
+    local t0 = os.clock()
+    local angle = 0
+    local rotating = false
+    local nextShimmer = os.clock() + math.random(2, 5)
+    shimmerConn = game:GetService("RunService").RenderStepped:Connect(function()
+        local now = os.clock()
+        if now >= nextShimmer then
+            rotating = true
+            nextShimmer = now + math.random(2, 5)
+        end
+        if rotating then
+            angle = angle + 0.15
+            local s = (math.sin(angle) + 1) * 0.5
+            OpLoveContent.Rotation = math.sin(angle * 2) * 8
+            if angle > math.pi * 2 then
+                angle = 0
+                rotating = false
+                OpLoveContent.Rotation = 0
+            end
+        else
+            OpLoveContent.Rotation = 0
+        end
+    end)
+end
+StartShimmer()
 
 local function RunLoveboard()
     local __Players = game:GetService("Players")
