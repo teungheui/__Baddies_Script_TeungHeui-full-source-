@@ -25,6 +25,8 @@ setLO(EspHeader, 1)
 
 local EspState = TH.esp.EspState
 local EspContainers = {}
+local PvpData = {}
+local EspStrokeThickness = 2
 
 local function addTextStroke(lbl, size)
     local stroke = Instance.new("UIStroke")
@@ -36,11 +38,54 @@ local function addTextStroke(lbl, size)
     return stroke
 end
 
+local function GetPvpState(plr)
+    local charactersFolder = workspace:FindFirstChild("Characters")
+    if not charactersFolder then return "UNKNOWN" end
+    local model = charactersFolder:FindFirstChild(plr.Name)
+    if not model then
+        for _, child in ipairs(charactersFolder:GetChildren()) do
+            if child:GetAttribute("Player") == plr or child:GetAttribute("UserId") == plr.UserId then
+                model = child
+                break
+            end
+        end
+    end
+    if not model then return "UNKNOWN" end
+    local gui = nil
+    for _, d in ipairs(model:GetDescendants()) do
+        if d:IsA("BillboardGui") and d.Name == "PVPOFFGUI" then
+            gui = d
+            break
+        end
+    end
+    if not gui then return "ON" end
+    if gui.Enabled == false then return "ON" end
+    local text = nil
+    local hasVisible = false
+    for _, d in ipairs(gui:GetDescendants()) do
+        if d:IsA("TextLabel") then
+            if d.Visible and d.Text ~= "" then
+                hasVisible = true
+                text = d.Text
+                break
+            end
+        end
+    end
+    if not hasVisible or not text then return "ON" end
+    local lower = string.lower(text)
+    if string.find(lower, "off", 1, true) then return "OFF" end
+    if string.find(lower, "on", 1, true) then return "ON" end
+    return "OFF"
+end
+
 local function clearEspContainer(plr)
     if EspContainers[plr] then
-        for _, obj in pairs(EspContainers[plr]) do if obj and obj.Parent then obj:Destroy() end end
+        for _, obj in pairs(EspContainers[plr]) do
+            if obj and obj.Parent then obj:Destroy() end
+        end
         EspContainers[plr] = nil
     end
+    PvpData[plr] = nil
 end
 
 local function createEspForPlayer(plr)
@@ -68,34 +113,65 @@ local function createEspForPlayer(plr)
         table.insert(objs, hl)
     end
 
-    if EspState.Health or (EspState.Name and not isTarget) then
+    if EspState.Name or EspState.Health or EspState.Pvp then
         local bb = Instance.new("BillboardGui")
         bb.Name = "TH_InfoEsp"
-        bb.Size = UDim2.new(0, 160, 0, 40)
+        bb.Size = UDim2.new(0, 220, 0, 40)
         bb.StudsOffset = Vector3.new(0, 2.8, 0)
         bb.AlwaysOnTop = true
         bb.Adornee = head
         bb.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
         bb.Parent = head
-        if EspState.Name and not isTarget then
-            local nameLbl = Instance.new("TextLabel")
-            nameLbl.Size = UDim2.new(1, 0, 0, 22)
-            nameLbl.Position = UDim2.new(0, 0, 0, 0)
-            nameLbl.BackgroundTransparency = 1
-            nameLbl.Text = plr.DisplayName
-            nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-            nameLbl.TextStrokeTransparency = 0
-            nameLbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-            nameLbl.Font = Enum.Font.GothamBold
-            nameLbl.TextSize = 16
-            nameLbl.ZIndex = 10
-            nameLbl.Parent = bb
-            addTextStroke(nameLbl, 2)
-        end
+
+        local nameRow = Instance.new("Frame")
+        nameRow.Size = UDim2.new(1, 0, 0, 22)
+        nameRow.Position = UDim2.new(0, 0, 0, 0)
+        nameRow.BackgroundTransparency = 1
+        nameRow.ZIndex = 10
+        nameRow.Parent = bb
+
+        local nameRowLayout = Instance.new("UIListLayout")
+        nameRowLayout.FillDirection = Enum.FillDirection.Horizontal
+        nameRowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        nameRowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+        nameRowLayout.Padding = UDim.new(0, 4)
+        nameRowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        nameRowLayout.Parent = nameRow
+
+        local nameLbl = Instance.new("TextLabel")
+        nameLbl.Size = UDim2.new(0, 0, 1, 0)
+        nameLbl.AutomaticSize = Enum.AutomaticSize.X
+        nameLbl.BackgroundTransparency = 1
+        nameLbl.Text = plr.DisplayName ~= "" and plr.DisplayName or plr.Name
+        nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+        nameLbl.TextStrokeTransparency = 1
+        nameLbl.Font = Enum.Font.GothamBold
+        nameLbl.TextSize = 16
+        nameLbl.ZIndex = 10
+        nameLbl.LayoutOrder = 1
+        nameLbl.Parent = nameRow
+        local nameStroke = addTextStroke(nameLbl, EspStrokeThickness)
+
+        local pvpLbl = Instance.new("TextLabel")
+        pvpLbl.Size = UDim2.new(0, 0, 1, 0)
+        pvpLbl.AutomaticSize = Enum.AutomaticSize.X
+        pvpLbl.BackgroundTransparency = 1
+        pvpLbl.Text = ""
+        pvpLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+        pvpLbl.TextStrokeTransparency = 1
+        pvpLbl.Font = Enum.Font.GothamBold
+        pvpLbl.TextSize = 16
+        pvpLbl.ZIndex = 10
+        pvpLbl.LayoutOrder = 2
+        pvpLbl.Parent = nameRow
+        local pvpStroke = addTextStroke(pvpLbl, EspStrokeThickness)
+
+        PvpData[plr] = {label = pvpLbl, stroke = pvpStroke, nameLabel = nameLbl, nameStroke = nameStroke}
+
         if EspState.Health and hum then
             local healthBg = Instance.new("Frame")
             healthBg.Size = UDim2.new(0.7, 0, 0, 5)
-            healthBg.Position = UDim2.new(0.15, 0, 0, isTarget and 0 or 24)
+            healthBg.Position = UDim2.new(0.15, 0, 0, 24)
             healthBg.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
             healthBg.BorderSizePixel = 0
             healthBg.ZIndex = 10
@@ -135,6 +211,32 @@ end
 TH.esp.createEspForPlayer = createEspForPlayer
 TH.esp.refreshAllEsp = refreshAllEsp
 
+task.spawn(function()
+    while true do
+        task.wait(0.25)
+        if EspState.Pvp then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= Player then
+                    local data = PvpData[plr]
+                    if data and data.label and data.label.Parent then
+                        local state = GetPvpState(plr)
+                        if state == "ON" then
+                            data.label.Text = "ON"
+                            data.label.TextColor3 = Color3.fromRGB(80, 230, 120)
+                        elseif state == "OFF" then
+                            data.label.Text = "OFF"
+                            data.label.TextColor3 = Color3.fromRGB(240, 80, 80)
+                        else
+                            data.label.Text = "?"
+                            data.label.TextColor3 = Color3.fromRGB(200, 200, 200)
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
 local cashEspParts = {}
 local function createCashEsp(part)
     if not part or not part:IsA("BasePart") then return end
@@ -159,169 +261,6 @@ local function clearCashEsp()
     cashEspParts = {}
 end
 workspace.DescendantAdded:Connect(function(obj) if EspState.Cash and obj:IsA("BasePart") and obj.Name == "Cash" then createCashEsp(obj) end end)
-
-local PvpEspData = {}
-local PvpOnColor = Color3.fromRGB(80, 230, 120)
-local PvpOffColor = Color3.fromRGB(240, 80, 80)
-
-local function GetPvpState(plr)
-    local char = plr.Character
-    if char then
-        local attr = char:GetAttribute("Pvp") or char:GetAttribute("PVP") or char:GetAttribute("PvpState")
-        if type(attr) == "boolean" then return attr and "ON" or "OFF" end
-        if type(attr) == "string" then
-            local low = string.lower(attr)
-            if string.find(low, "off", 1, true) then return "OFF" end
-            if string.find(low, "on", 1, true) then return "ON" end
-        end
-        for _, d in ipairs(char:GetDescendants()) do
-            if d:IsA("BillboardGui") and string.find(string.lower(d.Name), "pvp") then
-                if d.Enabled == false then return "ON" end
-                for _, t in ipairs(d:GetDescendants()) do
-                    if t:IsA("TextLabel") and t.Text ~= "" then
-                        local low = string.lower(t.Text)
-                        if string.find(low, "off", 1, true) then return "OFF" end
-                        if string.find(low, "on", 1, true) then return "ON" end
-                    end
-                end
-            end
-        end
-    end
-    for _, containerName in ipairs({"Characters", "CharactersFolder", "Players", "PlayerCharacters"}) do
-        local container = workspace:FindFirstChild(containerName)
-        if container then
-            local model = container:FindFirstChild(plr.Name)
-            if not model then
-                for _, child in ipairs(container:GetChildren()) do
-                    if child:GetAttribute("Player") == plr or child:GetAttribute("UserId") == plr.UserId or child.Name == plr.Name then
-                        model = child
-                        break
-                    end
-                end
-            end
-            if model then
-                local attr = model:GetAttribute("Pvp") or model:GetAttribute("PVP") or model:GetAttribute("PvpState")
-                if type(attr) == "boolean" then return attr and "ON" or "OFF" end
-                for _, d in ipairs(model:GetDescendants()) do
-                    if d:IsA("BillboardGui") and string.find(string.lower(d.Name), "pvp") then
-                        if d.Enabled == false then return "ON" end
-                        for _, t in ipairs(d:GetDescendants()) do
-                            if t:IsA("TextLabel") and t.Text ~= "" then
-                                local low = string.lower(t.Text)
-                                if string.find(low, "off", 1, true) then return "OFF" end
-                                if string.find(low, "on", 1, true) then return "ON" end
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-    return "ON"
-end
-
-local function DestroyPvpEsp(plr)
-    local data = PvpEspData[plr]
-    if data then
-        if data.conn then pcall(function() data.conn:Disconnect() end) end
-        if data.gui and data.gui.Parent then data.gui:Destroy() end
-    end
-    PvpEspData[plr] = nil
-end
-
-local function ClearPvpEsp()
-    local list = {}
-    for plr in pairs(PvpEspData) do table.insert(list, plr) end
-    for _, plr in ipairs(list) do DestroyPvpEsp(plr) end
-end
-
-local function CreatePvpEsp(plr)
-    if PvpEspData[plr] then return PvpEspData[plr] end
-    local char = plr.Character
-    local head = char and char:FindFirstChild("Head")
-    if not head then return nil end
-    local gui = Instance.new("BillboardGui")
-    gui.Name = "TH_PvpEsp"
-    gui.AlwaysOnTop = true
-    gui.Size = UDim2.new(0, 160, 0, 40)
-    gui.StudsOffset = Vector3.new(0, 2.8, 0)
-    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.Adornee = head
-    gui.Parent = head
-    local label = Instance.new("TextLabel")
-    label.Name = "TH_PvpLbl"
-    label.Size = UDim2.new(0, 60, 0, 22)
-    label.Position = UDim2.new(1, 4, 0, 0)
-    label.BackgroundTransparency = 1
-    label.Text = ""
-    label.TextColor3 = PvpOnColor
-    label.TextStrokeTransparency = 0
-    label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-    label.Font = Enum.Font.GothamBold
-    label.TextSize = 16
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.ZIndex = 11
-    label.Parent = gui
-    addTextStroke(label, 2)
-    local data = {gui = gui, label = label, char = char, conn = nil}
-    PvpEspData[plr] = data
-    data.conn = plr.CharacterAdded:Connect(function(newChar)
-        task.wait(0.5)
-        if PvpEspData[plr] then
-            DestroyPvpEsp(plr)
-            if EspState.Pvp then
-                CreatePvpEsp(plr)
-                UpdatePvpEsp()
-            end
-        end
-    end)
-    return data
-end
-
-local function UpdatePvpEsp()
-    local list = {}
-    for plr in pairs(PvpEspData) do table.insert(list, plr) end
-    for _, plr in ipairs(list) do
-        local data = PvpEspData[plr]
-        if not plr.Parent or not plr.Character or not plr.Character:FindFirstChild("Head") then
-            DestroyPvpEsp(plr)
-        end
-    end
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= Player then
-            local char = plr.Character
-            local head = char and char:FindFirstChild("Head")
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if char and head and hum and hum.Health > 0 then
-                local data = CreatePvpEsp(plr)
-                if data then
-                    if data.gui.Adornee ~= head then data.gui.Adornee = head end
-                    local state = GetPvpState(plr)
-                    if state == "ON" then
-                        data.label.Text = "ON"
-                        data.label.TextColor3 = PvpOnColor
-                    else
-                        data.label.Text = "OFF"
-                        data.label.TextColor3 = PvpOffColor
-                    end
-                end
-            else
-                DestroyPvpEsp(plr)
-            end
-        end
-    end
-end
-
-task.spawn(function()
-    while true do
-        task.wait(0.2)
-        if EspState.Pvp then
-            pcall(UpdatePvpEsp)
-        elseif next(PvpEspData) ~= nil then
-            ClearPvpEsp()
-        end
-    end
-end)
 
 local EspToggleDefs = {
     {key = "Outline", label = "ESP Outline", order = 1},
@@ -391,22 +330,54 @@ for _, def in ipairs(EspToggleDefs) do
         end
         if def.key == "Cash" then
             if state then scanCash() else clearCashEsp() end
-        elseif def.key == "Pvp" then
-            if state then UpdatePvpEsp() else ClearPvpEsp() end
         else
             refreshAllEsp()
         end
     end)
 end
 
+local StrokeSlider = TH.CreateSlider({
+    parent = EspPage,
+    name = "Độ đậm chữ ESP Tên",
+    min = 0, max = 5, default = EspStrokeThickness, decimals = 1,
+    callback = function(v)
+        EspStrokeThickness = v
+        for _, data in pairs(PvpData) do
+            if data.nameStroke and data.nameStroke.Parent then data.nameStroke.Thickness = v end
+            if data.stroke and data.stroke.Parent then data.stroke.Thickness = v end
+        end
+    end,
+})
+StrokeSlider.frame.LayoutOrder = 8
+setLO(StrokeSlider.frame, 8)
+
 Players.PlayerAdded:Connect(function(plr)
-    plr.CharacterAdded:Connect(function() task.wait(0.5) if plr ~= Player then createEspForPlayer(plr) end end)
+    plr.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if plr ~= Player then
+            createEspForPlayer(plr)
+        end
+    end)
+    task.wait(0.5)
+    if plr ~= Player then
+        createEspForPlayer(plr)
+    end
 end)
 Players.PlayerRemoving:Connect(function(plr) clearEspContainer(plr) end)
 Player.CharacterAdded:Connect(function()
     task.wait(0.5)
     refreshAllEsp()
     if TH.aim.SelectedTarget then TH.aim.updateTargetVisuals() end
+end)
+
+for _, plr in ipairs(Players:GetPlayers()) do
+    if plr ~= Player then
+        createEspForPlayer(plr)
+    end
+end
+task.spawn(function()
+    task.wait(1)
+    refreshAllEsp()
 end)
 
 table.insert(TH.themeRefreshers, function(t)
