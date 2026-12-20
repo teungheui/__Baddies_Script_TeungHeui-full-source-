@@ -26,6 +26,16 @@ setLO(EspHeader, 1)
 local EspState = TH.esp.EspState
 local EspContainers = {}
 
+local function addTextStroke(lbl, size)
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(0, 0, 0)
+    stroke.Thickness = size or 2
+    stroke.Transparency = 0
+    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+    stroke.Parent = lbl
+    return stroke
+end
+
 local function clearEspContainer(plr)
     if EspContainers[plr] then
         for _, obj in pairs(EspContainers[plr]) do if obj and obj.Parent then obj:Destroy() end end
@@ -69,22 +79,23 @@ local function createEspForPlayer(plr)
         bb.Parent = head
         if EspState.Name and not isTarget then
             local nameLbl = Instance.new("TextLabel")
-            nameLbl.Size = UDim2.new(1, 0, 0, 18)
+            nameLbl.Size = UDim2.new(1, 0, 0, 22)
             nameLbl.Position = UDim2.new(0, 0, 0, 0)
             nameLbl.BackgroundTransparency = 1
             nameLbl.Text = plr.DisplayName
             nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
             nameLbl.TextStrokeTransparency = 0
-            nameLbl.TextStrokeColor3 = Color3.fromRGB(40, 40, 40)
+            nameLbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
             nameLbl.Font = Enum.Font.GothamBold
-            nameLbl.TextSize = 14
+            nameLbl.TextSize = 16
             nameLbl.ZIndex = 10
             nameLbl.Parent = bb
+            addTextStroke(nameLbl, 2)
         end
         if EspState.Health and hum then
             local healthBg = Instance.new("Frame")
             healthBg.Size = UDim2.new(0.7, 0, 0, 5)
-            healthBg.Position = UDim2.new(0.15, 0, 0, isTarget and 0 or 20)
+            healthBg.Position = UDim2.new(0.15, 0, 0, isTarget and 0 or 24)
             healthBg.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
             healthBg.BorderSizePixel = 0
             healthBg.ZIndex = 10
@@ -154,39 +165,59 @@ local PvpOnColor = Color3.fromRGB(80, 230, 120)
 local PvpOffColor = Color3.fromRGB(240, 80, 80)
 
 local function GetPvpState(plr)
-    local chars = workspace:FindFirstChild("Characters")
-    if not chars then return "ON" end
-    local model = chars:FindFirstChild(plr.Name)
-    if not model then
-        for _, child in ipairs(chars:GetChildren()) do
-            if child:GetAttribute("Player") == plr or child:GetAttribute("UserId") == plr.UserId then
-                model = child
-                break
+    local char = plr.Character
+    if char then
+        local attr = char:GetAttribute("Pvp") or char:GetAttribute("PVP") or char:GetAttribute("PvpState")
+        if type(attr) == "boolean" then return attr and "ON" or "OFF" end
+        if type(attr) == "string" then
+            local low = string.lower(attr)
+            if string.find(low, "off", 1, true) then return "OFF" end
+            if string.find(low, "on", 1, true) then return "ON" end
+        end
+        for _, d in ipairs(char:GetDescendants()) do
+            if d:IsA("BillboardGui") and string.find(string.lower(d.Name), "pvp") then
+                if d.Enabled == false then return "ON" end
+                for _, t in ipairs(d:GetDescendants()) do
+                    if t:IsA("TextLabel") and t.Text ~= "" then
+                        local low = string.lower(t.Text)
+                        if string.find(low, "off", 1, true) then return "OFF" end
+                        if string.find(low, "on", 1, true) then return "ON" end
+                    end
+                end
             end
         end
     end
-    if not model then return "ON" end
-    local gui = nil
-    for _, d in ipairs(model:GetDescendants()) do
-        if d:IsA("BillboardGui") and d.Name == "PVPOFFGUI" then
-            gui = d
-            break
+    for _, containerName in ipairs({"Characters", "CharactersFolder", "Players", "PlayerCharacters"}) do
+        local container = workspace:FindFirstChild(containerName)
+        if container then
+            local model = container:FindFirstChild(plr.Name)
+            if not model then
+                for _, child in ipairs(container:GetChildren()) do
+                    if child:GetAttribute("Player") == plr or child:GetAttribute("UserId") == plr.UserId or child.Name == plr.Name then
+                        model = child
+                        break
+                    end
+                end
+            end
+            if model then
+                local attr = model:GetAttribute("Pvp") or model:GetAttribute("PVP") or model:GetAttribute("PvpState")
+                if type(attr) == "boolean" then return attr and "ON" or "OFF" end
+                for _, d in ipairs(model:GetDescendants()) do
+                    if d:IsA("BillboardGui") and string.find(string.lower(d.Name), "pvp") then
+                        if d.Enabled == false then return "ON" end
+                        for _, t in ipairs(d:GetDescendants()) do
+                            if t:IsA("TextLabel") and t.Text ~= "" then
+                                local low = string.lower(t.Text)
+                                if string.find(low, "off", 1, true) then return "OFF" end
+                                if string.find(low, "on", 1, true) then return "ON" end
+                            end
+                        end
+                    end
+                end
+            end
         end
     end
-    if not gui then return "ON" end
-    if gui.Enabled == false then return "ON" end
-    local text = nil
-    for _, d in ipairs(gui:GetDescendants()) do
-        if d:IsA("TextLabel") and d.Visible and d.Text ~= "" then
-            text = d.Text
-            break
-        end
-    end
-    if not text then return "ON" end
-    local lower = string.lower(text)
-    if string.find(lower, "off", 1, true) then return "OFF" end
-    if string.find(lower, "on", 1, true) then return "ON" end
-    return "OFF"
+    return "ON"
 end
 
 local function DestroyPvpEsp(plr)
@@ -219,18 +250,19 @@ local function CreatePvpEsp(plr)
     gui.Parent = head
     local label = Instance.new("TextLabel")
     label.Name = "TH_PvpLbl"
-    label.Size = UDim2.new(0, 60, 0, 18)
+    label.Size = UDim2.new(0, 60, 0, 22)
     label.Position = UDim2.new(1, 4, 0, 0)
     label.BackgroundTransparency = 1
     label.Text = ""
     label.TextColor3 = PvpOnColor
     label.TextStrokeTransparency = 0
-    label.TextStrokeColor3 = Color3.fromRGB(40, 40, 40)
+    label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
     label.Font = Enum.Font.GothamBold
-    label.TextSize = 14
+    label.TextSize = 16
     label.TextXAlignment = Enum.TextXAlignment.Left
     label.ZIndex = 11
     label.Parent = gui
+    addTextStroke(label, 2)
     local data = {gui = gui, label = label, char = char, conn = nil}
     PvpEspData[plr] = data
     data.conn = plr.CharacterAdded:Connect(function(newChar)
