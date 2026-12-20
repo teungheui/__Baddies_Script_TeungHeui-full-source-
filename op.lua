@@ -70,6 +70,7 @@ OpLoveContent.Parent = OpLoveBtn
 local OpLoveIcon = Instance.new("ImageLabel")
 OpLoveIcon.Size = UDim2.new(0, 20, 0, 20)
 OpLoveIcon.Position = UDim2.new(0, 0, 0.5, -10)
+OpLoveIcon.AnchorPoint = Vector2.new(0, 0.5)
 OpLoveIcon.BackgroundTransparency = 1
 OpLoveIcon.Image = "rbxassetid://18208773981"
 OpLoveIcon.ZIndex = 8
@@ -97,28 +98,26 @@ OpLoveText:GetPropertyChangedSignal("TextBounds"):Connect(UpdateContentSize)
 local shimmerConn
 local function StartShimmer()
     if shimmerConn then shimmerConn:Disconnect() end
-    local base = 0.5
-    local t0 = os.clock()
     local angle = 0
     local rotating = false
     local nextShimmer = os.clock() + math.random(2, 5)
     shimmerConn = game:GetService("RunService").RenderStepped:Connect(function()
         local now = os.clock()
-        if now >= nextShimmer then
+        if now >= nextShimmer and not rotating then
             rotating = true
+            angle = 0
             nextShimmer = now + math.random(2, 5)
         end
         if rotating then
             angle = angle + 0.15
-            local s = (math.sin(angle) + 1) * 0.5
-            OpLoveContent.Rotation = math.sin(angle * 2) * 8
+            OpLoveIcon.Rotation = math.sin(angle * 2) * 14
             if angle > math.pi * 2 then
                 angle = 0
                 rotating = false
-                OpLoveContent.Rotation = 0
+                OpLoveIcon.Rotation = 0
             end
         else
-            OpLoveContent.Rotation = 0
+            OpLoveIcon.Rotation = 0
         end
     end)
 end
