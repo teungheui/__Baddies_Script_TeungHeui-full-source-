@@ -612,11 +612,11 @@ end
 TH.CreateSlider = CreateSlider
 
 local CircleGlow = Instance.new("Frame")
-CircleGlow.Size = UDim2.new(0, 64, 0, 64)
+CircleGlow.Size = UDim2.new(0, 52, 0, 52)
 CircleGlow.AnchorPoint = Vector2.new(0.5, 0)
-CircleGlow.Position = UDim2.new(0.5, 0, 0, 6)
+CircleGlow.Position = UDim2.new(0.5, 0, 0, 12)
 CircleGlow.BackgroundColor3 = Color3.fromRGB(212, 175, 55)
-CircleGlow.BackgroundTransparency = 0.75
+CircleGlow.BackgroundTransparency = 0.82
 CircleGlow.BorderSizePixel = 0
 CircleGlow.Visible = false
 CircleGlow.ZIndex = 0
@@ -641,8 +641,8 @@ local CircleStroke = addStroke(CircleBtn, Color3.fromRGB(212, 175, 55), 1.5, 0.1
 local CircleBtnGrad = addGradient(CircleBtn, seq({0, Color3.fromRGB(30, 26, 20)}, {1, Color3.fromRGB(16, 16, 20)}), 135)
 
 local CircleImg = Instance.new("ImageLabel")
-CircleImg.Size = UDim2.new(1, -10, 1, -10)
-CircleImg.Position = UDim2.new(0, 5, 0, 5)
+CircleImg.Size = UDim2.new(1, -6, 1, -6)
+CircleImg.Position = UDim2.new(0, 3, 0, 3)
 CircleImg.BackgroundTransparency = 1
 CircleImg.Image = ""
 CircleImg.ScaleType = Enum.ScaleType.Fit
@@ -670,11 +670,9 @@ task.spawn(function()
     while CircleGui.Parent do
         task.wait(2.5)
         if CircleBtn.Visible then
-            tween(CircleGlow, 0.7, {BackgroundTransparency = 0.55})
-            tween(CircleGlow, 0.7, {Size = UDim2.new(0, 72, 0, 72), Position = UDim2.new(0.5, 0, 0, 2)})
+            tween(CircleGlow, 0.7, {BackgroundTransparency = 0.68})
             task.wait(0.7)
-            tween(CircleGlow, 0.7, {BackgroundTransparency = 0.75})
-            tween(CircleGlow, 0.7, {Size = UDim2.new(0, 64, 0, 64), Position = UDim2.new(0.5, 0, 0, 6)})
+            tween(CircleGlow, 0.7, {BackgroundTransparency = 0.82})
         end
     end
 end)
@@ -703,12 +701,22 @@ local function HideMain()
     savedMainPos = MainFrame.Position
     savedShadowPos = Shadow.Position
     savedGlowPos = Glow.Position
-    local t = 0.55
+
+    local circleAbs = CircleBtn.AbsolutePosition
+    local circleSize = CircleBtn.AbsoluteSize
+    local cx = circleAbs.X + circleSize.X / 2
+    local cy = circleAbs.Y + circleSize.Y / 2
+    local mainW = MainFrame.AbsoluteSize.X
+    local mainH = MainFrame.AbsoluteSize.Y
+    local targetMain = UDim2.fromOffset(cx - mainW / 2, cy - mainH / 2)
+    local targetGlow = UDim2.fromOffset(cx - (mainW + 12) / 2, cy - (mainH + 12) / 2)
+
+    local t = 0.35
     local style = Enum.EasingStyle.Back
     local dir = Enum.EasingDirection.In
-    tween(MainFrame, t, {Position = TARGET_MAIN}, style, dir)
-    tween(Shadow, t, {Position = TARGET_SHADOW}, style, dir)
-    tween(Glow, t, {Position = TARGET_GLOW}, style, dir)
+    tween(MainFrame, t, {Position = targetMain}, style, dir)
+    tween(Shadow, t, {Position = targetMain}, style, dir)
+    tween(Glow, t, {Position = targetGlow}, style, dir)
     tween(mainScale, t, {Scale = 0}, style, dir)
     tween(shadowScale, t, {Scale = 0}, style, dir)
     tween(glowScale, t, {Scale = 0}, style, dir)
@@ -721,32 +729,34 @@ local function HideMain()
         CircleGlow.Visible = true
         CircleBtn.Size = UDim2.new(0, 0, 0, 0)
         CircleGlow.Size = UDim2.new(0, 0, 0, 0)
-        CircleGlow.BackgroundTransparency = 0.75
+        CircleGlow.BackgroundTransparency = 0.82
         tween(CircleBtn, 0.45, {Size = UDim2.new(0, 44, 0, 44)}, Enum.EasingStyle.Back)
-        tween(CircleGlow, 0.45, {Size = UDim2.new(0, 64, 0, 64)}, Enum.EasingStyle.Back)
+        tween(CircleGlow, 0.45, {Size = UDim2.new(0, 52, 0, 52)}, Enum.EasingStyle.Back)
     end)
 end
 local function ShowMain()
     if mainOpen then return end
     mainOpen = true
     TH.mainOpen = true
-    tween(CircleBtn, 0.35, {Size = UDim2.new(0, 90, 0, 90), BackgroundTransparency = 1, TextTransparency = 1}, Enum.EasingStyle.Quart)
-    tween(CircleGlow, 0.35, {Size = UDim2.new(0, 120, 0, 120), BackgroundTransparency = 1}, Enum.EasingStyle.Quart)
-    task.delay(0.35, function()
-        CircleBtn.Visible = false
-        CircleGlow.Visible = false
-        CircleBtn.Size = UDim2.new(0, 44, 0, 44)
-        CircleBtn.BackgroundTransparency = 0
-        CircleBtn.TextTransparency = 0
-        CircleGlow.Size = UDim2.new(0, 64, 0, 64)
-        CircleGlow.BackgroundTransparency = 0.75
-    end)
-    MainFrame.Position = TARGET_MAIN
-    Shadow.Position = TARGET_SHADOW
-    Glow.Position = TARGET_GLOW
+
+    CircleBtn.Visible = false
+    CircleGlow.Visible = false
+
+    local circleAbs = CircleBtn.AbsolutePosition
+    local circleSize = CircleBtn.AbsoluteSize
+    local cx = circleAbs.X + circleSize.X / 2
+    local cy = circleAbs.Y + circleSize.Y / 2
+    local mainW = MainFrame.AbsoluteSize.X
+    local mainH = MainFrame.AbsoluteSize.Y
+    local fromMain = UDim2.fromOffset(cx - mainW / 2, cy - mainH / 2)
+    local fromGlow = UDim2.fromOffset(cx - (mainW + 12) / 2, cy - (mainH + 12) / 2)
+
+    MainFrame.Position = fromMain
+    Shadow.Position = fromMain
+    Glow.Position = fromGlow
     mainScale.Scale = 0; shadowScale.Scale = 0; glowScale.Scale = 0
     MainFrame.Visible = true; Shadow.Visible = true; Glow.Visible = true
-    local t = 0.55
+    local t = 0.45
     local style = Enum.EasingStyle.Back
     tween(MainFrame, t, {Position = savedMainPos}, style)
     tween(Shadow, t, {Position = savedShadowPos}, style)
@@ -758,7 +768,45 @@ end
 TH.HideMain = HideMain
 TH.ShowMain = ShowMain
 
-CircleBtn.MouseButton1Click:Connect(function() if not mainOpen then ShowMain() end end)
+local circleDragging = false
+local circleDragInput = nil
+local circleDragStart = nil
+local circleStartPos = nil
+local circleDidMove = false
+
+CircleBtn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        circleDragInput = input
+        circleDragStart = input.Position
+        circleStartPos = CircleBtn.Position
+        circleDidMove = false
+        circleDragging = true
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if not circleDragging or input ~= circleDragInput then return end
+    local delta = input.Position - circleDragStart
+    if delta.Magnitude > 6 then
+        circleDidMove = true
+        CircleBtn.Position = UDim2.new(circleStartPos.X.Scale, circleStartPos.X.Offset + delta.X, circleStartPos.Y.Scale, circleStartPos.Y.Offset + delta.Y)
+        CircleGlow.Position = UDim2.new(CircleBtn.Position.X.Scale, CircleBtn.Position.X.Offset, CircleBtn.Position.Y.Scale, CircleBtn.Position.Y.Offset + 12)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if not circleDragging or input ~= circleDragInput then return end
+    circleDragging = false
+    circleDragInput = nil
+end)
+
+CircleBtn.MouseButton1Click:Connect(function()
+    if circleDidMove then
+        circleDidMove = false
+        return
+    end
+    if not mainOpen then ShowMain() end
+end)
 MinimizeBtn.MouseButton1Click:Connect(function() if mainOpen then HideMain() end end)
 CloseBtn.MouseButton1Click:Connect(function()
     antiTeleportActive = false
