@@ -804,15 +804,6 @@ UserInputService.InputEnded:Connect(function(input)
     circleDidMove = false
 end)
 
-CircleBtn.MouseButton1Click:Connect(function()
-    if circleDidMove then
-        circleDidMove = false
-        return
-    end
-    if not mainOpen then ShowMain() end
-end)
-MinimizeBtn.MouseButton1Click:Connect(function() if mainOpen then HideMain() end end)
-
 local closeConfirmOpen = false
 CloseBtn.MouseButton1Click:Connect(function()
     if closeConfirmOpen then return end
