@@ -614,7 +614,7 @@ TH.CreateSlider = CreateSlider
 local CircleGlow = Instance.new("Frame")
 CircleGlow.Size = UDim2.new(0, 52, 0, 52)
 CircleGlow.AnchorPoint = Vector2.new(0.5, 0)
-CircleGlow.Position = UDim2.new(0.5, 0, 0, 12)
+CircleGlow.Position = UDim2.new(0.5, -4, 0, 12)
 CircleGlow.BackgroundColor3 = Color3.fromRGB(212, 175, 55)
 CircleGlow.BackgroundTransparency = 0.82
 CircleGlow.BorderSizePixel = 0
@@ -635,17 +635,18 @@ CircleBtn.BorderSizePixel = 0
 CircleBtn.AutoButtonColor = false
 CircleBtn.Visible = false
 CircleBtn.ZIndex = 2
+CircleBtn.ClipsDescendants = true
 CircleBtn.Parent = CircleGui
 addCorner(CircleBtn, 999)
 local CircleStroke = addStroke(CircleBtn, Color3.fromRGB(212, 175, 55), 1.5, 0.15)
 local CircleBtnGrad = addGradient(CircleBtn, seq({0, Color3.fromRGB(30, 26, 20)}, {1, Color3.fromRGB(16, 16, 20)}), 135)
 
 local CircleImg = Instance.new("ImageLabel")
-CircleImg.Size = UDim2.new(1, -6, 1, -6)
-CircleImg.Position = UDim2.new(0, 3, 0, 3)
+CircleImg.Size = UDim2.new(1, 0, 1, 0)
+CircleImg.Position = UDim2.new(0, 0, 0, 0)
 CircleImg.BackgroundTransparency = 1
 CircleImg.Image = ""
-CircleImg.ScaleType = Enum.ScaleType.Fit
+CircleImg.ScaleType = Enum.ScaleType.Crop
 CircleImg.ZIndex = 3
 CircleImg.Parent = CircleBtn
 
@@ -790,7 +791,7 @@ UserInputService.InputChanged:Connect(function(input)
     if delta.Magnitude > 6 then
         circleDidMove = true
         CircleBtn.Position = UDim2.new(circleStartPos.X.Scale, circleStartPos.X.Offset + delta.X, circleStartPos.Y.Scale, circleStartPos.Y.Offset + delta.Y)
-        CircleGlow.Position = UDim2.new(CircleBtn.Position.X.Scale, CircleBtn.Position.X.Offset, CircleBtn.Position.Y.Scale, CircleBtn.Position.Y.Offset + 12)
+        CircleGlow.Position = UDim2.new(CircleBtn.Position.X.Scale, CircleBtn.Position.X.Offset - 4, CircleBtn.Position.Y.Scale, CircleBtn.Position.Y.Offset - 4)
     end
 end)
 
@@ -808,10 +809,80 @@ CircleBtn.MouseButton1Click:Connect(function()
     if not mainOpen then ShowMain() end
 end)
 MinimizeBtn.MouseButton1Click:Connect(function() if mainOpen then HideMain() end end)
+
+local closeConfirmOpen = false
 CloseBtn.MouseButton1Click:Connect(function()
-    antiTeleportActive = false
-    pcall(function() MainGui:Destroy() end)
-    pcall(function() CircleGui:Destroy() end)
+    if closeConfirmOpen then return end
+    closeConfirmOpen = true
+    local confirm = Instance.new("Frame")
+    confirm.Size = UDim2.fromOffset(280, 120)
+    confirm.Position = UDim2.new(0.5, -140, 0.5, -60)
+    confirm.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+    confirm.BorderSizePixel = 0
+    confirm.ZIndex = 2000
+    confirm.Parent = MainGui
+    addCorner(confirm, 10)
+    addStroke(confirm, Color3.fromRGB(212, 175, 55), 1.2, 0.3)
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -20, 0, 28)
+    title.Position = UDim2.new(0, 10, 0, 10)
+    title.BackgroundTransparency = 1
+    title.Text = "Đóng GUI?"
+    title.TextColor3 = Color3.fromRGB(212, 175, 55)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 13
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.ZIndex = 2001
+    title.Parent = confirm
+    local msg = Instance.new("TextLabel")
+    msg.Size = UDim2.new(1, -20, 0, 40)
+    msg.Position = UDim2.new(0, 10, 0, 38)
+    msg.BackgroundTransparency = 1
+    msg.Text = "Bạn có chắc muốn đóng GUI không?"
+    msg.TextColor3 = Color3.fromRGB(200, 200, 210)
+    msg.Font = Enum.Font.Gotham
+    msg.TextSize = 11
+    msg.TextXAlignment = Enum.TextXAlignment.Left
+    msg.TextWrapped = true
+    msg.ZIndex = 2001
+    msg.Parent = confirm
+    local yesBtn = Instance.new("TextButton")
+    yesBtn.Size = UDim2.fromOffset(120, 30)
+    yesBtn.Position = UDim2.new(0, 10, 1, -40)
+    yesBtn.BackgroundColor3 = Color3.fromRGB(220, 70, 70)
+    yesBtn.Text = "Đóng"
+    yesBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    yesBtn.Font = Enum.Font.GothamBold
+    yesBtn.TextSize = 11
+    yesBtn.BorderSizePixel = 0
+    yesBtn.AutoButtonColor = false
+    yesBtn.ZIndex = 2001
+    yesBtn.Parent = confirm
+    addCorner(yesBtn, 6)
+    local noBtn = Instance.new("TextButton")
+    noBtn.Size = UDim2.fromOffset(120, 30)
+    noBtn.Position = UDim2.new(1, -130, 1, -40)
+    noBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+    noBtn.Text = "Hủy"
+    noBtn.TextColor3 = Color3.fromRGB(200, 200, 210)
+    noBtn.Font = Enum.Font.GothamBold
+    noBtn.TextSize = 11
+    noBtn.BorderSizePixel = 0
+    noBtn.AutoButtonColor = false
+    noBtn.ZIndex = 2001
+    noBtn.Parent = confirm
+    addCorner(noBtn, 6)
+    local function closeConfirm()
+        if confirm.Parent then confirm:Destroy() end
+        closeConfirmOpen = false
+    end
+    yesBtn.MouseButton1Click:Connect(function()
+        closeConfirm()
+        antiTeleportActive = false
+        pcall(function() MainGui:Destroy() end)
+        pcall(function() CircleGui:Destroy() end)
+    end)
+    noBtn.MouseButton1Click:Connect(closeConfirm)
 end)
 
 local function makeDraggable(handle, frame, shadows)
