@@ -142,10 +142,10 @@ local OpenSize = UDim2.new(0, 560, 0, 310)
 TH.OpenSize = OpenSize
 
 local Glow = Instance.new("Frame")
-Glow.Size = OpenSize + UDim2.new(0, 30, 0, 30)
-Glow.Position = StartPos - UDim2.new(0, 15, 0, 15)
+Glow.Size = OpenSize + UDim2.new(0, 12, 0, 12)
+Glow.Position = StartPos - UDim2.new(0, 6, 0, 6)
 Glow.BackgroundColor3 = Color3.fromRGB(212, 175, 55)
-Glow.BackgroundTransparency = 0.88
+Glow.BackgroundTransparency = 0.94
 Glow.BorderSizePixel = 0
 Glow.ZIndex = 0
 Glow.Parent = MainGui
@@ -154,9 +154,9 @@ local GlowGrad = addGradient(Glow, seq({0, Color3.fromRGB(212, 175, 55)}, {0.5, 
 
 local Shadow = Instance.new("Frame")
 Shadow.Size = OpenSize
-Shadow.Position = StartPos + UDim2.new(0, 8, 0, 12)
+Shadow.Position = StartPos + UDim2.new(0, 4, 0, 6)
 Shadow.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-Shadow.BackgroundTransparency = 0.3
+Shadow.BackgroundTransparency = 0.55
 Shadow.BorderSizePixel = 0
 Shadow.ZIndex = 1
 Shadow.Parent = MainGui
