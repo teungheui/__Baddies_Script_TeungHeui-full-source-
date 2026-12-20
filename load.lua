@@ -19,23 +19,6 @@ LoadGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 LoadGui.DisplayOrder = 999999
 LoadGui.Parent = PlayerGui
 
-local Backdrop = Instance.new("Frame")
-Backdrop.Size = UDim2.new(1, 0, 1, 0)
-Backdrop.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
-Backdrop.BackgroundTransparency = 0
-Backdrop.BorderSizePixel = 0
-Backdrop.ZIndex = 1
-Backdrop.Parent = LoadGui
-
-local BackdropGrad = Instance.new("UIGradient")
-BackdropGrad.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 20, 26)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(10, 10, 12)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 20, 26)),
-})
-BackdropGrad.Rotation = 135
-BackdropGrad.Parent = Backdrop
-
 local Glow = Instance.new("Frame")
 Glow.Size = UDim2.new(0, 520, 0, 220)
 Glow.Position = UDim2.new(0.5, -260, 0.5, -110)
@@ -233,7 +216,6 @@ function TH.Load.finish()
     TH.Load.setStatus("Hoàn tất!", Color3.fromRGB(120, 255, 140))
     task.wait(0.5)
     if not LoadGui.Parent then return end
-    TweenService:Create(Backdrop, TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {BackgroundTransparency = 1}):Play()
     TweenService:Create(Panel, TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {BackgroundTransparency = 1, Position = UDim2.new(0.5, -250, 0.5, -140)}):Play()
     TweenService:Create(Glow, TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {BackgroundTransparency = 1}):Play()
     for _, d in ipairs(Panel:GetDescendants()) do
@@ -249,12 +231,6 @@ function TH.Load.finish()
 end
 
 TH.Load.setTheme = function(t)
-    Backdrop.BackgroundColor3 = t.background
-    BackdropGrad.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, t.backgroundGrad),
-        ColorSequenceKeypoint.new(0.5, t.background),
-        ColorSequenceKeypoint.new(1, t.backgroundGrad),
-    })
     Glow.BackgroundColor3 = t.glow
     GlowGrad.Color = ColorSequence.new({
         ColorSequenceKeypoint.new(0, t.glow),
