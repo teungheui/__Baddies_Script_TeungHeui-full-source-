@@ -26,19 +26,6 @@ MovementHeader.ZIndex = 5
 MovementHeader.Parent = CustomizePage
 MovementHeader.LayoutOrder = 1
 
-local MovementDesc = Instance.new("TextLabel")
-MovementDesc.Size = UDim2.new(1, 0, 0, 42)
-MovementDesc.BackgroundTransparency = 1
-MovementDesc.Text = "⚠ Speed giới hạn 80 để tránh rubberband. Jump > 50 vẫn có thể bị anti-cheat flag. Bật công tắt để áp dụng."
-MovementDesc.TextColor3 = Color3.fromRGB(255, 160, 90)
-MovementDesc.Font = Enum.Font.Gotham
-MovementDesc.TextSize = 11
-MovementDesc.TextWrapped = true
-MovementDesc.TextXAlignment = Enum.TextXAlignment.Left
-MovementDesc.TextYAlignment = Enum.TextYAlignment.Top
-MovementDesc.ZIndex = 5
-MovementDesc.Parent = CustomizePage
-MovementDesc.LayoutOrder = 2
 
 local SpeedSlider = CreateSlider({parent = CustomizePage, name = "Tốc độ chạy", min = 16, max = 80, default = 16, decimals = 0, warnThreshold = 70, hasToggle = true, toggleDefault = false, callback = function(v) end})
 SpeedSlider.frame.LayoutOrder = 3
@@ -56,20 +43,6 @@ HitboxHeader.TextXAlignment = Enum.TextXAlignment.Left
 HitboxHeader.ZIndex = 5
 HitboxHeader.Parent = CustomizePage
 HitboxHeader.LayoutOrder = 5
-
-local HitboxDesc = Instance.new("TextLabel")
-HitboxDesc.Size = UDim2.new(1, 0, 0, 30)
-HitboxDesc.BackgroundTransparency = 1
-HitboxDesc.Text = "Expand Hitbox: khi đấm, hitbox tự lan sang mọi người trong bán kính Hitbox Size."
-HitboxDesc.TextColor3 = tCustom.subText
-HitboxDesc.Font = Enum.Font.Gotham
-HitboxDesc.TextSize = 10
-HitboxDesc.TextWrapped = true
-HitboxDesc.TextXAlignment = Enum.TextXAlignment.Left
-HitboxDesc.TextYAlignment = Enum.TextYAlignment.Top
-HitboxDesc.ZIndex = 5
-HitboxDesc.Parent = CustomizePage
-HitboxDesc.LayoutOrder = 6
 
 local ExpandHitboxRow = Instance.new("Frame")
 ExpandHitboxRow.Size = UDim2.new(1, 0, 0, 30)
