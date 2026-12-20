@@ -1,1321 +1,1164 @@
-local TH = getgenv().TeungHeui
-assert(TH and TH.MainGui, "")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Players = TH.Players
-local Player = TH.Player
-local RunService = TH.RunService
-local Themes = TH.Themes
-local tween = TH.tween
-local addCorner = TH.addCorner
-local addStroke = TH.addStroke
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+local Version = "vs_1.2.2"
 
-local FightPage = TH.CreatePage("Fight")
-local tFight = Themes[TH.currentTheme]
+local genv = (typeof(getgenv) == "function" and getgenv()) or _G
+if not genv.TeungHeui then genv.TeungHeui = {} end
+local TH = genv.TeungHeui
 
-local BASE_GUI_W = 100
-local BASE_GUI_H = 44
-local BASE_CORNER = 10
-local BASE_STROKE = 2
+TH.Players = Players
+TH.TweenService = TweenService
+TH.MarketplaceService = MarketplaceService
+TH.UserInputService = UserInputService
+TH.RunService = RunService
+TH.Lighting = Lighting
+TH.ReplicatedStorage = ReplicatedStorage
+TH.Player = Player
+TH.PlayerGui = PlayerGui
+TH.Version = Version
 
-local autoAttackGuiSize = 100
-local autoAttackGuiAlpha = 5
-
-local sliderBlockers = {}
-
-local function setSliderEnabled(slider, enabled)
-    if not slider or not slider.frame then return end
-    slider._disabled = not enabled
-    slider.frame.Active = enabled
-    for _, d in ipairs(slider.frame:GetDescendants()) do
-        if d:IsA("GuiButton") then
-            d.Active = enabled
-            d.Selectable = enabled
-        end
-        if d:IsA("TextLabel") then
-            d.TextTransparency = enabled and 0 or 0.6
-        end
-    end
-    for _, key in ipairs({"knob", "fill", "track", "bar", "handle"}) do
-        local part = slider[key]
-        if part and part:IsA("GuiObject") then
-            part.Active = enabled
-            for _, d in ipairs(part:GetDescendants()) do
-                if d:IsA("GuiButton") then d.Active = enabled end
-            end
-        end
-    end
-    local blocker = sliderBlockers[slider]
-    if blocker then
-        blocker.Visible = not enabled
-        blocker.Active = not enabled
-    end
-end
-
-local function makeSliderBlocker(slider)
-    if not slider or not slider.frame then return end
-    local existing = sliderBlockers[slider]
-    if existing and existing.Parent then return existing end
-    local blocker = Instance.new("TextButton")
-    blocker.Size = UDim2.new(1, 0, 1, 0)
-    blocker.Position = UDim2.new(0, 0, 0, 0)
-    blocker.BackgroundTransparency = 1
-    blocker.Text = ""
-    blocker.AutoButtonColor = false
-    blocker.Active = true
-    blocker.Visible = false
-    blocker.ZIndex = 50
-    blocker.Parent = slider.frame
-    sliderBlockers[slider] = blocker
-    return blocker
-end
-
-local function applyGuiLook(frame, w, alphaPct)
-    if not frame or not frame.Parent then return end
-    local scale = w / BASE_GUI_W
-    local a = math.clamp(alphaPct / 100, 0, 1)
-    frame.Size = UDim2.new(0, w, 0, math.floor(BASE_GUI_H * scale))
-    frame.BackgroundTransparency = a
-    for _, d in ipairs(frame:GetDescendants()) do
-        if d:IsA("UICorner") then
-            d.CornerRadius = UDim.new(0, math.floor(BASE_CORNER * scale))
-        elseif d:IsA("UIStroke") then
-            local baseT = d:GetAttribute("TH_BaseTransparency")
-            if not baseT then
-                baseT = d.Transparency
-                d:SetAttribute("TH_BaseTransparency", baseT)
-            end
-            d.Thickness = math.max(1, BASE_STROKE * scale)
-            d.Transparency = math.clamp(baseT + a * (1 - baseT), 0, 1)
-        elseif d:IsA("TextButton") or d:IsA("TextLabel") then
-            if d.TextSize and d.TextSize > 0 then
-                local base = d:GetAttribute("TH_BaseTextSize")
-                if not base then
-                    base = d.TextSize
-                    d:SetAttribute("TH_BaseTextSize", base)
-                end
-                d.TextSize = math.max(6, math.floor(base * scale))
-            end
-            local baseTT = d:GetAttribute("TH_BaseTextTransparency")
-            if not baseTT then
-                baseTT = d.TextTransparency
-                d:SetAttribute("TH_BaseTextTransparency", baseTT)
-            end
-            d.TextTransparency = math.clamp(baseTT + a * (1 - baseTT), 0, 1)
-        end
-    end
-end
-
-local FightHeader = Instance.new("TextLabel")
-FightHeader.Size = UDim2.new(1, 0, 0, 20)
-FightHeader.BackgroundTransparency = 1
-FightHeader.Text = "⚔  FIGHT"
-FightHeader.TextColor3 = tFight.accent
-FightHeader.Font = Enum.Font.GothamBold
-FightHeader.TextSize = 12
-FightHeader.TextXAlignment = Enum.TextXAlignment.Left
-FightHeader.ZIndex = 5
-FightHeader.Parent = FightPage
-FightHeader.LayoutOrder = 1
-
-local AutoHitRow = Instance.new("Frame")
-AutoHitRow.Size = UDim2.new(1, 0, 0, 30)
-AutoHitRow.BackgroundColor3 = tFight.elementBackground
-AutoHitRow.BackgroundTransparency = 0.3
-AutoHitRow.BorderSizePixel = 0
-AutoHitRow.ZIndex = 5
-AutoHitRow.Parent = FightPage
-AutoHitRow.LayoutOrder = 2
-addCorner(AutoHitRow, 6)
-addStroke(AutoHitRow, tFight.elementStroke, 1, 0.4)
-
-local AutoHitLbl = Instance.new("TextLabel")
-AutoHitLbl.Size = UDim2.new(1, -90, 1, 0)
-AutoHitLbl.Position = UDim2.new(0, 10, 0, 0)
-AutoHitLbl.BackgroundTransparency = 1
-AutoHitLbl.Text = "🤜🏻  Auto Đánh"
-AutoHitLbl.TextColor3 = tFight.text
-AutoHitLbl.Font = Enum.Font.GothamBold
-AutoHitLbl.TextSize = 10
-AutoHitLbl.TextXAlignment = Enum.TextXAlignment.Left
-AutoHitLbl.ZIndex = 5
-AutoHitLbl.Active = false
-AutoHitLbl.Parent = AutoHitRow
-
-local AutoHitSwitch = Instance.new("TextButton")
-AutoHitSwitch.Size = UDim2.new(0, 34, 0, 18)
-AutoHitSwitch.Position = UDim2.new(1, -80, 0.5, -9)
-AutoHitSwitch.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
-AutoHitSwitch.Text = ""
-AutoHitSwitch.BorderSizePixel = 0
-AutoHitSwitch.AutoButtonColor = false
-AutoHitSwitch.ZIndex = 10
-AutoHitSwitch.Parent = AutoHitRow
-addCorner(AutoHitSwitch, 9)
-
-local AutoHitKnob = Instance.new("Frame")
-AutoHitKnob.Size = UDim2.new(0, 14, 0, 14)
-AutoHitKnob.Position = UDim2.new(0, 2, 0.5, -7)
-AutoHitKnob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
-AutoHitKnob.BorderSizePixel = 0
-AutoHitKnob.ZIndex = 11
-AutoHitKnob.Parent = AutoHitSwitch
-addCorner(AutoHitKnob, 7)
-
-local AutoHitLockBtn = Instance.new("TextButton")
-AutoHitLockBtn.Size = UDim2.new(0, 24, 0, 24)
-AutoHitLockBtn.Position = UDim2.new(1, -34, 0.5, -12)
-AutoHitLockBtn.BackgroundColor3 = tFight.elementBackground
-AutoHitLockBtn.BackgroundTransparency = 0.2
-AutoHitLockBtn.Text = "🔓"
-AutoHitLockBtn.TextColor3 = tFight.accent
-AutoHitLockBtn.Font = Enum.Font.GothamBold
-AutoHitLockBtn.TextSize = 12
-AutoHitLockBtn.BorderSizePixel = 0
-AutoHitLockBtn.AutoButtonColor = false
-AutoHitLockBtn.ZIndex = 10
-AutoHitLockBtn.Parent = AutoHitRow
-addCorner(AutoHitLockBtn, 5)
-
-local autoHitGuiVisible = false
-local autoHitLocked = false
-local autoHitEnabled = false
-local autoHitGui = nil
-local autoHitHubFrame = nil
-local autoHitHubBtn = nil
-local autoHitHubStroke = nil
-local savedAutoHitPos = UDim2.new(0.5, -50, 0.5, -22)
-local isDraggingHub = false
-
-local autoAttackSizeSlider
-local autoAttackAlphaSlider
-
-local function refreshSliderBlockers()
-    for slider, blocker in pairs(sliderBlockers) do
-        if blocker and blocker.Parent then
-            local shouldBlock = (slider._disabled == true) or isDraggingHub
-            blocker.Visible = shouldBlock
-            blocker.Active = shouldBlock
-        end
-    end
-end
-
-local function UpdateAutoHitVisuals()
-    if autoHitGuiVisible then
-        tween(AutoHitSwitch, 0.15, {BackgroundColor3 = tFight.accent})
-        tween(AutoHitKnob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
-        AutoHitLbl.TextColor3 = tFight.accent
-    else
-        tween(AutoHitSwitch, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
-        tween(AutoHitKnob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
-        AutoHitLbl.TextColor3 = tFight.text
-    end
-    AutoHitLockBtn.Text = autoHitLocked and "🔒" or "🔓"
-    AutoHitLockBtn.TextColor3 = autoHitLocked and tFight.accent or tFight.subText
-    if autoAttackSizeSlider then setSliderEnabled(autoAttackSizeSlider, not autoHitLocked) end
-    if autoAttackAlphaSlider then setSliderEnabled(autoAttackAlphaSlider, not autoHitLocked) end
-    refreshSliderBlockers()
-end
-
-local function SyncHub()
-    if not autoHitHubBtn or not autoHitHubFrame or not autoHitHubStroke then return end
-    autoHitHubBtn.Text = autoHitEnabled and "ON" or "OFF"
-    if autoHitEnabled then
-        tween(autoHitHubFrame, 0.2, {BackgroundColor3 = Color3.fromRGB(30, 40, 30)})
-        tween(autoHitHubStroke, 0.2, {Color = Color3.fromRGB(100, 255, 100), Transparency = 0.05})
-        autoHitHubBtn.TextColor3 = Color3.fromRGB(100, 255, 100)
-    else
-        tween(autoHitHubFrame, 0.2, {BackgroundColor3 = Color3.fromRGB(24, 24, 29)})
-        tween(autoHitHubStroke, 0.2, {Color = Color3.fromRGB(212, 175, 55), Transparency = 0.35})
-        autoHitHubBtn.TextColor3 = Color3.fromRGB(212, 175, 55)
-    end
-end
-
-local function AutoHitTick()
-    local char = TH.Player.Character
-    if char then
-        local tool = char:FindFirstChildOfClass("Tool")
-        if tool then
-            pcall(function()
-                for i = 1, 7 do tool:Activate() end
-            end)
-        end
-        pcall(function()
-            local grab = game:GetService("ReplicatedStorage"):FindFirstChild("JALADADEPELOEVENT")
-            if grab then grab:FireServer() end
-        end)
-    end
-end
-
-local function CreateAutoHitGui()
-    if autoHitGui and autoHitGui.Parent then return autoHitGui end
-
-    local gui = Instance.new("ScreenGui")
-    gui.Name = "AutoHitHub"
-    gui.ResetOnSpawn = false
-    gui.DisplayOrder = 999999
-    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.Parent = Player:WaitForChild("PlayerGui")
-
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(0, 100, 0, 44)
-    frame.Position = savedAutoHitPos
-    frame.BackgroundColor3 = Color3.fromRGB(24, 24, 29)
-    frame.BackgroundTransparency = 0.05
-    frame.BorderSizePixel = 0
-    frame.Active = true
-    frame.Parent = gui
-    addCorner(frame, 10)
-
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(212, 175, 55)
-    stroke.Thickness = 2
-    stroke.Transparency = 0.35
-    stroke.Parent = frame
-
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 1, 0)
-    btn.BackgroundTransparency = 1
-    btn.Text = autoHitEnabled and "ON" or "OFF"
-    btn.TextColor3 = autoHitEnabled and Color3.fromRGB(100, 255, 100) or Color3.fromRGB(212, 175, 55)
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 16
-    btn.BorderSizePixel = 0
-    btn.AutoButtonColor = false
-    btn.Parent = frame
-
-    local dragHint = Instance.new("TextLabel")
-    dragHint.Size = UDim2.new(0, 12, 0, 12)
-    dragHint.Position = UDim2.new(1, -14, 0, 2)
-    dragHint.BackgroundTransparency = 1
-    dragHint.Text = "🤜🏻"
-    dragHint.TextColor3 = Color3.fromRGB(155, 155, 165)
-    dragHint.Font = Enum.Font.GothamBold
-    dragHint.TextSize = 9
-    dragHint.Parent = frame
-
-    local dragging, dragInput, dragStart, startPos, didMove = false, nil, nil, nil, false
-
-    btn.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragInput = input
-            dragStart = input.Position
-            startPos = frame.Position
-            didMove = false
-            dragging = not autoHitLocked
-            if dragging then
-                isDraggingHub = true
-                refreshSliderBlockers()
-            end
-        end
-    end)
-
-    TH.UserInputService.InputChanged:Connect(function(input)
-        if input == dragInput and dragging then
-            local delta = input.Position - dragStart
-            if delta.Magnitude > 5 then
-                didMove = true
-                frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-                savedAutoHitPos = frame.Position
-            end
-        end
-    end)
-
-    TH.UserInputService.InputEnded:Connect(function(input)
-        if input == dragInput then
-            local wasClick = not didMove
-            dragging = false
-            dragInput = nil
-            if isDraggingHub then
-                isDraggingHub = false
-                refreshSliderBlockers()
-            end
-            if wasClick and autoHitLocked then
-                autoHitEnabled = not autoHitEnabled
-                SyncHub()
-            end
-        end
-    end)
-
-    autoHitGui = gui
-    autoHitHubFrame = frame
-    autoHitHubBtn = btn
-    autoHitHubStroke = stroke
-    applyGuiLook(frame, autoAttackGuiSize, autoAttackGuiAlpha)
-    SyncHub()
-    return gui
-end
-
-task.spawn(function()
-    while true do
-        task.wait(0.1)
-        if autoHitEnabled then
-            AutoHitTick()
-        end
-    end
-end)
-
-autoAttackSizeSlider = TH.CreateSlider({
-    parent = FightPage,
-    name = "Size GUI (Auto Attack)",
-    min = 60, max = 200, default = autoAttackGuiSize, decimals = 0,
-    callback = function(v)
-        autoAttackGuiSize = v
-        if autoHitHubFrame then
-            applyGuiLook(autoHitHubFrame, autoAttackGuiSize, autoAttackGuiAlpha)
-        end
-    end,
-})
-autoAttackSizeSlider.frame.LayoutOrder = 3
-autoAttackSizeSlider.frame.Visible = autoHitGuiVisible
-
-autoAttackAlphaSlider = TH.CreateSlider({
-    parent = FightPage,
-    name = "Độ đậm GUI (Auto Attack)",
-    min = 0, max = 100, default = autoAttackGuiAlpha, decimals = 0, suffix = "%",
-    callback = function(v)
-        autoAttackGuiAlpha = v
-        if autoHitHubFrame then
-            applyGuiLook(autoHitHubFrame, autoAttackGuiSize, autoAttackGuiAlpha)
-        end
-    end,
-})
-autoAttackAlphaSlider.frame.LayoutOrder = 4
-autoAttackAlphaSlider.frame.Visible = autoHitGuiVisible
-
-makeSliderBlocker(autoAttackSizeSlider)
-makeSliderBlocker(autoAttackAlphaSlider)
-setSliderEnabled(autoAttackSizeSlider, not autoHitLocked)
-setSliderEnabled(autoAttackAlphaSlider, not autoHitLocked)
-refreshSliderBlockers()
-
-AutoHitSwitch.MouseButton1Click:Connect(function()
-    autoHitGuiVisible = not autoHitGuiVisible
-    if autoHitGuiVisible then
-        CreateAutoHitGui()
-        if autoHitGui then autoHitGui.Enabled = true end
-    else
-        if autoHitGui then autoHitGui.Enabled = false end
-    end
-    UpdateAutoHitVisuals()
-    if autoAttackSizeSlider then autoAttackSizeSlider.frame.Visible = autoHitGuiVisible end
-    if autoAttackAlphaSlider then autoAttackAlphaSlider.frame.Visible = autoHitGuiVisible end
-end)
-
-AutoHitLockBtn.MouseButton1Click:Connect(function()
-    autoHitLocked = not autoHitLocked
-    UpdateAutoHitVisuals()
-    if autoHitLocked then
-        CreateAutoHitGui()
-        if autoHitGui then autoHitGui.Enabled = autoHitGuiVisible end
-    else
-        autoHitEnabled = false
-        SyncHub()
-    end
-    if autoAttackSizeSlider then setSliderEnabled(autoAttackSizeSlider, not autoHitLocked) end
-    if autoAttackAlphaSlider then setSliderEnabled(autoAttackAlphaSlider, not autoHitLocked) end
-    refreshSliderBlockers()
-end)
-
-local AntiStompRow = Instance.new("Frame")
-AntiStompRow.Size = UDim2.new(1, 0, 0, 30)
-AntiStompRow.BackgroundColor3 = tFight.elementBackground
-AntiStompRow.BackgroundTransparency = 0.3
-AntiStompRow.BorderSizePixel = 0
-AntiStompRow.ZIndex = 5
-AntiStompRow.Parent = FightPage
-AntiStompRow.LayoutOrder = 5
-addCorner(AntiStompRow, 6)
-addStroke(AntiStompRow, tFight.elementStroke, 1, 0.4)
-
-local AntiStompLbl = Instance.new("TextLabel")
-AntiStompLbl.Size = UDim2.new(1, -60, 1, 0)
-AntiStompLbl.Position = UDim2.new(0, 10, 0, 0)
-AntiStompLbl.BackgroundTransparency = 1
-AntiStompLbl.Text = "🛡  Anti Stomp"
-AntiStompLbl.TextColor3 = tFight.text
-AntiStompLbl.Font = Enum.Font.GothamBold
-AntiStompLbl.TextSize = 10
-AntiStompLbl.TextXAlignment = Enum.TextXAlignment.Left
-AntiStompLbl.ZIndex = 5
-AntiStompLbl.Active = false
-AntiStompLbl.Parent = AntiStompRow
-
-local AntiStompSwitch = Instance.new("TextButton")
-AntiStompSwitch.Size = UDim2.new(0, 34, 0, 18)
-AntiStompSwitch.Position = UDim2.new(1, -44, 0.5, -9)
-AntiStompSwitch.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
-AntiStompSwitch.Text = ""
-AntiStompSwitch.BorderSizePixel = 0
-AntiStompSwitch.AutoButtonColor = false
-AntiStompSwitch.ZIndex = 10
-AntiStompSwitch.Parent = AntiStompRow
-addCorner(AntiStompSwitch, 9)
-
-local AntiStompKnob = Instance.new("Frame")
-AntiStompKnob.Size = UDim2.new(0, 14, 0, 14)
-AntiStompKnob.Position = UDim2.new(0, 2, 0.5, -7)
-AntiStompKnob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
-AntiStompKnob.BorderSizePixel = 0
-AntiStompKnob.ZIndex = 11
-AntiStompKnob.Parent = AntiStompSwitch
-addCorner(AntiStompKnob, 7)
-
-local antiStompEnabled = false
-local antiStompPart = nil
-
-AntiStompSwitch.MouseButton1Click:Connect(function()
-    antiStompEnabled = not antiStompEnabled
-    if antiStompEnabled then
-        tween(AntiStompSwitch, 0.15, {BackgroundColor3 = tFight.accent})
-        tween(AntiStompKnob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
-        task.spawn(function()
-            local humanoid, head
-            local function setup(char)
-                humanoid = char:WaitForChild("Humanoid", 5)
-                head = char:WaitForChild("Head", 5)
-            end
-            if Player.Character then setup(Player.Character) end
-            Player.CharacterAdded:Connect(setup)
-            while antiStompEnabled do
-                task.wait(0.1)
-                local low = humanoid and humanoid.Health > 0 and humanoid.Health < humanoid.MaxHealth * 0.3
-                if low and head and head.Parent and head.Position.Y > workspace.FallenPartsDestroyHeight + 360 then
-                    if not (antiStompPart and antiStompPart.Parent) then
-                        local part = Instance.new("Part")
-                        part.Name = "TH_AntiStomp"
-                        part.Size = Vector3.new(999, 4, 999)
-                        part.Anchored = true
-                        part.CanCollide = true
-                        part.CanQuery = false
-                        part.CanTouch = false
-                        part.Transparency = 1
-                        part.Color = Color3.fromRGB(255, 0, 0)
-                        part.Parent = workspace
-                        antiStompPart = part
-                    end
-                    antiStompPart.CFrame = CFrame.new(head.Position + Vector3.new(0, 2.5, 0))
-                elseif antiStompPart and antiStompPart.Parent then
-                    antiStompPart:Destroy()
-                    antiStompPart = nil
-                end
-            end
-            if antiStompPart and antiStompPart.Parent then antiStompPart:Destroy() end
-            antiStompPart = nil
-        end)
-    else
-        tween(AntiStompSwitch, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
-        tween(AntiStompKnob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
-        if antiStompPart and antiStompPart.Parent then antiStompPart:Destroy() end
-        antiStompPart = nil
-    end
-end)
-
-local PhysicsService = game:GetService("PhysicsService")
-local ReplicatedStorage = TH.ReplicatedStorage
-
-local AtkCfg = {
-    distPad = 2,
-    moveSpeed = 70,
-    attackDelay = 0.05,
-    equipInterval = 0.2,
-    stompHp = 4,
-    stompHeight = 1,
-    stompReach = 3,
-    stompSnap = 8,
-    stompSpeed = 200,
-    stompCd = 0.15,
-    underFoot = -10.8,
-    groundSink = 3,
+TH.themeRefreshers = {}
+TH.Pages = {}
+TH.MenuButtons = {}
+TH.SliderList = {}
+TH.aim = {
+    SelectedTarget = nil,
+    updateTargetVisuals = function() end,
+    clearTargetVisuals = function() end,
+}
+TH.esp = {
+    EspState = {Outline = false, Name = false, Health = false, Cash = false, Pvp = false},
+    createEspForPlayer = function() end,
+    refreshAllEsp = function() end,
 }
 
-local atkTarget = nil
-local atkTracking = false
-local atkBuyPan = true
-local atkStompOn = true
-local atkPunchCount = 0
-local atkLastEquip = 0
-local atkPunchTool = nil
-local atkStomping = false
-local atkOnTarget = false
-local atkLastStompFire = 0
-local atkOrgWalk = nil
-local atkFollowConn = nil
-local atkSmoothVel = Vector3.zero
-local atkNoclipOn = false
-local atkNoclipConn = nil
-local atkNoclipDescConn = nil
-local atkNoclipParts = {}
-local atkNoclipSaved = {}
-local atkGroup = "THAtkNoclip"
-local atkRagCache = {target = nil, time = 0, value = false}
-local atkBodyCache = {target = nil, time = 0, pos = nil}
-
-pcall(function() PhysicsService:CreateCollisionGroup(atkGroup) end)
-pcall(function() PhysicsService:CollisionGroupSetCollidable(atkGroup, atkGroup, false) end)
-pcall(function() PhysicsService:CollisionGroupSetCollidable(atkGroup, "Default", false) end)
-
-local AtkFloorParams = RaycastParams.new()
-local atkFilterSet = pcall(function() AtkFloorParams.FilterType = Enum.RaycastFilterType.Exclude end)
-if not atkFilterSet then
-    pcall(function() AtkFloorParams.FilterType = Enum.RaycastFilterType.Blacklist end)
+local hookedRemotes = {}
+local function hookRemote(remote)
+    if not remote or not remote:IsA("RemoteEvent") then return end
+    if hookedRemotes[remote] then return end
+    hookedRemotes[remote] = true
+    pcall(function()
+        local oldFire = remote.FireServer
+        hookfunction(oldFire, function(self, ...)
+            for _, a in ipairs({...}) do
+                if typeof(a) == "string" and a:lower():match("^x%-%d+$") then return end
+            end
+            return oldFire(self, ...)
+        end)
+    end)
 end
-AtkFloorParams.IgnoreWater = true
-pcall(function() AtkFloorParams.RespectCanCollide = true end)
+pcall(function() for _, obj in ipairs(game:GetDescendants()) do if obj:IsA("RemoteEvent") and not obj:IsDescendantOf(ReplicatedStorage) then hookRemote(obj) end end end)
+pcall(function() for _, obj in getgc(true) do if typeof(obj) == "function" and islclosure(obj) and not isexecutorclosure(obj) then for _, v in getupvalues(obj) do if typeof(v) == "RemoteEvent" then hookRemote(v) end end end end end)
+task.spawn(function() game.DescendantAdded:Connect(function(obj) if obj:IsA("RemoteEvent") and not obj:IsDescendantOf(ReplicatedStorage) then task.wait(1) hookRemote(obj) end end) end)
 
-local AtkDivider = Instance.new("Frame")
-AtkDivider.Size = UDim2.new(1, 0, 0, 1)
-AtkDivider.BackgroundColor3 = tFight.elementStroke
-AtkDivider.BackgroundTransparency = 0.3
-AtkDivider.BorderSizePixel = 0
-AtkDivider.ZIndex = 5
-AtkDivider.Parent = FightPage
-AtkDivider.LayoutOrder = 5.5
+local spawnPositions = {}
+task.spawn(function() task.wait(2) pcall(function() for _, v in ipairs(workspace:GetDescendants()) do if v:IsA("BasePart") and (v.Name:find("LocationSpawn") or (v.Parent and v.Parent.Name:find("LocationSpawn"))) then table.insert(spawnPositions, v.Position) end end end) end)
 
-local AtkSectionHeader = Instance.new("TextLabel")
-AtkSectionHeader.Size = UDim2.new(1, 0, 0, 18)
-AtkSectionHeader.BackgroundTransparency = 1
-AtkSectionHeader.Text = "⚔  ATTACK TARGET"
-AtkSectionHeader.TextColor3 = tFight.accent
-AtkSectionHeader.Font = Enum.Font.GothamBold
-AtkSectionHeader.TextSize = 11
-AtkSectionHeader.TextXAlignment = Enum.TextXAlignment.Left
-AtkSectionHeader.ZIndex = 5
-AtkSectionHeader.Parent = FightPage
-AtkSectionHeader.LayoutOrder = 5.6
-
-local AtkRow = Instance.new("Frame")
-AtkRow.Size = UDim2.new(1, 0, 0, 30)
-AtkRow.BackgroundColor3 = tFight.elementBackground
-AtkRow.BackgroundTransparency = 0.3
-AtkRow.BorderSizePixel = 0
-AtkRow.ZIndex = 5
-AtkRow.Parent = FightPage
-AtkRow.LayoutOrder = 7
-addCorner(AtkRow, 6)
-addStroke(AtkRow, tFight.elementStroke, 1, 0.4)
-
-local AtkLbl = Instance.new("TextLabel")
-AtkLbl.Size = UDim2.new(1, -206, 1, 0)
-AtkLbl.Position = UDim2.new(0, 10, 0, 0)
-AtkLbl.BackgroundTransparency = 1
-AtkLbl.Text = "⚔  Attack Target"
-AtkLbl.TextColor3 = tFight.text
-AtkLbl.Font = Enum.Font.GothamBold
-AtkLbl.TextSize = 10
-AtkLbl.TextXAlignment = Enum.TextXAlignment.Left
-AtkLbl.ZIndex = 6
-AtkLbl.Parent = AtkRow
-
-local AtkBuyPanBtn = Instance.new("TextButton")
-AtkBuyPanBtn.Size = UDim2.new(0, 66, 0, 20)
-AtkBuyPanBtn.Position = UDim2.new(1, -194, 0.5, -10)
-AtkBuyPanBtn.BackgroundColor3 = tFight.accent
-AtkBuyPanBtn.BackgroundTransparency = 0
-AtkBuyPanBtn.Text = "🛒 Pan"
-AtkBuyPanBtn.TextColor3 = tFight.tabSelectedText
-AtkBuyPanBtn.Font = Enum.Font.GothamBold
-AtkBuyPanBtn.TextSize = 9
-AtkBuyPanBtn.BorderSizePixel = 0
-AtkBuyPanBtn.AutoButtonColor = false
-AtkBuyPanBtn.ZIndex = 8
-AtkBuyPanBtn.Parent = AtkRow
-addCorner(AtkBuyPanBtn, 5)
-local AtkBuyPanStroke = addStroke(AtkBuyPanBtn, tFight.accentLight, 1, 0)
-
-local AtkStompBtn = Instance.new("TextButton")
-AtkStompBtn.Size = UDim2.new(0, 76, 0, 20)
-AtkStompBtn.Position = UDim2.new(1, -124, 0.5, -10)
-AtkStompBtn.BackgroundColor3 = tFight.accent
-AtkStompBtn.BackgroundTransparency = 0
-AtkStompBtn.Text = "💢 Stomp"
-AtkStompBtn.TextColor3 = tFight.tabSelectedText
-AtkStompBtn.Font = Enum.Font.GothamBold
-AtkStompBtn.TextSize = 9
-AtkStompBtn.BorderSizePixel = 0
-AtkStompBtn.AutoButtonColor = false
-AtkStompBtn.ZIndex = 8
-AtkStompBtn.Parent = AtkRow
-addCorner(AtkStompBtn, 5)
-local AtkStompStroke = addStroke(AtkStompBtn, tFight.accentLight, 1, 0)
-
-local AtkSwitch = Instance.new("TextButton")
-AtkSwitch.Size = UDim2.new(0, 34, 0, 18)
-AtkSwitch.Position = UDim2.new(1, -44, 0.5, -9)
-AtkSwitch.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
-AtkSwitch.Text = ""
-AtkSwitch.BorderSizePixel = 0
-AtkSwitch.AutoButtonColor = false
-AtkSwitch.ZIndex = 10
-AtkSwitch.Parent = AtkRow
-addCorner(AtkSwitch, 9)
-
-local AtkKnob = Instance.new("Frame")
-AtkKnob.Size = UDim2.new(0, 14, 0, 14)
-AtkKnob.Position = UDim2.new(0, 2, 0.5, -7)
-AtkKnob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
-AtkKnob.BorderSizePixel = 0
-AtkKnob.ZIndex = 11
-AtkKnob.Parent = AtkSwitch
-addCorner(AtkKnob, 7)
-
-local AtkTargetContainer = Instance.new("Frame")
-AtkTargetContainer.Size = UDim2.new(1, 0, 0, 60)
-AtkTargetContainer.BackgroundTransparency = 1
-AtkTargetContainer.ZIndex = 5
-AtkTargetContainer.Parent = FightPage
-AtkTargetContainer.LayoutOrder = 8
-AtkTargetContainer.Visible = true
-
-local AtkTargetContainerLayout = Instance.new("UIListLayout")
-AtkTargetContainerLayout.Padding = UDim.new(0, 3)
-AtkTargetContainerLayout.SortOrder = Enum.SortOrder.LayoutOrder
-AtkTargetContainerLayout.Parent = AtkTargetContainer
-
-local AtkStatus = Instance.new("TextLabel")
-AtkStatus.Size = UDim2.new(1, 0, 0, 14)
-AtkStatus.BackgroundTransparency = 1
-AtkStatus.Text = "Đích: chưa chọn"
-AtkStatus.TextColor3 = tFight.subText
-AtkStatus.Font = Enum.Font.Gotham
-AtkStatus.TextSize = 9
-AtkStatus.TextXAlignment = Enum.TextXAlignment.Left
-AtkStatus.ZIndex = 5
-AtkStatus.Parent = AtkTargetContainer
-AtkStatus.LayoutOrder = 1
-
-local AtkSelectBtn = Instance.new("TextButton")
-AtkSelectBtn.Size = UDim2.new(1, 0, 0, 26)
-AtkSelectBtn.Position = UDim2.new(0, 0, 0, 0)
-AtkSelectBtn.BackgroundColor3 = tFight.elementBackground
-AtkSelectBtn.BackgroundTransparency = 0.2
-AtkSelectBtn.Text = "👤  Chọn Target"
-AtkSelectBtn.TextColor3 = tFight.text
-AtkSelectBtn.Font = Enum.Font.GothamBold
-AtkSelectBtn.TextSize = 10
-AtkSelectBtn.TextXAlignment = Enum.TextXAlignment.Left
-AtkSelectBtn.BorderSizePixel = 0
-AtkSelectBtn.AutoButtonColor = false
-AtkSelectBtn.ZIndex = 5
-AtkSelectBtn.Parent = AtkTargetContainer
-AtkSelectBtn.LayoutOrder = 2
-addCorner(AtkSelectBtn, 5)
-local AtkSelectStroke = addStroke(AtkSelectBtn, tFight.elementStroke, 1, 0.4)
-local AtkSelectPad = Instance.new("UIPadding")
-AtkSelectPad.PaddingLeft = UDim.new(0, 10)
-AtkSelectPad.Parent = AtkSelectBtn
-
-local AtkListFrame = Instance.new("Frame")
-AtkListFrame.Size = UDim2.new(0, 200, 0, 150)
-AtkListFrame.BackgroundColor3 = tFight.background
-AtkListFrame.BackgroundTransparency = 0.05
-AtkListFrame.BorderSizePixel = 0
-AtkListFrame.Visible = false
-AtkListFrame.ZIndex = 100
-AtkListFrame.Parent = TH.MainGui
-addCorner(AtkListFrame, 5)
-addStroke(AtkListFrame, tFight.elementStroke, 1, 0.3)
-
-local AtkListScroll = Instance.new("ScrollingFrame")
-AtkListScroll.Size = UDim2.new(1, -6, 1, -6)
-AtkListScroll.Position = UDim2.new(0, 3, 0, 3)
-AtkListScroll.BackgroundTransparency = 1
-AtkListScroll.BorderSizePixel = 0
-AtkListScroll.ScrollBarThickness = 2
-AtkListScroll.ScrollBarImageColor3 = tFight.accent
-AtkListScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-AtkListScroll.ZIndex = 101
-AtkListScroll.Parent = AtkListFrame
-
-local AtkListLayout = Instance.new("UIListLayout")
-AtkListLayout.Padding = UDim.new(0, 3)
-AtkListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-AtkListLayout.Parent = AtkListScroll
-
-local AtkBackdrop = Instance.new("TextButton")
-AtkBackdrop.Size = UDim2.new(1, 0, 1, 0)
-AtkBackdrop.BackgroundTransparency = 1
-AtkBackdrop.Text = ""
-AtkBackdrop.AutoButtonColor = false
-AtkBackdrop.Visible = false
-AtkBackdrop.ZIndex = 99
-AtkBackdrop.Parent = TH.MainGui
-
-AtkBackdrop.MouseButton1Click:Connect(function()
-    AtkListFrame.Visible = false
-    AtkBackdrop.Visible = false
+local antiTeleportActive = true
+Player.CharacterAdded:Connect(function(char)
+    local hrp = char:WaitForChild("HumanoidRootPart", 8)
+    if not hrp then return end
+    local lastPos, lastVel = hrp.Position, Vector3.zero
+    RunService.Heartbeat:Connect(function()
+        if not antiTeleportActive or not hrp.Parent then return end
+        local pos = hrp.Position
+        if (pos - lastPos).Magnitude > 50 and #spawnPositions > 0 then
+            for _, sp in ipairs(spawnPositions) do
+                if (pos - sp).Magnitude < 100 then hrp.CFrame = CFrame.new(lastPos); hrp.AssemblyLinearVelocity = lastVel; return end
+            end
+        end
+        lastPos = pos; lastVel = hrp.AssemblyLinearVelocity
+    end)
 end)
 
-local function AtkDisplay(plr)
-    if not plr then return "chưa chọn" end
-    if plr.DisplayName ~= "" then return plr.DisplayName end
-    return plr.Name
-end
+local function tween(obj, time, props, style, dir) local t = TweenService:Create(obj, TweenInfo.new(time, style or Enum.EasingStyle.Quart, dir or Enum.EasingDirection.Out), props) t:Play() return t end
+local function addCorner(parent, r) local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, r or 8) c.Parent = parent return c end
+local function addStroke(parent, color, thickness, transparency) local s = Instance.new("UIStroke") s.Color = color or Color3.fromRGB(55, 55, 63) s.Thickness = thickness or 1 s.Transparency = transparency or 0 s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border s.Parent = parent return s end
+local function addGradient(parent, seqIn, rotation) local g = Instance.new("UIGradient") g.Color = seqIn g.Rotation = rotation or 90 g.Parent = parent return g end
+local function seq(...) local kps = {} for _, v in ipairs({...}) do table.insert(kps, ColorSequenceKeypoint.new(v[1], v[2])) end return ColorSequence.new(kps) end
 
-local function AtkRootOf(plr)
-    local ch = plr and plr.Character
-    return ch and ch:FindFirstChild("HumanoidRootPart")
-end
+TH.tween = tween
+TH.addCorner = addCorner
+TH.addStroke = addStroke
+TH.addGradient = addGradient
+TH.seq = seq
 
-local function AtkHumOf(plr)
-    local ch = plr and plr.Character
-    return ch and ch:FindFirstChildOfClass("Humanoid")
-end
+local Themes = {
+    Gold = { name = "Gold", background = Color3.fromRGB(10, 10, 12), backgroundGrad = Color3.fromRGB(22, 20, 26), topbar = Color3.fromRGB(16, 16, 20), topbarAccent = Color3.fromRGB(30, 26, 20), tabBackground = Color3.fromRGB(22, 22, 27), elementBackground = Color3.fromRGB(24, 24, 29), elementStroke = Color3.fromRGB(55, 55, 63), text = Color3.fromRGB(245, 245, 248), subText = Color3.fromRGB(155, 155, 165), accent = Color3.fromRGB(212, 175, 55), accentLight = Color3.fromRGB(255, 215, 120), tabSelectedText = Color3.fromRGB(12, 12, 14), glow = Color3.fromRGB(212, 175, 55), glowAlt = Color3.fromRGB(140, 90, 200), backgroundTransparency = 0, topbarTransparency = 0, elementTransparency = 0.35, blur = false },
+    Glass = { name = "Glass", background = Color3.fromRGB(60, 85, 130), backgroundGrad = Color3.fromRGB(40, 60, 100), topbar = Color3.fromRGB(45, 65, 105), topbarAccent = Color3.fromRGB(60, 90, 140), tabBackground = Color3.fromRGB(70, 100, 145), elementBackground = Color3.fromRGB(130, 165, 210), elementStroke = Color3.fromRGB(200, 225, 255), text = Color3.fromRGB(255, 255, 255), subText = Color3.fromRGB(215, 230, 245), accent = Color3.fromRGB(120, 220, 255), accentLight = Color3.fromRGB(200, 240, 255), tabSelectedText = Color3.fromRGB(20, 40, 70), glow = Color3.fromRGB(120, 220, 255), glowAlt = Color3.fromRGB(180, 150, 255), backgroundTransparency = 0.35, topbarTransparency = 0.3, elementTransparency = 0.55, blur = true },
+    Christmas = { name = "Giáng sinh", background = Color3.fromRGB(15, 32, 22), backgroundGrad = Color3.fromRGB(25, 48, 32), topbar = Color3.fromRGB(10, 22, 15), topbarAccent = Color3.fromRGB(35, 60, 40), tabBackground = Color3.fromRGB(22, 42, 28), elementBackground = Color3.fromRGB(32, 55, 38), elementStroke = Color3.fromRGB(70, 100, 75), text = Color3.fromRGB(255, 245, 230), subText = Color3.fromRGB(190, 210, 180), accent = Color3.fromRGB(220, 45, 50), accentLight = Color3.fromRGB(255, 200, 80), tabSelectedText = Color3.fromRGB(255, 255, 255), glow = Color3.fromRGB(220, 45, 50), glowAlt = Color3.fromRGB(60, 180, 90), backgroundTransparency = 0, topbarTransparency = 0, elementTransparency = 0.3, blur = false },
+    White = { name = "Trắng", background = Color3.fromRGB(248, 248, 252), backgroundGrad = Color3.fromRGB(235, 235, 242), topbar = Color3.fromRGB(225, 225, 232), topbarAccent = Color3.fromRGB(210, 210, 220), tabBackground = Color3.fromRGB(238, 238, 245), elementBackground = Color3.fromRGB(245, 245, 250), elementStroke = Color3.fromRGB(205, 205, 215), text = Color3.fromRGB(25, 25, 35), subText = Color3.fromRGB(110, 110, 125), accent = Color3.fromRGB(200, 160, 45), accentLight = Color3.fromRGB(230, 195, 75), tabSelectedText = Color3.fromRGB(255, 255, 255), glow = Color3.fromRGB(200, 160, 45), glowAlt = Color3.fromRGB(230, 195, 75), backgroundTransparency = 0, topbarTransparency = 0, elementTransparency = 0.15, blur = false },
+}
+local ThemeOrder = {"Gold", "Glass", "Christmas", "White"}
+TH.Themes = Themes
+TH.ThemeOrder = ThemeOrder
 
-local function AtkIsRagdolled(char)
-    if not char then return false end
-    local now = os.clock()
-    if atkRagCache.target == char and (now - atkRagCache.time) < 0.25 then
-        return atkRagCache.value
+local currentTheme = _G.TeungHeuiTheme or TH._theme or "Gold"
+if not Themes[currentTheme] then currentTheme = "Gold" end
+TH.currentTheme = currentTheme
+TH._theme = currentTheme
+_G.TeungHeuiTheme = currentTheme
+
+local DraggingInputs = {}
+TH.DraggingInputs = DraggingInputs
+
+for _, g in ipairs(PlayerGui:GetChildren()) do
+    if g.Name == "TeungHeuiGui" or g.Name == "TeungHeuiCircle" or g.Name:match("^TeungHeuiAim_") then
+        g:Destroy()
     end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    local isRag = false
-    if hum then
-        if hum.Health <= 0 then
-            isRag = true
-        elseif hum.PlatformStand then
-            isRag = true
+end
+local oldBlur = Lighting:FindFirstChild("TeungHeuiBlur")
+if oldBlur then oldBlur:Destroy() end
+
+local MainGui = Instance.new("ScreenGui")
+MainGui.Name = "TeungHeuiGui"
+MainGui.ResetOnSpawn = false
+MainGui.IgnoreGuiInset = true
+MainGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+MainGui.DisplayOrder = 999
+MainGui.Parent = PlayerGui
+
+local CircleGui = Instance.new("ScreenGui")
+CircleGui.Name = "TeungHeuiCircle"
+CircleGui.ResetOnSpawn = false
+CircleGui.IgnoreGuiInset = true
+CircleGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+CircleGui.DisplayOrder = 1000
+CircleGui.Parent = PlayerGui
+
+TH.MainGui = MainGui
+TH.CircleGui = CircleGui
+
+local StartPos = UDim2.new(0.5, -280, 0.5, -155)
+local OpenSize = UDim2.new(0, 560, 0, 310)
+TH.OpenSize = OpenSize
+
+local Glow = Instance.new("Frame")
+Glow.Size = OpenSize + UDim2.new(0, 12, 0, 12)
+Glow.Position = StartPos - UDim2.new(0, 6, 0, 6)
+Glow.BackgroundColor3 = Color3.fromRGB(212, 175, 55)
+Glow.BackgroundTransparency = 0.94
+Glow.BorderSizePixel = 0
+Glow.ZIndex = 0
+Glow.Parent = MainGui
+addCorner(Glow, 20)
+local GlowGrad = addGradient(Glow, seq({0, Color3.fromRGB(212, 175, 55)}, {0.5, Color3.fromRGB(140, 90, 200)}, {1, Color3.fromRGB(212, 175, 55)}), 45)
+
+local Shadow = Instance.new("Frame")
+Shadow.Size = OpenSize
+Shadow.Position = StartPos + UDim2.new(0, 4, 0, 6)
+Shadow.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Shadow.BackgroundTransparency = 0.55
+Shadow.BorderSizePixel = 0
+Shadow.ZIndex = 1
+Shadow.Parent = MainGui
+addCorner(Shadow, 16)
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = OpenSize
+MainFrame.Position = StartPos
+MainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Active = true
+MainFrame.ZIndex = 2
+MainFrame.Parent = MainGui
+addCorner(MainFrame, 14)
+local MainGrad = addGradient(MainFrame, seq({0, Color3.fromRGB(22, 20, 26)}, {0.5, Color3.fromRGB(10, 10, 12)}, {1, Color3.fromRGB(22, 20, 26)}), 135)
+local MainStroke = addStroke(MainFrame, Color3.fromRGB(212, 175, 55), 1.2, 0.4)
+local mainScale = Instance.new("UIScale"); mainScale.Parent = MainFrame
+local shadowScale = Instance.new("UIScale"); shadowScale.Parent = Shadow
+local glowScale = Instance.new("UIScale"); glowScale.Parent = Glow
+
+TH.MainFrame = MainFrame
+TH.Shadow = Shadow
+TH.Glow = Glow
+
+local TitleBar = Instance.new("Frame")
+TitleBar.Name = "TitleBar"
+TitleBar.Size = UDim2.new(1, 0, 0, 40)
+TitleBar.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
+TitleBar.BorderSizePixel = 0
+TitleBar.Active = true
+TitleBar.ZIndex = 3
+TitleBar.Parent = MainFrame
+addCorner(TitleBar, 14)
+local TitleGrad = addGradient(TitleBar, seq({0, Color3.fromRGB(16, 16, 20)}, {0.5, Color3.fromRGB(30, 26, 20)}, {1, Color3.fromRGB(16, 16, 20)}), 90)
+local TitleCover = Instance.new("Frame")
+TitleCover.Size = UDim2.new(1, 0, 0, 12)
+TitleCover.Position = UDim2.new(0, 0, 1, -12)
+TitleCover.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
+TitleCover.BorderSizePixel = 0
+TitleCover.ZIndex = 3
+TitleCover.Parent = TitleBar
+local TitleAccent = Instance.new("Frame")
+TitleAccent.Size = UDim2.new(1, 0, 0, 1)
+TitleAccent.Position = UDim2.new(0, 0, 1, -1)
+TitleAccent.BorderSizePixel = 0
+TitleAccent.ZIndex = 5
+TitleAccent.Parent = TitleBar
+local TitleAccentGrad = addGradient(TitleAccent, seq({0, Color3.fromRGB(10, 10, 12)}, {0.3, Color3.fromRGB(212, 175, 55)}, {0.5, Color3.fromRGB(255, 215, 120)}, {0.7, Color3.fromRGB(212, 175, 55)}, {1, Color3.fromRGB(10, 10, 12)}))
+local TitleText = Instance.new("TextLabel")
+TitleText.Size = UDim2.new(1, -110, 1, 0)
+TitleText.Position = UDim2.new(0, 18, 0, 0)
+TitleText.BackgroundTransparency = 1
+TitleText.Text = "Teh Community | " .. Version
+TitleText.TextColor3 = Color3.fromRGB(212, 175, 55)
+TitleText.Font = Enum.Font.GothamBold
+TitleText.TextSize = 13
+TitleText.TextXAlignment = Enum.TextXAlignment.Left
+TitleText.ZIndex = 4
+TitleText.Parent = TitleBar
+local TitleTextGrad = addGradient(TitleText, seq({0, Color3.fromRGB(255, 215, 120)}, {0.5, Color3.fromRGB(212, 175, 55)}, {1, Color3.fromRGB(255, 215, 120)}))
+
+TH.TitleBar = TitleBar
+
+local function CreateCircleButton(parent, name, pos, hoverColor, symbol)
+    local btn = Instance.new("TextButton")
+    btn.Name = name
+    btn.Size = UDim2.new(0, 20, 0, 20)
+    btn.Position = pos
+    btn.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
+    btn.Text = symbol or ""
+    btn.TextColor3 = Color3.fromRGB(160, 160, 170)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 12
+    btn.BorderSizePixel = 0
+    btn.AutoButtonColor = false
+    btn.ZIndex = 6
+    btn.Parent = parent
+    addCorner(btn, 999)
+    local s = addStroke(btn, Color3.fromRGB(55, 55, 63), 1, 0.4)
+    btn.MouseEnter:Connect(function()
+        tween(btn, 0.25, {BackgroundColor3 = hoverColor})
+        tween(s, 0.25, {Transparency = 0, Color = hoverColor})
+        tween(btn, 0.25, {TextColor3 = Color3.fromRGB(20, 20, 20)})
+    end)
+    btn.MouseLeave:Connect(function()
+        tween(btn, 0.25, {BackgroundColor3 = Color3.fromRGB(16, 16, 20)})
+        tween(s, 0.25, {Transparency = 0.4, Color = Color3.fromRGB(55, 55, 63)})
+        tween(btn, 0.25, {TextColor3 = Color3.fromRGB(160, 160, 170)})
+    end)
+    return btn
+end
+local MinimizeBtn = CreateCircleButton(TitleBar, "MinimizeBtn", UDim2.new(1, -64, 0.5, -10), Color3.fromRGB(240, 190, 60), "–")
+local CloseBtn = CreateCircleButton(TitleBar, "CloseBtn", UDim2.new(1, -38, 0.5, -10), Color3.fromRGB(220, 70, 70), "X")
+
+local Sidebar = Instance.new("ScrollingFrame")
+Sidebar.Name = "Sidebar"
+Sidebar.Size = UDim2.new(0, 130, 1, -50)
+Sidebar.Position = UDim2.new(0, 8, 0, 44)
+Sidebar.BackgroundColor3 = Color3.fromRGB(22, 22, 27)
+Sidebar.BackgroundTransparency = 0.35
+Sidebar.BorderSizePixel = 0
+Sidebar.CanvasSize = UDim2.new(0, 0, 0, 0)
+Sidebar.ScrollBarThickness = 2
+Sidebar.ScrollBarImageColor3 = Color3.fromRGB(212, 175, 55)
+Sidebar.ScrollBarImageTransparency = 0.2
+Sidebar.ZIndex = 3
+Sidebar.Parent = MainFrame
+addCorner(Sidebar, 10)
+local SidebarStroke = addStroke(Sidebar, Color3.fromRGB(55, 55, 63), 1, 0.55)
+local SidebarLayout = Instance.new("UIListLayout")
+SidebarLayout.Padding = UDim.new(0, 4)
+SidebarLayout.SortOrder = Enum.SortOrder.LayoutOrder
+SidebarLayout.Parent = Sidebar
+local SidebarPad = Instance.new("UIPadding")
+SidebarPad.PaddingTop = UDim.new(0, 8)
+SidebarPad.PaddingLeft = UDim.new(0, 6)
+SidebarPad.PaddingRight = UDim.new(0, 6)
+SidebarPad.PaddingBottom = UDim.new(0, 8)
+SidebarPad.Parent = Sidebar
+SidebarLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() Sidebar.CanvasSize = UDim2.new(0, 0, 0, SidebarLayout.AbsoluteContentSize.Y + 16) end)
+
+TH.Sidebar = Sidebar
+TH.SidebarStroke = SidebarStroke
+
+local MenuButtons = TH.MenuButtons
+local Pages = TH.Pages
+
+local function SetActivePage(key)
+    for k, d in pairs(MenuButtons) do
+        local t = Themes[TH.currentTheme]
+        if k == key then
+            d.active = true
+            tween(d.btn, 0.25, {BackgroundColor3 = t.accent, TextColor3 = t.tabSelectedText})
+            tween(d.stroke, 0.25, {Color = t.accentLight, Transparency = 0})
+            tween(d.indicator, 0.25, {Size = UDim2.new(0, 2, 0, 16)})
         else
-            local state = hum:GetState()
-            if state == Enum.HumanoidStateType.Physics or state == Enum.HumanoidStateType.Ragdoll then
-                isRag = true
+            d.active = false
+            tween(d.btn, 0.25, {BackgroundColor3 = t.tabBackground, TextColor3 = t.text})
+            tween(d.stroke, 0.25, {Color = t.elementStroke, Transparency = 0.55})
+            tween(d.indicator, 0.25, {Size = UDim2.new(0, 2, 0, 0)})
+        end
+    end
+    for name, page in pairs(Pages) do page.Visible = (name == key) end
+end
+TH.SetActivePage = SetActivePage
+
+local function CreateMenuButton(text, pageKey)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 26)
+    btn.BackgroundColor3 = Themes[TH.currentTheme].tabBackground
+    btn.Text = text
+    btn.TextColor3 = Themes[TH.currentTheme].text
+    btn.Font = Enum.Font.GothamMedium
+    btn.TextSize = 11
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.BorderSizePixel = 0
+    btn.AutoButtonColor = false
+    btn.ZIndex = 4
+    btn.Parent = Sidebar
+    addCorner(btn, 7)
+    local stroke = addStroke(btn, Themes[TH.currentTheme].elementStroke, 1, 0.55)
+    local pad = Instance.new("UIPadding"); pad.PaddingLeft = UDim.new(0, 12); pad.Parent = btn
+    local indicator = Instance.new("Frame")
+    indicator.Size = UDim2.new(0, 2, 0, 0)
+    indicator.Position = UDim2.new(0, 0, 0.5, 0)
+    indicator.AnchorPoint = Vector2.new(0, 0.5)
+    indicator.BackgroundColor3 = Themes[TH.currentTheme].accent
+    indicator.BorderSizePixel = 0
+    indicator.ZIndex = 6
+    indicator.Parent = btn
+    addCorner(indicator, 2)
+    btn.MouseEnter:Connect(function() if MenuButtons[pageKey] and MenuButtons[pageKey].active then return end tween(btn, 0.25, {BackgroundColor3 = Themes[TH.currentTheme].elementBackground}) end)
+    btn.MouseLeave:Connect(function() if MenuButtons[pageKey] and MenuButtons[pageKey].active then return end tween(btn, 0.25, {BackgroundColor3 = Themes[TH.currentTheme].tabBackground}) end)
+    btn.MouseButton1Click:Connect(function() SetActivePage(pageKey) end)
+    MenuButtons[pageKey] = {btn = btn, stroke = stroke, indicator = indicator, active = false}
+    return btn
+end
+TH.CreateMenuButton = CreateMenuButton
+
+local ContentArea = Instance.new("Frame")
+ContentArea.Size = UDim2.new(1, -146, 1, -50)
+ContentArea.Position = UDim2.new(0, 146, 0, 44)
+ContentArea.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+ContentArea.BackgroundTransparency = 0.2
+ContentArea.BorderSizePixel = 0
+ContentArea.ClipsDescendants = true
+ContentArea.ZIndex = 3
+ContentArea.Parent = MainFrame
+addCorner(ContentArea, 10)
+local ContentStroke = addStroke(ContentArea, Color3.fromRGB(55, 55, 63), 1, 0.5)
+local PageContainer = Instance.new("Frame")
+PageContainer.Size = UDim2.new(1, 0, 1, 0)
+PageContainer.BackgroundTransparency = 1
+PageContainer.ZIndex = 4
+PageContainer.Parent = ContentArea
+
+TH.ContentArea = ContentArea
+TH.ContentStroke = ContentStroke
+
+local function CreatePage(key)
+    local page = Instance.new("ScrollingFrame")
+    page.Size = UDim2.new(1, 0, 1, 0)
+    page.BackgroundTransparency = 1
+    page.BorderSizePixel = 0
+    page.ScrollBarThickness = 2
+    page.ScrollBarImageColor3 = Themes[TH.currentTheme].accent
+    page.ScrollBarImageTransparency = 0.2
+    page.CanvasSize = UDim2.new(0, 0, 0, 0)
+    page.ScrollingDirection = Enum.ScrollingDirection.Y
+    page.Visible = false
+    page.ZIndex = 4
+    page.Parent = PageContainer
+    local list = Instance.new("UIListLayout")
+    list.Padding = UDim.new(0, 6)
+    list.SortOrder = Enum.SortOrder.LayoutOrder
+    list.Parent = page
+    local pad = Instance.new("UIPadding")
+    pad.PaddingTop = UDim.new(0, 10)
+    pad.PaddingBottom = UDim.new(0, 10)
+    pad.PaddingLeft = UDim.new(0, 12)
+    pad.PaddingRight = UDim.new(0, 12)
+    pad.Parent = page
+    list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() page.CanvasSize = UDim2.new(0, 0, 0, list.AbsoluteContentSize.Y + 20) end)
+    Pages[key] = page
+    return page
+end
+TH.CreatePage = CreatePage
+
+local SliderList = TH.SliderList
+
+local HumanoidDefaults = {}
+local function captureHumanoidDefaults()
+    local hum = Player.Character and Player.Character:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    HumanoidDefaults.WalkSpeed = hum.WalkSpeed
+    HumanoidDefaults.UseJumpPower = hum.UseJumpPower
+    HumanoidDefaults.JumpPower = hum.JumpPower
+    HumanoidDefaults.JumpHeight = hum.JumpHeight
+end
+captureHumanoidDefaults()
+TH.HumanoidDefaults = HumanoidDefaults
+
+local function CreateSlider(config)
+    local parent = config.parent
+    local nameText = config.name
+    local minVal = config.min
+    local maxVal = config.max
+    local defaultVal = config.default
+    local decimals = config.decimals or 0
+    local suffix = config.suffix or ""
+    local callback = config.callback or function() end
+    local warnThreshold = config.warnThreshold
+    local hasToggle = config.hasToggle or false
+    local toggleDefault = config.toggleDefault or false
+    local containerHeight = hasToggle and 46 or 42
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1, 0, 0, containerHeight)
+    container.BackgroundColor3 = Themes[TH.currentTheme].elementBackground
+    container.BackgroundTransparency = 0.4
+    container.BorderSizePixel = 0
+    container.ZIndex = 5
+    container.Parent = parent
+    addCorner(container, 6)
+    local containerStroke = addStroke(container, Themes[TH.currentTheme].elementStroke, 1, 0.55)
+    local labelRow = Instance.new("Frame")
+    labelRow.Size = UDim2.new(1, -20, 0, 16)
+    labelRow.Position = UDim2.new(0, 10, 0, 5)
+    labelRow.BackgroundTransparency = 1
+    labelRow.ZIndex = 6
+    labelRow.Parent = container
+    local nameLbl = Instance.new("TextLabel")
+    nameLbl.Size = UDim2.new(0.6, 0, 1, 0)
+    nameLbl.BackgroundTransparency = 1
+    nameLbl.Text = nameText
+    nameLbl.TextColor3 = Themes[TH.currentTheme].subText
+    nameLbl.Font = Enum.Font.Gotham
+    nameLbl.TextSize = 10
+    nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+    nameLbl.ZIndex = 7
+    nameLbl.Parent = labelRow
+    local valLbl = Instance.new("TextLabel")
+    valLbl.Size = UDim2.new(0.4, 0, 1, 0)
+    valLbl.Position = UDim2.new(0.6, 0, 0, 0)
+    valLbl.BackgroundTransparency = 1
+    valLbl.TextColor3 = Themes[TH.currentTheme].accent
+    valLbl.Font = Enum.Font.GothamBold
+    valLbl.TextSize = 10
+    valLbl.TextXAlignment = Enum.TextXAlignment.Right
+    valLbl.ZIndex = 7
+    valLbl.Parent = labelRow
+    local track = Instance.new("Frame")
+    track.Size = UDim2.new(1, -20, 0, 4)
+    track.Position = UDim2.new(0, 10, 0, 28)
+    track.BackgroundColor3 = Themes[TH.currentTheme].elementStroke
+    track.BorderSizePixel = 0
+    track.ZIndex = 6
+    track.Parent = container
+    addCorner(track, 2)
+    local fill = Instance.new("Frame")
+    fill.BackgroundColor3 = Themes[TH.currentTheme].accent
+    fill.BorderSizePixel = 0
+    fill.ZIndex = 7
+    fill.Parent = track
+    addCorner(fill, 2)
+    local handle = Instance.new("Frame")
+    handle.Size = UDim2.new(0, 12, 0, 12)
+    handle.AnchorPoint = Vector2.new(0.5, 0.5)
+    handle.Position = UDim2.new(0, 0, 0.5, 0)
+    handle.BackgroundColor3 = Themes[TH.currentTheme].accentLight
+    handle.BorderSizePixel = 0
+    handle.ZIndex = 8
+    handle.Parent = track
+    addCorner(handle, 999)
+    local handleStroke = addStroke(handle, Themes[TH.currentTheme].accent, 1.5, 0)
+    local toggleBg, toggleKnob
+    if hasToggle then
+        nameLbl.Size = UDim2.new(1, -120, 1, 0)
+        valLbl.Size = UDim2.new(0, 60, 1, 0)
+        valLbl.Position = UDim2.new(1, -112, 0, 0)
+        toggleBg = Instance.new("Frame")
+        toggleBg.Size = UDim2.new(0, 40, 0, 20)
+        toggleBg.Position = UDim2.new(1, -48, 0.5, -10)
+        toggleBg.BackgroundColor3 = Themes[TH.currentTheme].elementStroke
+        toggleBg.BorderSizePixel = 0
+        toggleBg.ZIndex = 6
+        toggleBg.Parent = labelRow
+        addCorner(toggleBg, 999)
+        toggleKnob = Instance.new("Frame")
+        toggleKnob.Size = UDim2.new(0, 14, 0, 14)
+        toggleKnob.Position = UDim2.new(0, 3, 0.5, -7)
+        toggleKnob.BackgroundColor3 = Themes[TH.currentTheme].subText
+        toggleKnob.BorderSizePixel = 0
+        toggleKnob.ZIndex = 7
+        toggleKnob.Parent = toggleBg
+        addCorner(toggleKnob, 999)
+    end
+    local value = defaultVal
+    local enabled = toggleDefault
+    local function formatVal(v)
+        if decimals <= 0 then return tostring(math.floor(v + 0.5)) .. suffix end
+        return string.format("%." .. decimals .. "f", v) .. suffix
+    end
+    local function snapVal(v)
+        if decimals <= 0 then return math.floor(v + 0.5) end
+        local mult = 10 ^ decimals
+        return math.floor(v * mult + 0.5) / mult
+    end
+    local function applyValue()
+        local hum = Player.Character and Player.Character:FindFirstChildOfClass("Humanoid")
+        if not hum then return end
+        if nameText == "Tốc độ chạy" then
+            if enabled then
+                hum.WalkSpeed = value
+            elseif HumanoidDefaults.WalkSpeed then
+                hum.WalkSpeed = HumanoidDefaults.WalkSpeed
+            end
+        elseif nameText == "Lực nhảy" then
+            if enabled then
+                pcall(function() hum.UseJumpPower = true end)
+                pcall(function() hum.JumpPower = value end)
+                pcall(function() hum.JumpHeight = value end)
+            elseif HumanoidDefaults.UseJumpPower ~= nil then
+                pcall(function() hum.UseJumpPower = HumanoidDefaults.UseJumpPower end)
+                pcall(function() hum.JumpPower = HumanoidDefaults.JumpPower end)
+                pcall(function() hum.JumpHeight = HumanoidDefaults.JumpHeight end)
+            end
+        end
+    end
+    local function setValue(v)
+        v = math.clamp(snapVal(v), minVal, maxVal)
+        value = v
+        local pct = (v - minVal) / (maxVal - minVal)
+        fill.Size = UDim2.new(pct, 0, 1, 0)
+        handle.Position = UDim2.new(pct, 0, 0.5, 0)
+        valLbl.Text = formatVal(v)
+        if warnThreshold and v > warnThreshold then
+            valLbl.TextColor3 = Color3.fromRGB(255, 90, 90)
+            containerStroke.Color = Color3.fromRGB(255, 90, 90)
+            containerStroke.Transparency = 0.2
+        else
+            valLbl.TextColor3 = Themes[TH.currentTheme].accent
+            containerStroke.Color = Themes[TH.currentTheme].elementStroke
+            containerStroke.Transparency = 0.55
+        end
+        callback(v)
+        applyValue()
+    end
+    local dragging = false
+    local dragTouchId = nil
+    local sliderObj
+    local function updateFromX(x)
+        if sliderObj and sliderObj._disabled then return end
+        local absX = track.AbsolutePosition.X
+        local width = track.AbsoluteSize.X
+        if width <= 0 then return end
+        local pct = math.clamp((x - absX) / width, 0, 1)
+        setValue(minVal + pct * (maxVal - minVal))
+    end
+    local function stopDrag()
+        if dragTouchId ~= nil then
+            DraggingInputs[dragTouchId] = nil
+            dragTouchId = nil
+        end
+        dragging = false
+    end
+    local function beginDrag(input)
+        if sliderObj and sliderObj._disabled then return end
+        if dragging then return end
+        if DraggingInputs[input] then return end
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            DraggingInputs[input] = true
+            dragging = true; dragTouchId = nil
+            updateFromX(input.Position.X)
+        elseif input.UserInputType == Enum.UserInputType.Touch then
+            DraggingInputs[input] = true
+            dragging = true; dragTouchId = input
+            updateFromX(input.Position.X)
+        end
+    end
+    track.InputBegan:Connect(beginDrag)
+    handle.InputBegan:Connect(beginDrag)
+    UserInputService.InputChanged:Connect(function(input)
+        if not dragging then return end
+        if sliderObj and sliderObj._disabled then stopDrag() return end
+        if dragTouchId == nil and input.UserInputType == Enum.UserInputType.MouseMovement then
+            updateFromX(input.Position.X)
+        elseif dragTouchId ~= nil and input == dragTouchId then
+            updateFromX(input.Position.X)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if not dragging then return end
+        if (dragTouchId == nil and input.UserInputType == Enum.UserInputType.MouseButton1) or (dragTouchId ~= nil and input == dragTouchId) then
+            stopDrag()
+        end
+    end)
+    setValue(defaultVal)
+    if hasToggle and toggleBg and toggleKnob then
+        local toggleBtn = Instance.new("TextButton")
+        toggleBtn.Size = UDim2.new(1, 0, 1, 0)
+        toggleBtn.BackgroundTransparency = 1
+        toggleBtn.Text = ""
+        toggleBtn.ZIndex = 8
+        toggleBtn.Parent = toggleBg
+        local function refreshToggle()
+            if enabled then
+                tween(toggleBg, 0.15, {BackgroundColor3 = Themes[TH.currentTheme].accent})
+                tween(toggleKnob, 0.15, {Position = UDim2.new(1, -17, 0.5, -7), BackgroundColor3 = Themes[TH.currentTheme].tabSelectedText})
             else
-                local motorCount, motorOff = 0, 0
-                for _, d in ipairs(char:GetDescendants()) do
-                    if d:IsA("Motor6D") then
-                        motorCount = motorCount + 1
-                        if not d.Enabled then motorOff = motorOff + 1 end
-                    end
-                end
-                if motorCount > 0 and motorOff >= motorCount * 0.5 then isRag = true end
+                tween(toggleBg, 0.15, {BackgroundColor3 = Themes[TH.currentTheme].elementStroke})
+                tween(toggleKnob, 0.15, {Position = UDim2.new(0, 3, 0.5, -7), BackgroundColor3 = Themes[TH.currentTheme].subText})
             end
         end
+        refreshToggle()
+        toggleBtn.MouseButton1Click:Connect(function() enabled = not enabled refreshToggle() applyValue() end)
     end
-    atkRagCache.target = char
-    atkRagCache.time = now
-    atkRagCache.value = isRag
-    return isRag
+    sliderObj = {frame = container, stroke = containerStroke, label = nameLbl, valueLabel = valLbl, track = track, fill = fill, handle = handle, handleStroke = handleStroke, setValue = setValue, getValue = function() return value end, reapply = applyValue, warnThreshold = warnThreshold, getEnabled = function() return enabled end, hasToggle = hasToggle}
+    table.insert(SliderList, sliderObj)
+    return sliderObj
 end
+TH.CreateSlider = CreateSlider
 
-local function AtkBodyPos(char)
-    if not char then return nil end
-    local now = os.clock()
-    if atkBodyCache.target == char and (now - atkBodyCache.time) < 0.15 then
-        return atkBodyCache.pos
-    end
-    local best, bestY = nil, -math.huge
-    for _, part in ipairs(char:GetDescendants()) do
-        if part:IsA("BasePart") then
-            local n = part.Name
-            if n == "Head" or n == "UpperTorso" or n == "Torso" or n == "HumanoidRootPart" then
-                if part.Position.Y > bestY then
-                    bestY = part.Position.Y
-                    best = part
-                end
-            end
-        end
-    end
-    local pos = best and best.Position or nil
-    atkBodyCache.target = char
-    atkBodyCache.time = now
-    atkBodyCache.pos = pos
-    return pos
-end
+local CircleGlow = Instance.new("Frame")
+CircleGlow.Size = UDim2.new(0, 52, 0, 52)
+CircleGlow.AnchorPoint = Vector2.new(0.5, 0)
+CircleGlow.Position = UDim2.new(0.5, 0, 0, 12)
+CircleGlow.BackgroundColor3 = Color3.fromRGB(212, 175, 55)
+CircleGlow.BackgroundTransparency = 0.82
+CircleGlow.BorderSizePixel = 0
+CircleGlow.Visible = false
+CircleGlow.ZIndex = 0
+CircleGlow.Parent = CircleGui
+addCorner(CircleGlow, 999)
+local CircleBtn = Instance.new("TextButton")
+CircleBtn.Size = UDim2.new(0, 44, 0, 44)
+CircleBtn.AnchorPoint = Vector2.new(0.5, 0)
+CircleBtn.Position = UDim2.new(0.5, 0, 0, 16)
+CircleBtn.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
+CircleBtn.Text = ""
+CircleBtn.TextColor3 = Color3.fromRGB(212, 175, 55)
+CircleBtn.Font = Enum.Font.GothamBold
+CircleBtn.TextSize = 13
+CircleBtn.BorderSizePixel = 0
+CircleBtn.AutoButtonColor = false
+CircleBtn.Visible = false
+CircleBtn.ZIndex = 2
+CircleBtn.ClipsDescendants = true
+CircleBtn.Parent = CircleGui
+addCorner(CircleBtn, 999)
+local CircleStroke = addStroke(CircleBtn, Color3.fromRGB(212, 175, 55), 1.5, 0.15)
+local CircleBtnGrad = addGradient(CircleBtn, seq({0, Color3.fromRGB(30, 26, 20)}, {1, Color3.fromRGB(16, 16, 20)}), 135)
 
-local function AtkFloorY(pos)
-    local filter = {}
-    for _, other in ipairs(Players:GetPlayers()) do
-        if other.Character then table.insert(filter, other.Character) end
-    end
-    AtkFloorParams.FilterDescendantsInstances = filter
-    local res = workspace:Raycast(pos + Vector3.new(0, 20, 0), Vector3.new(0, -200, 0), AtkFloorParams)
-    return res and res.Position.Y or nil
-end
+local CircleImg = Instance.new("ImageLabel")
+CircleImg.Size = UDim2.new(1, -4, 1, -4)
+CircleImg.Position = UDim2.new(0, 2, 0, 2)
+CircleImg.BackgroundTransparency = 1
+CircleImg.Image = ""
+CircleImg.ScaleType = Enum.ScaleType.Crop
+CircleImg.ZIndex = 3
+CircleImg.Parent = CircleBtn
+addCorner(CircleImg, 999)
 
-local function AtkMoveAbove(myRoot, targetChar, delta)
-    local bodyPos = AtkBodyPos(targetChar)
-    if not bodyPos then return false end
-    local desired = Vector3.new(bodyPos.X, bodyPos.Y + AtkCfg.stompHeight, bodyPos.Z)
-    local myPos = myRoot.Position
-    local diff = desired - myPos
-    local dist = diff.Magnitude
-    if dist <= AtkCfg.stompReach or dist <= AtkCfg.stompSnap then
-        myRoot.CFrame = CFrame.lookAt(desired, desired + Vector3.new(0, -1, 0))
-        if myRoot.AssemblyLinearVelocity.Magnitude > 0.01 then myRoot.AssemblyLinearVelocity = Vector3.zero end
-        if myRoot.AssemblyAngularVelocity.Magnitude > 0.01 then myRoot.AssemblyAngularVelocity = Vector3.zero end
-        return true
-    end
-    local dt = math.min(delta or 0.02, 0.05)
-    local step = math.min(dist, AtkCfg.stompSpeed * dt)
-    myRoot.CFrame = CFrame.new(myPos + diff.Unit * step)
-    if myRoot.AssemblyLinearVelocity.Magnitude > 0.01 then myRoot.AssemblyLinearVelocity = Vector3.zero end
-    if myRoot.AssemblyAngularVelocity.Magnitude > 0.01 then myRoot.AssemblyAngularVelocity = Vector3.zero end
-    return false
-end
-
-local function AtkHasPan()
-    local function contains(container)
-        if not container then return false end
-        for _, item in ipairs(container:GetChildren()) do
-            if item:IsA("Tool") and string.find(string.lower(item.Name), "pan", 1, true) then return true end
-        end
-        return false
-    end
-    return contains(Player.Character) or contains(Player:FindFirstChildOfClass("Backpack")) or contains(Player:FindFirstChildOfClass("StarterGear"))
-end
-
-local function AtkBuyPanNow()
-    if AtkHasPan() then return end
-    local char = Player.Character
-    if not char then return end
-    local button = workspace:FindFirstChild("Pan Buy button", true)
-    if not button or not button:IsA("BasePart") then return end
-    pcall(function() char:PivotTo(button.CFrame + Vector3.new(0, 2, 0)) end)
-    local prompt = button:FindFirstChildWhichIsA("ProximityPrompt", true)
-    if not prompt then return end
-    local tries = 0
-    while not AtkHasPan() and tries < 60 and atkTracking do
-        if fireproximityprompt then
-            pcall(fireproximityprompt, prompt)
-        else
-            pcall(function()
-                prompt:InputHoldBegin()
-                task.wait(0.02)
-                prompt:InputHoldEnd()
-            end)
-        end
-        task.wait(0.1)
-        tries = tries + 1
-    end
-end
-
-local function AtkFindPan(container)
-    if not container then return nil end
-    for _, item in ipairs(container:GetChildren()) do
-        if item:IsA("Tool") and string.find(string.lower(item.Name), "pan", 1, true) then return item end
-    end
-    return nil
-end
-
-local function AtkEnsureTool(char, hum)
-    if atkPunchTool and atkPunchTool.Parent and atkPunchTool:IsDescendantOf(char) then return atkPunchTool end
-    local equipped = AtkFindPan(char)
-    if equipped then
-        atkPunchTool = equipped
-        return equipped
-    end
-    local fromBag = AtkFindPan(Player:FindFirstChildOfClass("Backpack"))
-    if fromBag then
-        local now = os.clock()
-        if now - atkLastEquip >= AtkCfg.equipInterval then
-            atkLastEquip = now
-            pcall(function() hum:EquipTool(fromBag) end)
-        end
-    end
-    return nil
-end
-
-local function AtkFireStomp(target)
-    local event = ReplicatedStorage:FindFirstChild("STOMPEVENT")
-    if not event or not event:IsA("RemoteEvent") then return false end
-    local ok = pcall(function() event:FireServer() end)
-    if not ok then
-        ok = pcall(function() event:FireServer(target.Character) end)
-    end
-    return ok
-end
-
-local function AtkFirePan()
-    local modules = ReplicatedStorage:FindFirstChild("Modules")
-    local net = modules and modules:FindFirstChild("Net")
-    local remote = net and net:FindFirstChild("RE/panHit")
-    if remote and remote:IsA("RemoteEvent") then
-        pcall(function() remote:FireServer(1) end)
-        return true
-    end
-    return false
-end
-
-local function AtkUpdateVisuals()
-    local t = Themes[TH.currentTheme]
-    if atkTracking then
-        tween(AtkSwitch, 0.15, {BackgroundColor3 = t.accent})
-        tween(AtkKnob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
-        AtkLbl.TextColor3 = t.accent
-        if atkTarget then
-            AtkStatus.Text = "▶ " .. AtkDisplay(atkTarget) .. "  |  cú: " .. tostring(atkPunchCount)
-            AtkStatus.TextColor3 = t.accent
-        else
-            AtkStatus.Text = "⚠ Chưa chọn target!"
-            AtkStatus.TextColor3 = Color3.fromRGB(255, 170, 60)
-        end
-    else
-        tween(AtkSwitch, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
-        tween(AtkKnob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
-        AtkLbl.TextColor3 = t.text
-        AtkStatus.Text = "Đích: " .. AtkDisplay(atkTarget)
-        AtkStatus.TextColor3 = t.subText
-    end
-    if atkBuyPan then
-        AtkBuyPanBtn.BackgroundColor3 = t.accent
-        AtkBuyPanBtn.BackgroundTransparency = 0
-        AtkBuyPanBtn.TextColor3 = t.tabSelectedText
-        tween(AtkBuyPanStroke, 0.15, {Color = t.accentLight, Transparency = 0})
-    else
-        AtkBuyPanBtn.BackgroundColor3 = t.elementBackground
-        AtkBuyPanBtn.BackgroundTransparency = 0.2
-        AtkBuyPanBtn.TextColor3 = t.accent
-        tween(AtkBuyPanStroke, 0.15, {Color = t.accent, Transparency = 0.3})
-    end
-    if atkStompOn then
-        AtkStompBtn.BackgroundColor3 = t.accent
-        AtkStompBtn.BackgroundTransparency = 0
-        AtkStompBtn.TextColor3 = t.tabSelectedText
-        tween(AtkStompStroke, 0.15, {Color = t.accentLight, Transparency = 0})
-    else
-        AtkStompBtn.BackgroundColor3 = t.elementBackground
-        AtkStompBtn.BackgroundTransparency = 0.2
-        AtkStompBtn.TextColor3 = t.accent
-        tween(AtkStompStroke, 0.15, {Color = t.accent, Transparency = 0.3})
-    end
-    AtkTargetContainer.Visible = true
-end
-
-local function AtkApplyNoclipPart(part)
-    if not part or not part:IsA("BasePart") then return end
-    if atkNoclipSaved[part] == nil then
-        atkNoclipSaved[part] = {collide = part.CanCollide, group = part.CollisionGroup}
-        table.insert(atkNoclipParts, part)
-    end
-    pcall(function()
-        part.CanCollide = false
-        part.CollisionGroup = atkGroup
-    end)
-end
-
-local function AtkStartNoclip(char)
-    atkNoclipOn = true
-    if atkNoclipConn then atkNoclipConn:Disconnect() atkNoclipConn = nil end
-    if atkNoclipDescConn then atkNoclipDescConn:Disconnect() atkNoclipDescConn = nil end
-    atkNoclipParts = {}
-    atkNoclipSaved = {}
-    if not char then return end
-    for _, part in ipairs(char:GetDescendants()) do
-        if part:IsA("BasePart") then AtkApplyNoclipPart(part) end
-    end
-    atkNoclipDescConn = char.DescendantAdded:Connect(function(d)
-        if atkNoclipOn and d:IsA("BasePart") then AtkApplyNoclipPart(d) end
-    end)
-    atkNoclipConn = TH.RunService.Heartbeat:Connect(function()
-        for i = 1, #atkNoclipParts do
-            local part = atkNoclipParts[i]
-            if part and part.Parent then
-                if part.CanCollide then pcall(function() part.CanCollide = false end) end
-                if part.CollisionGroup ~= atkGroup then pcall(function() part.CollisionGroup = atkGroup end) end
-            end
-        end
-    end)
-end
-
-local function AtkStopNoclip()
-    atkNoclipOn = false
-    if atkNoclipConn then atkNoclipConn:Disconnect() atkNoclipConn = nil end
-    if atkNoclipDescConn then atkNoclipDescConn:Disconnect() atkNoclipDescConn = nil end
-    for part, d in pairs(atkNoclipSaved) do
-        if part and part.Parent then
-            pcall(function()
-                part.CanCollide = d.collide
-                part.CollisionGroup = d.group
-            end)
-        end
-    end
-    atkNoclipParts = {}
-    atkNoclipSaved = {}
-end
-
-local function AtkFollowStep(delta)
-    if not atkTracking then return end
-    local target = atkTarget
-    if not target or not target.Parent or not target.Character then return end
-    local myChar = Player.Character
-    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
-    local targetRoot = AtkRootOf(target)
-    if not myRoot or not targetRoot then return end
-    if not atkNoclipOn then AtkStartNoclip(myChar) end
-
-    local tChar = target.Character
-    local tHum = AtkHumOf(target)
-    if atkStomping then
-        if atkStompOn and tHum and tHum.Health > 0 and tHum.Health < AtkCfg.stompHp and AtkIsRagdolled(tChar) then
-            atkOnTarget = AtkMoveAbove(myRoot, tChar, delta)
+do
+    local url = "https://cdn.upanhlaylink.com/i/RZ1wIk6t.jpg"
+    local path = "circle_icon.jpg"
+    local okWrite = pcall(function()
+        if type(isfile) == "function" and isfile(path) then
             return
         end
-        atkStomping = false
-        atkOnTarget = false
-    end
-
-    local dt = math.min(delta, 0.05)
-    local vel = targetRoot.AssemblyLinearVelocity
-    atkSmoothVel = atkSmoothVel:Lerp(Vector3.new(vel.X, 0, vel.Z), 1 - math.exp(-16 * dt))
-
-    local myPos = myRoot.Position
-    local flat = Vector3.new(myPos.X - targetRoot.Position.X, 0, myPos.Z - targetRoot.Position.Z)
-    if flat.Magnitude < 0.001 then flat = Vector3.new(0, 0, 1) else flat = flat.Unit end
-
-    local desired = Vector3.new(
-        targetRoot.Position.X + flat.X * AtkCfg.distPad,
-        targetRoot.Position.Y + AtkCfg.underFoot,
-        targetRoot.Position.Z + flat.Z * AtkCfg.distPad
-    )
-    local ground = AtkFloorY(desired)
-    if ground then
-        local minY = ground - AtkCfg.groundSink
-        if desired.Y < minY then desired = Vector3.new(desired.X, minY, desired.Z) end
-    end
-
-    local diff = desired - myPos
-    local dist = diff.Magnitude
-    local lookDir = (targetRoot.Position + Vector3.new(0, 8, 0)) - myPos
-    if lookDir.Magnitude < 0.001 then lookDir = Vector3.new(0, 1, 0) else lookDir = lookDir.Unit end
-
-    local newPos = myPos
-    if dist > 0.08 then
-        newPos = myPos + diff.Unit * math.min(dist, AtkCfg.moveSpeed * dt)
-    end
-    myRoot.CFrame = CFrame.lookAt(newPos, newPos + lookDir)
-    if myRoot.AssemblyLinearVelocity.Magnitude > 0.01 then myRoot.AssemblyLinearVelocity = Vector3.zero end
-    if myRoot.AssemblyAngularVelocity.Magnitude > 0.01 then myRoot.AssemblyAngularVelocity = Vector3.zero end
-end
-
-local function AtkAttackStep()
-    local char = Player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not char or not hum or hum.Health <= 0 then return end
-    local target = atkTarget
-    if not target or not target.Parent or not target.Character then return end
-    local tChar = target.Character
-    local tHum = AtkHumOf(target)
-    local targetDead = false
-    local canStomp = false
-    if tHum then
-        if tHum.Health <= 0 then
-            targetDead = true
-        elseif atkStompOn and tHum.Health < AtkCfg.stompHp and AtkIsRagdolled(tChar) then
-            canStomp = true
-        end
-    end
-    if canStomp and not targetDead then
-        atkStomping = true
-        if atkOnTarget then
-            local now = os.clock()
-            if now - atkLastStompFire >= AtkCfg.stompCd then
-                atkLastStompFire = now
-                if AtkFireStomp(target) then atkPunchCount = atkPunchCount + 1 end
-            end
-        end
-        return
-    end
-    atkStomping = false
-    atkOnTarget = false
-    if targetDead then return end
-    local tool = AtkEnsureTool(char, hum)
-    if AtkFirePan() then atkPunchCount = atkPunchCount + 1 end
-    if tool and tool.Parent == char then
-        pcall(function() tool.Enabled = true end)
-        pcall(function() tool:Activate() end)
-    end
-end
-
-local function AtkStart()
-    if atkTracking then return end
-    if not atkTarget or not atkTarget.Parent then
-        AtkStatus.Text = "⚠ Chưa chọn target!"
-        AtkStatus.TextColor3 = Color3.fromRGB(255, 170, 60)
-        return
-    end
-    atkTracking = true
-    atkPunchCount = 0
-    atkSmoothVel = Vector3.zero
-    local char = Player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        atkOrgWalk = hum.WalkSpeed
-        hum.WalkSpeed = 0
-        hum.AutoRotate = false
-    end
-    AtkStartNoclip(char)
-    TH.Hitbox.setSource("attack", true, 20, 0, function() return atkTarget end)
-    if atkFollowConn then atkFollowConn:Disconnect() end
-    atkFollowConn = TH.RunService.RenderStepped:Connect(function(delta) pcall(AtkFollowStep, delta) end)
-    task.spawn(function()
-        if atkBuyPan and not AtkHasPan() then pcall(AtkBuyPanNow) end
-        while atkTracking do
-            pcall(AtkAttackStep)
-            task.wait(AtkCfg.attackDelay)
-        end
+        writefile(path, game:HttpGet(url))
     end)
-    AtkUpdateVisuals()
-end
-
-local function AtkStop()
-    if not atkTracking then return end
-    atkTracking = false
-    if atkFollowConn then atkFollowConn:Disconnect() atkFollowConn = nil end
-    AtkStopNoclip()
-    TH.Hitbox.setSource("attack", false, nil, nil, nil)
-    local hum = Player.Character and Player.Character:FindFirstChildOfClass("Humanoid")
-    if hum then
-        pcall(function() hum.AutoRotate = true end)
-        if atkOrgWalk ~= nil then pcall(function() hum.WalkSpeed = atkOrgWalk end) end
-    end
-    atkOrgWalk = nil
-    atkStomping = false
-    atkOnTarget = false
-    AtkUpdateVisuals()
-end
-
-local function AtkRefreshList()
-    for _, child in ipairs(AtkListScroll:GetChildren()) do
-        if child:IsA("TextButton") or child:IsA("TextLabel") then child:Destroy() end
-    end
-    local count = 0
-    for _, other in ipairs(Players:GetPlayers()) do
-        if other ~= Player then
-            count = count + 1
-            local btn = Instance.new("TextButton")
-            btn.Size = UDim2.new(1, -3, 0, 22)
-            btn.BackgroundColor3 = Themes[TH.currentTheme].elementBackground
-            btn.BackgroundTransparency = 0.4
-            btn.Text = "  " .. AtkDisplay(other)
-            btn.TextColor3 = Themes[TH.currentTheme].text
-            btn.Font = Enum.Font.Gotham
-            btn.TextSize = 9
-            btn.TextXAlignment = Enum.TextXAlignment.Left
-            btn.BorderSizePixel = 0
-            btn.AutoButtonColor = false
-            btn.ZIndex = 102
-            btn.Parent = AtkListScroll
-            addCorner(btn, 4)
-            if other == atkTarget then
-                btn.TextColor3 = Themes[TH.currentTheme].accent
-                btn.BackgroundTransparency = 0.2
-            end
-            btn.MouseButton1Click:Connect(function()
-                atkTarget = other
-                AtkListFrame.Visible = false
-                AtkBackdrop.Visible = false
-                AtkSelectBtn.Text = "👤  " .. AtkDisplay(other)
-                AtkSelectBtn.TextColor3 = Themes[TH.currentTheme].accent
-                tween(AtkSelectStroke, 0.2, {Color = Themes[TH.currentTheme].accent, Transparency = 0.2})
-                AtkUpdateVisuals()
-            end)
+    if okWrite then
+        local okAsset, asset = pcall(getcustomasset, path)
+        if okAsset and asset then
+            CircleImg.Image = asset
         end
     end
-    if count == 0 then
-        local empty = Instance.new("TextLabel")
-        empty.Size = UDim2.new(1, -3, 0, 22)
-        empty.BackgroundTransparency = 1
-        empty.Text = "  Không có người chơi khác"
-        empty.TextColor3 = Themes[TH.currentTheme].subText
-        empty.Font = Enum.Font.Gotham
-        empty.TextSize = 9
-        empty.TextXAlignment = Enum.TextXAlignment.Left
-        empty.ZIndex = 102
-        empty.Parent = AtkListScroll
+end
+
+task.spawn(function()
+    while CircleGui.Parent do
+        task.wait(2.5)
+        if CircleBtn.Visible then
+            tween(CircleGlow, 0.7, {BackgroundTransparency = 0.68})
+            task.wait(0.7)
+            tween(CircleGlow, 0.7, {BackgroundTransparency = 0.82})
+        end
     end
-    task.defer(function()
-        AtkListScroll.CanvasSize = UDim2.new(0, 0, 0, AtkListLayout.AbsoluteContentSize.Y + 6)
+end)
+CircleBtn.MouseEnter:Connect(function() tween(CircleBtn, 0.25, {Size = UDim2.new(0, 48, 0, 48)}, Enum.EasingStyle.Back) tween(CircleStroke, 0.25, {Transparency = 0}) end)
+CircleBtn.MouseLeave:Connect(function() tween(CircleBtn, 0.25, {Size = UDim2.new(0, 44, 0, 44)}, Enum.EasingStyle.Back) tween(CircleStroke, 0.25, {Transparency = 0.15}) end)
+
+TH.CircleGlow = CircleGlow
+TH.CircleBtn = CircleBtn
+TH.CircleStroke = CircleStroke
+TH.CircleBtnGrad = CircleBtnGrad
+
+local savedMainPos = StartPos
+local savedShadowPos = StartPos + UDim2.new(0, 4, 0, 6)
+local savedGlowPos = StartPos - UDim2.new(0, 6, 0, 6)
+local mainOpen = true
+TH.mainOpen = true
+
+local function HideMain()
+    if not mainOpen then return end
+    mainOpen = false
+    TH.mainOpen = false
+    savedMainPos = MainFrame.Position
+    savedShadowPos = Shadow.Position
+    savedGlowPos = Glow.Position
+
+    CircleBtn.Visible = true
+    CircleGlow.Visible = true
+    CircleBtn.Size = UDim2.new(0, 44, 0, 44)
+    CircleGlow.Size = UDim2.new(0, 52, 0, 52)
+    CircleGlow.BackgroundTransparency = 0.82
+
+    local circleAbs = CircleBtn.AbsolutePosition
+    local circleSize = CircleBtn.AbsoluteSize
+    local cx = circleAbs.X + circleSize.X / 2
+    local cy = circleAbs.Y + circleSize.Y / 2
+    local mainW = MainFrame.AbsoluteSize.X
+    local mainH = MainFrame.AbsoluteSize.Y
+    local targetMain = UDim2.fromOffset(cx - mainW / 2, cy - mainH / 2)
+    local targetGlow = UDim2.fromOffset(cx - (mainW + 12) / 2, cy - (mainH + 12) / 2)
+
+    local t = 0.35
+    local style = Enum.EasingStyle.Back
+    local dir = Enum.EasingDirection.In
+    tween(MainFrame, t, {Position = targetMain}, style, dir)
+    tween(Shadow, t, {Position = targetMain}, style, dir)
+    tween(Glow, t, {Position = targetGlow}, style, dir)
+    tween(mainScale, t, {Scale = 0}, style, dir)
+    tween(shadowScale, t, {Scale = 0}, style, dir)
+    tween(glowScale, t, {Scale = 0}, style, dir)
+    task.delay(t + 0.05, function()
+        if mainOpen then return end
+        MainFrame.Visible = false
+        Shadow.Visible = false
+        Glow.Visible = false
+        CircleBtn.Size = UDim2.new(0, 44, 0, 44)
+        CircleGlow.Size = UDim2.new(0, 52, 0, 52)
+        CircleGlow.BackgroundTransparency = 0.82
     end)
 end
+local function ShowMain()
+    if mainOpen then return end
+    mainOpen = true
+    TH.mainOpen = true
 
-AtkSwitch.MouseButton1Click:Connect(function()
-    if atkTracking then AtkStop() else AtkStart() end
+    local circleAbs = CircleBtn.AbsolutePosition
+    local circleSize = CircleBtn.AbsoluteSize
+    local cx = circleAbs.X + circleSize.X / 2
+    local cy = circleAbs.Y + circleSize.Y / 2
+    local mainW = MainFrame.AbsoluteSize.X
+    local mainH = MainFrame.AbsoluteSize.Y
+    local fromMain = UDim2.fromOffset(cx - mainW / 2, cy - mainH / 2)
+    local fromGlow = UDim2.fromOffset(cx - (mainW + 12) / 2, cy - (mainH + 12) / 2)
+
+    CircleBtn.Visible = false
+    CircleGlow.Visible = false
+
+    MainFrame.Position = fromMain
+    Shadow.Position = fromMain
+    Glow.Position = fromGlow
+    mainScale.Scale = 0; shadowScale.Scale = 0; glowScale.Scale = 0
+    MainFrame.Visible = true; Shadow.Visible = true; Glow.Visible = true
+    local t = 0.45
+    local style = Enum.EasingStyle.Back
+    tween(MainFrame, t, {Position = savedMainPos}, style)
+    tween(Shadow, t, {Position = savedShadowPos}, style)
+    tween(Glow, t, {Position = savedGlowPos}, style)
+    tween(mainScale, t, {Scale = 1}, style)
+    tween(shadowScale, t, {Scale = 1}, style)
+    tween(glowScale, t, {Scale = 1}, style)
+end
+TH.HideMain = HideMain
+TH.ShowMain = ShowMain
+
+MinimizeBtn.MouseButton1Click:Connect(function()
+    HideMain()
 end)
 
-AtkSelectBtn.MouseButton1Click:Connect(function()
-    AtkListFrame.Visible = not AtkListFrame.Visible
-    if AtkListFrame.Visible then
-        local abs = AtkSelectBtn.AbsolutePosition
-        local sz = AtkSelectBtn.AbsoluteSize
-        AtkListFrame.Position = UDim2.fromOffset(abs.X, abs.Y + sz.Y + 4)
-        AtkListFrame.Size = UDim2.fromOffset(math.max(sz.X, 160), 150)
-        AtkBackdrop.Visible = true
-        AtkRefreshList()
-    else
-        AtkBackdrop.Visible = false
+local circleDragging = false
+local circleDragInput = nil
+local circleDragStart = nil
+local circleStartPos = nil
+local circleDidMove = false
+
+CircleBtn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        circleDragInput = input
+        circleDragStart = input.Position
+        circleStartPos = CircleBtn.Position
+        circleDidMove = false
+        circleDragging = true
     end
 end)
 
-AtkStompBtn.MouseButton1Click:Connect(function()
-    atkStompOn = not atkStompOn
-    if not atkStompOn then
-        atkStomping = false
-        atkOnTarget = false
-    end
-    AtkUpdateVisuals()
-end)
-
-AtkBuyPanBtn.MouseButton1Click:Connect(function()
-    atkBuyPan = not atkBuyPan
-    AtkUpdateVisuals()
-    if atkBuyPan and atkTracking and not AtkHasPan() then
-        task.spawn(function() pcall(AtkBuyPanNow) end)
+UserInputService.InputChanged:Connect(function(input)
+    if not circleDragging or input ~= circleDragInput then return end
+    local delta = input.Position - circleDragStart
+    if delta.Magnitude > 6 then
+        circleDidMove = true
+        CircleBtn.Position = UDim2.new(circleStartPos.X.Scale, circleStartPos.X.Offset + delta.X, circleStartPos.Y.Scale, circleStartPos.Y.Offset + delta.Y)
+        CircleGlow.Position = UDim2.new(CircleBtn.Position.X.Scale, CircleBtn.Position.X.Offset, CircleBtn.Position.Y.Scale, CircleBtn.Position.Y.Offset - 4)
     end
 end)
 
-Players.PlayerRemoving:Connect(function(other)
-    if atkTarget == other then
-        if atkTracking then AtkStop() end
-        atkTarget = nil
-        AtkSelectBtn.Text = "👤  Chọn Target"
-        AtkSelectBtn.TextColor3 = Themes[TH.currentTheme].text
-        tween(AtkSelectStroke, 0.2, {Color = Themes[TH.currentTheme].elementStroke, Transparency = 0.4})
-        AtkUpdateVisuals()
+UserInputService.InputEnded:Connect(function(input)
+    if not circleDragging or input ~= circleDragInput then return end
+    circleDragging = false
+    circleDragInput = nil
+    if not circleDidMove and not mainOpen then
+        ShowMain()
     end
-    if AtkListFrame.Visible then task.defer(AtkRefreshList) end
+    circleDidMove = false
 end)
 
-Player.CharacterAdded:Connect(function(char)
-    if not atkTracking then return end
-    task.wait(0.4)
-    if not atkTracking then return end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        atkOrgWalk = hum.WalkSpeed
+local closeConfirmOpen = false
+CloseBtn.MouseButton1Click:Connect(function()
+    if closeConfirmOpen then return end
+    closeConfirmOpen = true
+    local confirm = Instance.new("Frame")
+    confirm.Size = UDim2.fromOffset(280, 120)
+    confirm.Position = UDim2.new(0.5, -140, 0.5, -60)
+    confirm.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+    confirm.BorderSizePixel = 0
+    confirm.ZIndex = 2000
+    confirm.Parent = MainGui
+    addCorner(confirm, 10)
+    addStroke(confirm, Color3.fromRGB(212, 175, 55), 1.2, 0.3)
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -20, 0, 28)
+    title.Position = UDim2.new(0, 10, 0, 10)
+    title.BackgroundTransparency = 1
+    title.Text = "Đóng GUI?"
+    title.TextColor3 = Color3.fromRGB(212, 175, 55)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 13
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.ZIndex = 2001
+    title.Parent = confirm
+    local msg = Instance.new("TextLabel")
+    msg.Size = UDim2.new(1, -20, 0, 40)
+    msg.Position = UDim2.new(0, 10, 0, 38)
+    msg.BackgroundTransparency = 1
+    msg.Text = "Bạn có chắc muốn đóng GUI không?"
+    msg.TextColor3 = Color3.fromRGB(200, 200, 210)
+    msg.Font = Enum.Font.Gotham
+    msg.TextSize = 11
+    msg.TextXAlignment = Enum.TextXAlignment.Left
+    msg.TextWrapped = true
+    msg.ZIndex = 2001
+    msg.Parent = confirm
+    local yesBtn = Instance.new("TextButton")
+    yesBtn.Size = UDim2.fromOffset(120, 30)
+    yesBtn.Position = UDim2.new(0, 10, 1, -40)
+    yesBtn.BackgroundColor3 = Color3.fromRGB(220, 70, 70)
+    yesBtn.Text = "Đóng"
+    yesBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    yesBtn.Font = Enum.Font.GothamBold
+    yesBtn.TextSize = 11
+    yesBtn.BorderSizePixel = 0
+    yesBtn.AutoButtonColor = false
+    yesBtn.ZIndex = 2001
+    yesBtn.Parent = confirm
+    addCorner(yesBtn, 6)
+    local noBtn = Instance.new("TextButton")
+    noBtn.Size = UDim2.fromOffset(120, 30)
+    noBtn.Position = UDim2.new(1, -130, 1, -40)
+    noBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+    noBtn.Text = "Hủy"
+    noBtn.TextColor3 = Color3.fromRGB(200, 200, 210)
+    noBtn.Font = Enum.Font.GothamBold
+    noBtn.TextSize = 11
+    noBtn.BorderSizePixel = 0
+    noBtn.AutoButtonColor = false
+    noBtn.ZIndex = 2001
+    noBtn.Parent = confirm
+    addCorner(noBtn, 6)
+    local function closeConfirm()
+        if confirm.Parent then confirm:Destroy() end
+        closeConfirmOpen = false
+    end
+    yesBtn.MouseButton1Click:Connect(function()
+        closeConfirm()
+        antiTeleportActive = false
+        pcall(function() MainGui:Destroy() end)
+        pcall(function() CircleGui:Destroy() end)
+    end)
+    noBtn.MouseButton1Click:Connect(closeConfirm)
+end)
+
+local function makeDraggable(handle, frame, shadows, onMoved)
+    local dragging = false
+    local dragTouchId = nil
+    local dragStart = nil
+    local startPos = nil
+    local function updateDrag(pos)
+        if not dragStart or not startPos then return end
+        local delta = pos - dragStart
+        local newPos = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        frame.Position = newPos
+        for _, s in ipairs(shadows or {}) do s.obj.Position = newPos + s.offset end
+        if onMoved then onMoved(newPos) end
+    end
+    handle.InputBegan:Connect(function(input)
+        if dragging then return end
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true; dragTouchId = nil
+            dragStart = input.Position; startPos = frame.Position
+        elseif input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true; dragTouchId = input
+            dragStart = input.Position; startPos = frame.Position
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if not dragging then return end
+        if dragTouchId == nil and input.UserInputType == Enum.UserInputType.MouseMovement then updateDrag(input.Position)
+        elseif dragTouchId ~= nil and input == dragTouchId then updateDrag(input.Position) end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if not dragging then return end
+        if (dragTouchId == nil and input.UserInputType == Enum.UserInputType.MouseButton1) or (dragTouchId ~= nil and input == dragTouchId) then
+            dragging = false; dragTouchId = nil; dragStart = nil; startPos = nil
+        end
+    end)
+end
+makeDraggable(TitleBar, MainFrame, {{obj = Shadow, offset = UDim2.new(0, 4, 0, 6)}, {obj = Glow, offset = UDim2.new(0, -6, 0, -6)}}, function(newPos)
+    savedMainPos = newPos
+    savedShadowPos = newPos + UDim2.new(0, 4, 0, 6)
+    savedGlowPos = newPos - UDim2.new(0, 6, 0, 6)
+end)
+
+local Hitbox = {
+    sources = {},
+    store = {},
+    order = {"attack", "autohit", "combo", "aim"},
+    GAP = 5,
+    MIN = 4,
+    MAX = 60,
+}
+TH.Hitbox = Hitbox
+
+function Hitbox.setSource(key, on, size, alpha, target)
+    if not key then return end
+    local src = Hitbox.sources[key]
+    if not src then
+        src = {size = 20, alpha = 0}
+        Hitbox.sources[key] = src
+    end
+    src.on = on and true or false
+    if size then src.size = math.clamp(size, Hitbox.MIN, Hitbox.MAX) end
+    if alpha then src.alpha = math.clamp(alpha, 0, 100) end
+    src.target = target
+end
+
+local function hitboxSafeSize(size, dist)
+    if not dist or dist <= 0 then return size end
+    return math.clamp(dist - Hitbox.GAP, math.min(Hitbox.MIN, size), size)
+end
+
+local function hitboxRevert(plr)
+    local rec = Hitbox.store[plr]
+    if not rec then return end
+    Hitbox.store[plr] = nil
+    local hrp = rec.hrp
+    if hrp and hrp.Parent then
         pcall(function()
-            hum.WalkSpeed = 0
-            hum.AutoRotate = false
+            hrp.Size = rec.Size
+            hrp.Transparency = rec.Transparency
+            hrp.Color = rec.Color
+            hrp.Material = rec.Material
+            hrp.CanCollide = rec.CanCollide
         end)
     end
-    AtkStartNoclip(char)
-end)
+end
+
+function Hitbox.revertAll()
+    local list = {}
+    for plr in pairs(Hitbox.store) do table.insert(list, plr) end
+    for _, plr in ipairs(list) do pcall(hitboxRevert, plr) end
+end
+
+local function hitboxApply(plr, size, alpha, myRoot)
+    if not plr or plr == Player then return end
+    local ch = plr.Character
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not hrp then
+        if Hitbox.store[plr] then pcall(hitboxRevert, plr) end
+        return
+    end
+    local hum = ch:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then
+        if Hitbox.store[plr] then pcall(hitboxRevert, plr) end
+        return
+    end
+    local dist = myRoot and (hrp.Position - myRoot.Position).Magnitude or nil
+    local s = hitboxSafeSize(size, dist)
+    local rec = Hitbox.store[plr]
+    if rec and rec.hrp ~= hrp then
+        pcall(hitboxRevert, plr)
+        rec = nil
+    end
+    if not rec then
+        rec = {
+            hrp = hrp,
+            Size = hrp.Size,
+            Transparency = hrp.Transparency,
+            Color = hrp.Color,
+            Material = hrp.Material,
+            CanCollide = hrp.CanCollide,
+        }
+        Hitbox.store[plr] = rec
+    end
+    local vec = Vector3.new(s, s, s)
+    if rec.hrp.Size ~= vec then pcall(function() rec.hrp.Size = vec end) end
+    if rec.hrp.Transparency ~= alpha then pcall(function() rec.hrp.Transparency = alpha end) end
+    if rec.hrp.CanCollide then pcall(function() rec.hrp.CanCollide = false end) end
+end
+
+local function hitboxActive()
+    for _, key in ipairs(Hitbox.order) do
+        local src = Hitbox.sources[key]
+        if src and src.on then return src end
+    end
+    return nil
+end
+
+function Hitbox.sync()
+    local src = hitboxActive()
+    if not src then
+        Hitbox.revertAll()
+        return
+    end
+    local myChar = Player.Character
+    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    local alpha = 1 - (math.clamp(src.alpha, 0, 100) / 100)
+    local target = src.target
+    if type(target) == "function" then
+        local ok, res = pcall(target)
+        target = ok and res or nil
+    end
+    local want = {}
+    if target then
+        if target.Parent and target.Character then want[target] = true end
+    else
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= Player then want[plr] = true end
+        end
+    end
+    for plr in pairs(Hitbox.store) do
+        if not want[plr] then pcall(hitboxRevert, plr) end
+    end
+    for plr in pairs(want) do
+        pcall(hitboxApply, plr, src.size, alpha, myRoot)
+    end
+end
 
 task.spawn(function()
     while true do
-        task.wait(1)
-        if atkTracking then AtkUpdateVisuals() end
+        pcall(Hitbox.sync)
+        task.wait(0.12)
     end
 end)
 
-AtkUpdateVisuals()
+local function ApplyTheme(themeKey)
+    if not Themes[themeKey] then return end
+    TH.currentTheme = themeKey
+    TH._theme = themeKey
+    _G.TeungHeuiTheme = themeKey
+    local t = Themes[themeKey]
 
-table.insert(TH.themeRefreshers, function(t)
-    AtkRow.BackgroundColor3 = t.elementBackground
-    AtkLbl.TextColor3 = atkTracking and t.accent or t.text
-    AtkSelectBtn.BackgroundColor3 = t.elementBackground
-    AtkSelectStroke.Color = atkTarget and t.accent or t.elementStroke
-    AtkDivider.BackgroundColor3 = t.elementStroke
-    AtkSectionHeader.TextColor3 = t.accent
-    AtkListFrame.BackgroundColor3 = t.background
-    AtkListScroll.ScrollBarImageColor3 = t.accent
-    if not atkTracking then AtkStatus.TextColor3 = t.subText end
-end)
+    MainFrame.BackgroundColor3 = t.background
+    MainFrame.BackgroundTransparency = t.backgroundTransparency
+    MainGrad.Color = seq({0, t.backgroundGrad}, {0.5, t.background}, {1, t.backgroundGrad})
+    MainStroke.Color = t.accent
+    Glow.BackgroundColor3 = t.glow
+    GlowGrad.Color = seq({0, t.glow}, {0.5, t.glowAlt}, {1, t.glow})
+    TitleBar.BackgroundColor3 = t.topbar
+    TitleBar.BackgroundTransparency = t.topbarTransparency
+    TitleGrad.Color = seq({0, t.topbar}, {0.5, t.topbarAccent}, {1, t.topbar})
+    TitleCover.BackgroundColor3 = t.topbar
+    TitleCover.BackgroundTransparency = t.topbarTransparency
+    TitleAccentGrad.Color = seq({0, t.background}, {0.3, t.accent}, {0.5, t.accentLight}, {0.7, t.accent}, {1, t.background})
+    TitleText.TextColor3 = t.accent
+    TitleTextGrad.Color = seq({0, t.accentLight}, {0.5, t.accent}, {1, t.accentLight})
 
-table.insert(TH.themeRefreshers, function(t)
-    FightHeader.TextColor3 = t.accent
-    AutoHitRow.BackgroundColor3 = t.elementBackground
-    AutoHitLbl.TextColor3 = autoHitGuiVisible and t.accent or t.text
-    AutoHitLockBtn.BackgroundColor3 = t.elementBackground
-    AutoHitLockBtn.TextColor3 = autoHitLocked and t.accent or t.subText
-    AntiStompRow.BackgroundColor3 = t.elementBackground
-    AntiStompLbl.TextColor3 = t.text
-end)
+    Sidebar.BackgroundColor3 = t.tabBackground
+    Sidebar.BackgroundTransparency = themeKey == "Glass" and 0.55 or 0.35
+    Sidebar.ScrollBarImageColor3 = t.accent
+    SidebarStroke.Color = t.elementStroke
+    ContentArea.BackgroundColor3 = t.background
+    ContentArea.BackgroundTransparency = themeKey == "Glass" and 0.45 or 0.2
+    ContentStroke.Color = t.elementStroke
+
+    for k, d in pairs(MenuButtons) do
+        if d.active then
+            d.btn.BackgroundColor3 = t.accent
+            d.btn.TextColor3 = t.tabSelectedText
+            d.stroke.Color = t.accentLight
+            d.stroke.Transparency = 0
+            d.indicator.BackgroundColor3 = t.accent
+        else
+            d.btn.BackgroundColor3 = t.tabBackground
+            d.btn.TextColor3 = t.text
+            d.stroke.Color = t.elementStroke
+            d.stroke.Transparency = 0.55
+            d.indicator.BackgroundColor3 = t.accent
+        end
+    end
+    for _, p in pairs(Pages) do p.ScrollBarImageColor3 = t.accent end
+
+    for _, sl in ipairs(SliderList) do
+        sl.frame.BackgroundColor3 = t.elementBackground
+        sl.frame.BackgroundTransparency = math.min(1, t.elementTransparency + 0.05)
+        sl.label.TextColor3 = t.subText
+        sl.track.BackgroundColor3 = t.elementStroke
+        sl.fill.BackgroundColor3 = t.accent
+        sl.handle.BackgroundColor3 = t.accentLight
+        sl.handleStroke.Color = t.accent
+        if sl.warnThreshold and sl.getValue() > sl.warnThreshold then
+            sl.valueLabel.TextColor3 = Color3.fromRGB(255, 90, 90)
+            sl.stroke.Color = Color3.fromRGB(255, 90, 90)
+            sl.stroke.Transparency = 0.2
+        else
+            sl.valueLabel.TextColor3 = t.accent
+            sl.stroke.Color = t.elementStroke
+            sl.stroke.Transparency = 0.55
+        end
+    end
+
+    CircleGlow.BackgroundColor3 = t.glow
+    CircleBtn.BackgroundColor3 = t.topbar
+    CircleBtn.TextColor3 = t.accent
+    CircleBtnGrad.Color = seq({0, t.topbarAccent}, {1, t.topbar})
+    CircleStroke.Color = t.accent
+
+    local existingBlur = Lighting:FindFirstChild("TeungHeuiBlur")
+    if t.blur then
+        if not existingBlur then
+            local blur = Instance.new("BlurEffect")
+            blur.Name = "TeungHeuiBlur"
+            blur.Size = 14
+            blur.Parent = Lighting
+        end
+    else
+        if existingBlur then existingBlur:Destroy() end
+    end
+
+    for _, fn in ipairs(TH.themeRefreshers) do
+        pcall(fn, t)
+    end
+end
+TH.ApplyTheme = ApplyTheme
+
+CreateMenuButton("Trang chủ", "Home")
+CreateMenuButton("Fight", "Fight")
+CreateMenuButton("AIM/COMBO", "Aim")
+CreateMenuButton("ESP", "Esp")
+CreateMenuButton("Farm", "Farm")
+CreateMenuButton("OP", "Op")
+CreateMenuButton("Tùy chỉnh", "Customize")
