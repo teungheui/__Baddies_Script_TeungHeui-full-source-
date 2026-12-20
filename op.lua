@@ -33,7 +33,7 @@ OpStatus.TextSize = 10
 OpStatus.TextXAlignment = Enum.TextXAlignment.Left
 OpStatus.ZIndex = 5
 OpStatus.Parent = OpPage
-OpStatus.LayoutOrder = 2
+OpStatus.LayoutOrder = 4
 
 local OpLoveRow = Instance.new("Frame")
 OpLoveRow.Size = UDim2.new(1, 0, 0, 34)
