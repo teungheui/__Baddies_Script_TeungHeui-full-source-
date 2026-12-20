@@ -134,7 +134,7 @@ local function createEspForPlayer(plr)
             nameLbl.BackgroundTransparency = 1
             nameLbl.Text = plr.DisplayName
             nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-            nameLbl.TextTransparency = 0.6
+            nameLbl.TextTransparency = 1
             nameLbl.TextStrokeTransparency = 1
             nameLbl.Font = Enum.Font.GothamBold
             nameLbl.TextSize = 14
@@ -152,7 +152,7 @@ local function createEspForPlayer(plr)
             pvpLbl.BackgroundTransparency = 1
             pvpLbl.Text = ""
             pvpLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
-            pvpLbl.TextTransparency = 0.6
+            pvpLbl.TextTransparency = 1
             pvpLbl.TextStrokeTransparency = 0
             pvpLbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
             pvpLbl.Font = Enum.Font.GothamBold
