@@ -233,7 +233,7 @@ local function CreateCircleButton(parent, name, pos, hoverColor, symbol)
     btn.TextSize = 12
     btn.BorderSizePixel = 0
     btn.AutoButtonColor = false
-    btn.ZIndex = 4
+    btn.ZIndex = 6
     btn.Parent = parent
     addCorner(btn, 999)
     local s = addStroke(btn, Color3.fromRGB(55, 55, 63), 1, 0.4)
@@ -767,6 +767,10 @@ local function ShowMain()
 end
 TH.HideMain = HideMain
 TH.ShowMain = ShowMain
+
+MinimizeBtn.MouseButton1Click:Connect(function()
+    HideMain()
+end)
 
 local circleDragging = false
 local circleDragInput = nil
