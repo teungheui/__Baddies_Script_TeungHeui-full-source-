@@ -22,13 +22,24 @@ local autoAttackGuiAlpha = 5
 
 local function setSliderEnabled(slider, enabled)
     if not slider or not slider.frame then return end
+    slider._disabled = not enabled
     slider.frame.Active = enabled
     for _, d in ipairs(slider.frame:GetDescendants()) do
-        if d:IsA("GuiButton") then d.Active = enabled end
-    end
-    for _, d in ipairs(slider.frame:GetDescendants()) do
+        if d:IsA("GuiButton") then
+            d.Active = enabled
+            d.Selectable = enabled
+        end
         if d:IsA("TextLabel") then
             d.TextTransparency = enabled and 0 or 0.6
+        end
+    end
+    for _, key in ipairs({"knob", "fill", "track", "bar", "handle"}) do
+        local part = slider[key]
+        if part and part:IsA("GuiObject") then
+            part.Active = enabled
+            for _, d in ipairs(part:GetDescendants()) do
+                if d:IsA("GuiButton") then d.Active = enabled end
+            end
         end
     end
 end
@@ -148,6 +159,10 @@ local autoHitHubFrame = nil
 local autoHitHubBtn = nil
 local autoHitHubStroke = nil
 local savedAutoHitPos = UDim2.new(0.5, -50, 0.5, -22)
+local isDraggingHub = false
+
+local autoAttackSizeSlider
+local autoAttackAlphaSlider
 
 local function UpdateAutoHitVisuals()
     if autoHitGuiVisible then
@@ -161,6 +176,8 @@ local function UpdateAutoHitVisuals()
     end
     AutoHitLockBtn.Text = autoHitLocked and "🔒" or "🔓"
     AutoHitLockBtn.TextColor3 = autoHitLocked and tFight.accent or tFight.subText
+    if autoAttackSizeSlider then setSliderEnabled(autoAttackSizeSlider, not autoHitLocked) end
+    if autoAttackAlphaSlider then setSliderEnabled(autoAttackAlphaSlider, not autoHitLocked) end
 end
 
 local function SyncHub()
@@ -249,6 +266,11 @@ local function CreateAutoHitGui()
             startPos = frame.Position
             didMove = false
             dragging = not autoHitLocked
+            if dragging then
+                isDraggingHub = true
+                if autoAttackSizeSlider then setSliderEnabled(autoAttackSizeSlider, false) end
+                if autoAttackAlphaSlider then setSliderEnabled(autoAttackAlphaSlider, false) end
+            end
         end
     end)
 
@@ -268,6 +290,11 @@ local function CreateAutoHitGui()
             local wasClick = not didMove
             dragging = false
             dragInput = nil
+            if isDraggingHub then
+                isDraggingHub = false
+                if autoAttackSizeSlider then setSliderEnabled(autoAttackSizeSlider, not autoHitLocked) end
+                if autoAttackAlphaSlider then setSliderEnabled(autoAttackAlphaSlider, not autoHitLocked) end
+            end
             if wasClick and autoHitLocked then
                 autoHitEnabled = not autoHitEnabled
                 SyncHub()
@@ -293,7 +320,7 @@ task.spawn(function()
     end
 end)
 
-local autoAttackSizeSlider = TH.CreateSlider({
+autoAttackSizeSlider = TH.CreateSlider({
     parent = FightPage,
     name = "Size GUI (Auto Attack)",
     min = 60, max = 200, default = autoAttackGuiSize, decimals = 0,
@@ -307,7 +334,7 @@ local autoAttackSizeSlider = TH.CreateSlider({
 autoAttackSizeSlider.frame.LayoutOrder = 3
 autoAttackSizeSlider.frame.Visible = autoHitGuiVisible
 
-local autoAttackAlphaSlider = TH.CreateSlider({
+autoAttackAlphaSlider = TH.CreateSlider({
     parent = FightPage,
     name = "Độ đậm GUI (Auto Attack)",
     min = 0, max = 100, default = autoAttackGuiAlpha, decimals = 0, suffix = "%",
@@ -320,6 +347,9 @@ local autoAttackAlphaSlider = TH.CreateSlider({
 })
 autoAttackAlphaSlider.frame.LayoutOrder = 4
 autoAttackAlphaSlider.frame.Visible = autoHitGuiVisible
+
+setSliderEnabled(autoAttackSizeSlider, not autoHitLocked)
+setSliderEnabled(autoAttackAlphaSlider, not autoHitLocked)
 
 AutoHitSwitch.MouseButton1Click:Connect(function()
     autoHitGuiVisible = not autoHitGuiVisible
