@@ -13,7 +13,7 @@ local tOp = Themes[TH.currentTheme]
 local OpHeader = Instance.new("TextLabel")
 OpHeader.Size = UDim2.new(1, 0, 0, 20)
 OpHeader.BackgroundTransparency = 1
-OpHeader.Text = "🧪  OP"
+OpHeader.Text = "💎  OP"
 OpHeader.TextColor3 = tOp.accent
 OpHeader.Font = Enum.Font.GothamBold
 OpHeader.TextSize = 12
@@ -21,20 +21,6 @@ OpHeader.TextXAlignment = Enum.TextXAlignment.Left
 OpHeader.ZIndex = 5
 OpHeader.Parent = OpPage
 OpHeader.LayoutOrder = 1
-
-local OpDesc = Instance.new("TextLabel")
-OpDesc.Size = UDim2.new(1, 0, 0, 28)
-OpDesc.BackgroundTransparency = 1
-OpDesc.Text = "Bấm 1 lần để lấy Loveboard. Script tự quét và tự trang bị lại sau khi respawn."
-OpDesc.TextColor3 = tOp.subText
-OpDesc.Font = Enum.Font.Gotham
-OpDesc.TextSize = 9
-OpDesc.TextWrapped = true
-OpDesc.TextXAlignment = Enum.TextXAlignment.Left
-OpDesc.TextYAlignment = Enum.TextYAlignment.Top
-OpDesc.ZIndex = 5
-OpDesc.Parent = OpPage
-OpDesc.LayoutOrder = 2
 
 local OpLoveRow = Instance.new("Frame")
 OpLoveRow.Size = UDim2.new(1, 0, 0, 34)
@@ -59,19 +45,6 @@ OpLoveBtn.AutoButtonColor = false
 OpLoveBtn.ZIndex = 6
 OpLoveBtn.Parent = OpLoveRow
 
-local OpStatus = Instance.new("TextLabel")
-OpStatus.Size = UDim2.new(1, 0, 0, 14)
-OpStatus.BackgroundTransparency = 1
-OpStatus.Text = "Trạng thái: chưa lấy"
-OpStatus.TextColor3 = tOp.subText
-OpStatus.Font = Enum.Font.Gotham
-OpStatus.TextSize = 9
-OpStatus.TextXAlignment = Enum.TextXAlignment.Left
-OpStatus.ZIndex = 5
-OpStatus.Parent = OpPage
-OpStatus.LayoutOrder = 4
-
--- ==================== LOVEBOARD SOURCE (giữ nguyên) ====================
 local function RunLoveboard()
 local __Players = game:GetService("Players")
 local __RunService = game:GetService("RunService")
@@ -1336,25 +1309,24 @@ task.spawn(function()
     end
 end)
 end
--- ==================== END LOVEBOARD SOURCE ====================
 
 local loveboardLoaded = false
 
 OpLoveBtn.MouseButton1Click:Connect(function()
     if loveboardLoaded then
-        OpStatus.Text = "Trạng thái: đã lấy Loveboard rồi"
+        OpStatus.Text = "Đã lấy Loveboard rồi"
         OpStatus.TextColor3 = tOp.accent
         return
     end
     loveboardLoaded = true
     tween(OpLoveRow, 0.15, {BackgroundTransparency = 0.1})
     tween(OpLoveStroke, 0.15, {Color = tOp.accent, Transparency = 0})
-    OpStatus.Text = "Trạng thái: đang lấy Loveboard..."
+    OpStatus.Text = "Đang lấy Loveboard..."
     OpStatus.TextColor3 = tOp.accent
     task.spawn(function()
         local ok, err = pcall(RunLoveboard)
         if ok then
-            OpStatus.Text = "Trạng thái: đã chạy Loveboard ✔"
+            OpStatus.Text = "Đã chạy Loveboard ✔"
             OpStatus.TextColor3 = tOp.accent
         else
             loveboardLoaded = false
