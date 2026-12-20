@@ -26,17 +26,6 @@ setLO(EspHeader, 1)
 local EspState = TH.esp.EspState
 local EspContainers = {}
 local PvpLabels = {}
-local EspStrokeThickness = 2
-
-local function addStrokeToLbl(lbl, thickness)
-    local s = Instance.new("UIStroke")
-    s.Color = Color3.fromRGB(0, 0, 0)
-    s.Thickness = thickness
-    s.Transparency = 0
-    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-    s.Parent = lbl
-    return s
-end
 
 local function GetPvpState(plr)
     local CharactersFolder = workspace:FindFirstChild("Characters")
@@ -147,14 +136,12 @@ local function createEspForPlayer(plr)
             nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
             nameLbl.TextStrokeTransparency = 1
             nameLbl.Font = Enum.Font.GothamBold
-            nameLbl.TextSize = 16
+            nameLbl.TextSize = 14
             nameLbl.ZIndex = 10
             nameLbl.LayoutOrder = 1
             nameLbl.Parent = nameRow
-            local nameStroke = addStrokeToLbl(nameLbl, EspStrokeThickness)
             PvpLabels[plr] = PvpLabels[plr] or {}
             PvpLabels[plr].nameLabel = nameLbl
-            PvpLabels[plr].nameStroke = nameStroke
         end
 
         if EspState.Pvp then
@@ -164,16 +151,15 @@ local function createEspForPlayer(plr)
             pvpLbl.BackgroundTransparency = 1
             pvpLbl.Text = ""
             pvpLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
-            pvpLbl.TextStrokeTransparency = 1
+            pvpLbl.TextStrokeTransparency = 0
+            pvpLbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
             pvpLbl.Font = Enum.Font.GothamBold
-            pvpLbl.TextSize = 16
+            pvpLbl.TextSize = 14
             pvpLbl.ZIndex = 10
             pvpLbl.LayoutOrder = 2
             pvpLbl.Parent = nameRow
-            local pvpStroke = addStrokeToLbl(pvpLbl, EspStrokeThickness)
             PvpLabels[plr] = PvpLabels[plr] or {}
             PvpLabels[plr].pvpLabel = pvpLbl
-            PvpLabels[plr].pvpStroke = pvpStroke
         end
 
         if EspState.Health and hum then
@@ -343,20 +329,6 @@ for _, def in ipairs(EspToggleDefs) do
         end
     end)
 end
-
-local StrokeSlider = TH.CreateSlider({
-    parent = EspPage,
-    name = "Độ đậm chữ ESP Tên",
-    min = 0, max = 5, default = EspStrokeThickness, decimals = 1,
-    callback = function(v)
-        EspStrokeThickness = v
-        for _, data in pairs(PvpLabels) do
-            if data.nameStroke and data.nameStroke.Parent then data.nameStroke.Thickness = v end
-            if data.pvpStroke and data.pvpStroke.Parent then data.pvpStroke.Thickness = v end
-        end
-    end,
-})
-setLO(StrokeSlider.frame, 8)
 
 Players.PlayerAdded:Connect(function(plr)
     plr.CharacterAdded:Connect(function()
