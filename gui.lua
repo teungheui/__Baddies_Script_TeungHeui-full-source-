@@ -614,7 +614,7 @@ TH.CreateSlider = CreateSlider
 local CircleGlow = Instance.new("Frame")
 CircleGlow.Size = UDim2.new(0, 52, 0, 52)
 CircleGlow.AnchorPoint = Vector2.new(0.5, 0)
-CircleGlow.Position = UDim2.new(0.5, -4, 0, 12)
+CircleGlow.Position = UDim2.new(0.5, 0, 0, 12)
 CircleGlow.BackgroundColor3 = Color3.fromRGB(212, 175, 55)
 CircleGlow.BackgroundTransparency = 0.82
 CircleGlow.BorderSizePixel = 0
@@ -729,11 +729,9 @@ local function HideMain()
         MainFrame.Visible = false
         Shadow.Visible = false
         Glow.Visible = false
-        CircleBtn.Size = UDim2.new(0, 0, 0, 0)
-        CircleGlow.Size = UDim2.new(0, 0, 0, 0)
+        CircleBtn.Size = UDim2.new(0, 44, 0, 44)
+        CircleGlow.Size = UDim2.new(0, 52, 0, 52)
         CircleGlow.BackgroundTransparency = 0.82
-        tween(CircleBtn, 0.45, {Size = UDim2.new(0, 44, 0, 44)}, Enum.EasingStyle.Back)
-        tween(CircleGlow, 0.45, {Size = UDim2.new(0, 52, 0, 52)}, Enum.EasingStyle.Back)
     end)
 end
 local function ShowMain()
@@ -792,7 +790,7 @@ UserInputService.InputChanged:Connect(function(input)
     if delta.Magnitude > 6 then
         circleDidMove = true
         CircleBtn.Position = UDim2.new(circleStartPos.X.Scale, circleStartPos.X.Offset + delta.X, circleStartPos.Y.Scale, circleStartPos.Y.Offset + delta.Y)
-        CircleGlow.Position = UDim2.new(CircleBtn.Position.X.Scale, CircleBtn.Position.X.Offset - 4, CircleBtn.Position.Y.Scale, CircleBtn.Position.Y.Offset - 4)
+        CircleGlow.Position = UDim2.new(CircleBtn.Position.X.Scale, CircleBtn.Position.X.Offset, CircleBtn.Position.Y.Scale, CircleBtn.Position.Y.Offset - 4)
     end
 end)
 
@@ -800,6 +798,10 @@ UserInputService.InputEnded:Connect(function(input)
     if not circleDragging or input ~= circleDragInput then return end
     circleDragging = false
     circleDragInput = nil
+    if not circleDidMove and not mainOpen then
+        ShowMain()
+    end
+    circleDidMove = false
 end)
 
 CircleBtn.MouseButton1Click:Connect(function()
