@@ -282,7 +282,7 @@ for _, def in ipairs(EspToggleDefs) do
     lbl.BackgroundTransparency = 1
     lbl.Text = def.label
     lbl.TextColor3 = tEsp.accent
-    lbl.Font = Enum.Font.Gotham
+    lbl.Font = Enum.Font.GothamBold
     lbl.TextSize = 10
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.ZIndex = 6
