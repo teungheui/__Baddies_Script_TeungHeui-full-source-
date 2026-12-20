@@ -1,13 +1,11 @@
-local TH = getgenv().TeungHeui
-assert(TH and TH.MainGui, "")
+local genv = (typeof(getgenv) == "function" and getgenv()) or _G
+if not genv.TeungHeui then genv.TeungHeui = {} end
+local TH = genv.TeungHeui
 
-local Players = TH.Players
-local TweenService = TH.TweenService
-local Themes = TH.Themes
-local tween = TH.tween
-local addCorner = TH.addCorner
-local addStroke = TH.addStroke
-local PlayerGui = TH.PlayerGui
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
 
 for _, g in ipairs(PlayerGui:GetChildren()) do
     if g.Name == "TeungHeuiLoadOverlay" then g:Destroy() end
@@ -21,11 +19,9 @@ LoadGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 LoadGui.DisplayOrder = 999999
 LoadGui.Parent = PlayerGui
 
-local tLoad = Themes[TH.currentTheme]
-
 local Backdrop = Instance.new("Frame")
 Backdrop.Size = UDim2.new(1, 0, 1, 0)
-Backdrop.BackgroundColor3 = tLoad.background
+Backdrop.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
 Backdrop.BackgroundTransparency = 0
 Backdrop.BorderSizePixel = 0
 Backdrop.ZIndex = 1
@@ -33,9 +29,9 @@ Backdrop.Parent = LoadGui
 
 local BackdropGrad = Instance.new("UIGradient")
 BackdropGrad.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, tLoad.backgroundGrad),
-    ColorSequenceKeypoint.new(0.5, tLoad.background),
-    ColorSequenceKeypoint.new(1, tLoad.backgroundGrad),
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 20, 26)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(10, 10, 12)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 20, 26)),
 })
 BackdropGrad.Rotation = 135
 BackdropGrad.Parent = Backdrop
@@ -43,17 +39,19 @@ BackdropGrad.Parent = Backdrop
 local Glow = Instance.new("Frame")
 Glow.Size = UDim2.new(0, 520, 0, 220)
 Glow.Position = UDim2.new(0.5, -260, 0.5, -110)
-Glow.BackgroundColor3 = tLoad.glow
+Glow.BackgroundColor3 = Color3.fromRGB(212, 175, 55)
 Glow.BackgroundTransparency = 0.92
 Glow.BorderSizePixel = 0
 Glow.ZIndex = 2
 Glow.Parent = LoadGui
-addCorner(Glow, 24)
+local GlowCorner = Instance.new("UICorner")
+GlowCorner.CornerRadius = UDim.new(0, 24)
+GlowCorner.Parent = Glow
 local GlowGrad = Instance.new("UIGradient")
 GlowGrad.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, tLoad.glow),
-    ColorSequenceKeypoint.new(0.5, tLoad.glowAlt),
-    ColorSequenceKeypoint.new(1, tLoad.glow),
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(212, 175, 55)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(140, 90, 200)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(212, 175, 55)),
 })
 GlowGrad.Rotation = 45
 GlowGrad.Parent = Glow
@@ -61,20 +59,27 @@ GlowGrad.Parent = Glow
 local Panel = Instance.new("Frame")
 Panel.Size = UDim2.new(0, 500, 0, 200)
 Panel.Position = UDim2.new(0.5, -250, 0.5, -100)
-Panel.BackgroundColor3 = tLoad.elementBackground
+Panel.BackgroundColor3 = Color3.fromRGB(24, 24, 29)
 Panel.BackgroundTransparency = 0.05
 Panel.BorderSizePixel = 0
 Panel.ZIndex = 3
 Panel.Parent = LoadGui
-addCorner(Panel, 18)
-local PanelStroke = addStroke(Panel, tLoad.accent, 1.5, 0.3)
+local PanelCorner = Instance.new("UICorner")
+PanelCorner.CornerRadius = UDim.new(0, 18)
+PanelCorner.Parent = Panel
+local PanelStroke = Instance.new("UIStroke")
+PanelStroke.Color = Color3.fromRGB(212, 175, 55)
+PanelStroke.Thickness = 1.5
+PanelStroke.Transparency = 0.3
+PanelStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+PanelStroke.Parent = Panel
 
 local Title = Instance.new("TextLabel")
 Title.Size = UDim2.new(1, -40, 0, 34)
 Title.Position = UDim2.new(0, 20, 0, 18)
 Title.BackgroundTransparency = 1
 Title.Text = "Teh Community"
-Title.TextColor3 = tLoad.accent
+Title.TextColor3 = Color3.fromRGB(212, 175, 55)
 Title.Font = Enum.Font.GothamBold
 Title.TextSize = 22
 Title.TextXAlignment = Enum.TextXAlignment.Left
@@ -86,7 +91,7 @@ SubTitle.Size = UDim2.new(1, -40, 0, 18)
 SubTitle.Position = UDim2.new(0, 20, 0, 50)
 SubTitle.BackgroundTransparency = 1
 SubTitle.Text = "Đang khởi tạo..."
-SubTitle.TextColor3 = tLoad.subText
+SubTitle.TextColor3 = Color3.fromRGB(155, 155, 165)
 SubTitle.Font = Enum.Font.Gotham
 SubTitle.TextSize = 11
 SubTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -98,7 +103,7 @@ FileLabel.Size = UDim2.new(1, -110, 0, 20)
 FileLabel.Position = UDim2.new(0, 20, 0, 86)
 FileLabel.BackgroundTransparency = 1
 FileLabel.Text = "Đang tải: —"
-FileLabel.TextColor3 = tLoad.text
+FileLabel.TextColor3 = Color3.fromRGB(245, 245, 248)
 FileLabel.Font = Enum.Font.GothamBold
 FileLabel.TextSize = 12
 FileLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -110,7 +115,7 @@ PercentLabel.Size = UDim2.new(0, 80, 0, 20)
 PercentLabel.Position = UDim2.new(1, -100, 0, 86)
 PercentLabel.BackgroundTransparency = 1
 PercentLabel.Text = "0%"
-PercentLabel.TextColor3 = tLoad.accent
+PercentLabel.TextColor3 = Color3.fromRGB(212, 175, 55)
 PercentLabel.Font = Enum.Font.GothamBold
 PercentLabel.TextSize = 12
 PercentLabel.TextXAlignment = Enum.TextXAlignment.Right
@@ -120,23 +125,27 @@ PercentLabel.Parent = Panel
 local BarBg = Instance.new("Frame")
 BarBg.Size = UDim2.new(1, -40, 0, 8)
 BarBg.Position = UDim2.new(0, 20, 0, 116)
-BarBg.BackgroundColor3 = tLoad.elementStroke
+BarBg.BackgroundColor3 = Color3.fromRGB(55, 55, 63)
 BarBg.BorderSizePixel = 0
 BarBg.ZIndex = 4
 BarBg.Parent = Panel
-addCorner(BarBg, 4)
+local BarBgCorner = Instance.new("UICorner")
+BarBgCorner.CornerRadius = UDim.new(0, 4)
+BarBgCorner.Parent = BarBg
 
 local BarFill = Instance.new("Frame")
 BarFill.Size = UDim2.new(0, 0, 1, 0)
-BarFill.BackgroundColor3 = tLoad.accent
+BarFill.BackgroundColor3 = Color3.fromRGB(212, 175, 55)
 BarFill.BorderSizePixel = 0
 BarFill.ZIndex = 5
 BarFill.Parent = BarBg
-addCorner(BarFill, 4)
+local BarFillCorner = Instance.new("UICorner")
+BarFillCorner.CornerRadius = UDim.new(0, 4)
+BarFillCorner.Parent = BarFill
 local BarFillGrad = Instance.new("UIGradient")
 BarFillGrad.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, tLoad.accentLight),
-    ColorSequenceKeypoint.new(1, tLoad.accent),
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 215, 120)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(212, 175, 55)),
 })
 BarFillGrad.Parent = BarFill
 
@@ -145,7 +154,7 @@ StatusLabel.Size = UDim2.new(1, -40, 0, 18)
 StatusLabel.Position = UDim2.new(0, 20, 0, 140)
 StatusLabel.BackgroundTransparency = 1
 StatusLabel.Text = "Vui lòng chờ..."
-StatusLabel.TextColor3 = tLoad.subText
+StatusLabel.TextColor3 = Color3.fromRGB(155, 155, 165)
 StatusLabel.Font = Enum.Font.Gotham
 StatusLabel.TextSize = 10
 StatusLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -155,11 +164,13 @@ StatusLabel.Parent = Panel
 local Spinner = Instance.new("Frame")
 Spinner.Size = UDim2.new(0, 10, 0, 10)
 Spinner.Position = UDim2.new(1, -30, 0, 144)
-Spinner.BackgroundColor3 = tLoad.accent
+Spinner.BackgroundColor3 = Color3.fromRGB(212, 175, 55)
 Spinner.BorderSizePixel = 0
 Spinner.ZIndex = 4
 Spinner.Parent = Panel
-addCorner(Spinner, 5)
+local SpinnerCorner = Instance.new("UICorner")
+SpinnerCorner.CornerRadius = UDim.new(0, 5)
+SpinnerCorner.Parent = Spinner
 
 task.spawn(function()
     while LoadGui.Parent do
@@ -187,7 +198,7 @@ TH.Load.state = LoadState
 
 function TH.Load.setStatus(text, color)
     StatusLabel.Text = text
-    StatusLabel.TextColor3 = color or Themes[TH.currentTheme].subText
+    StatusLabel.TextColor3 = color or Color3.fromRGB(155, 155, 165)
 end
 
 function TH.Load.setFile(name)
@@ -237,7 +248,7 @@ function TH.Load.finish()
     if LoadGui.Parent then LoadGui:Destroy() end
 end
 
-table.insert(TH.themeRefreshers, function(t)
+TH.Load.setTheme = function(t)
     Backdrop.BackgroundColor3 = t.background
     BackdropGrad.Color = ColorSequence.new({
         ColorSequenceKeypoint.new(0, t.backgroundGrad),
@@ -264,4 +275,4 @@ table.insert(TH.themeRefreshers, function(t)
     })
     StatusLabel.TextColor3 = t.subText
     Spinner.BackgroundColor3 = t.accent
-end)
+end
