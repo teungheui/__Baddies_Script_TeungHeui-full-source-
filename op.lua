@@ -69,7 +69,7 @@ OpLoveContent.Parent = OpLoveBtn
 
 local OpLoveIcon = Instance.new("ImageLabel")
 OpLoveIcon.Size = UDim2.new(0, 20, 0, 20)
-OpLoveIcon.Position = UDim2.new(0, 0, 0.5, -10)
+OpLoveIcon.Position = UDim2.new(0, 0, -0.8, -10)
 OpLoveIcon.AnchorPoint = Vector2.new(0, 0.5)
 OpLoveIcon.BackgroundTransparency = 1
 OpLoveIcon.Image = "rbxassetid://18208773981"
