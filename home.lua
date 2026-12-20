@@ -9,6 +9,8 @@ local addCorner = TH.addCorner
 local addStroke = TH.addStroke
 local Version = TH.Version
 
+local MarketplaceService = game:GetService("MarketplaceService")
+
 local HomePage = TH.CreatePage("Home")
 local t0 = Themes[TH.currentTheme]
 
@@ -116,8 +118,8 @@ local function CreateStatusRow(labelText, valueText)
 end
 
 CreateStatusRow("Phiên bản", Version)
-CreateStatusRow("Anti-cheat", "🟢")
-CreateStatusRow("Anti-teleport", "🔴")
+CreateStatusRow("Updated On", "20-12-2026")
+CreateStatusRow("Admin", "TeungHeui🌻")
 
 local GameHeader = Instance.new("TextLabel")
 GameHeader.Size = UDim2.new(1, 0, 0, 18)
@@ -133,7 +135,7 @@ GameHeader.Parent = HomePage
 local GameNameLabel = Instance.new("TextLabel")
 GameNameLabel.Size = UDim2.new(1, 0, 0, 20)
 GameNameLabel.BackgroundTransparency = 1
-GameNameLabel.Text = "🎮  Baddies💅🏻"
+GameNameLabel.Text = "🎮  Đang quét..."
 GameNameLabel.TextColor3 = t0.text
 GameNameLabel.Font = Enum.Font.GothamBold
 GameNameLabel.TextSize = 11
@@ -141,10 +143,33 @@ GameNameLabel.TextXAlignment = Enum.TextXAlignment.Left
 GameNameLabel.ZIndex = 5
 GameNameLabel.Parent = HomePage
 
+task.spawn(function()
+    local ok, info = pcall(function()
+        return MarketplaceService:GetProductInfo(game.PlaceId, Enum.InfoType.Asset)
+    end)
+    if ok and info and info.Name and info.Name ~= "" then
+        GameNameLabel.Text = "🎮  " .. info.Name
+    elseif game.Name ~= "" then
+        GameNameLabel.Text = "🎮  " .. game.Name
+    else
+        GameNameLabel.Text = "🎮  Baddies 💅🏻"
+    end
+end)
+
 CreateStatusRow("Place ID", tostring(game.PlaceId))
 CreateStatusRow("Người chơi trực tuyến", tostring(#Players:GetPlayers()))
 local _, TimeLabel = CreateStatusRow("Thời gian hiện tại", "")
 TimeLabel.Text = os.date("%H:%M:%S")
+
+task.spawn(function()
+    while task.wait(1) do
+        if TimeLabel and TimeLabel.Parent then
+            TimeLabel.Text = os.date("%H:%M:%S")
+        else
+            break
+        end
+    end
+end)
 
 table.insert(TH.themeRefreshers, function(t)
     StatusHeader.TextColor3 = t.accent
@@ -162,7 +187,9 @@ table.insert(TH.themeRefreshers, function(t)
         r.value.TextColor3 = t.accent
     end
     GameNameLabel.TextColor3 = t.text
-    HotkeyHint.TextColor3 = t.subText
+    if HotkeyHint then
+        HotkeyHint.TextColor3 = t.subText
+    end
 end)
 
 TH.SetActivePage("Home")
