@@ -642,13 +642,14 @@ local CircleStroke = addStroke(CircleBtn, Color3.fromRGB(212, 175, 55), 1.5, 0.1
 local CircleBtnGrad = addGradient(CircleBtn, seq({0, Color3.fromRGB(30, 26, 20)}, {1, Color3.fromRGB(16, 16, 20)}), 135)
 
 local CircleImg = Instance.new("ImageLabel")
-CircleImg.Size = UDim2.new(1, 0, 1, 0)
-CircleImg.Position = UDim2.new(0, 0, 0, 0)
+CircleImg.Size = UDim2.new(1, -4, 1, -4)
+CircleImg.Position = UDim2.new(0, 2, 0, 2)
 CircleImg.BackgroundTransparency = 1
 CircleImg.Image = ""
 CircleImg.ScaleType = Enum.ScaleType.Crop
 CircleImg.ZIndex = 3
 CircleImg.Parent = CircleBtn
+addCorner(CircleImg, 999)
 
 do
     local url = "https://cdn.upanhlaylink.com/i/RZ1wIk6t.jpg"
@@ -685,10 +686,6 @@ TH.CircleBtn = CircleBtn
 TH.CircleStroke = CircleStroke
 TH.CircleBtnGrad = CircleBtnGrad
 
-local CIRCLE_CENTER_Y = 38
-local TARGET_MAIN = UDim2.new(0.5, -OpenSize.X.Offset / 2, 0, CIRCLE_CENTER_Y - OpenSize.Y.Offset / 2)
-local TARGET_SHADOW = TARGET_MAIN
-local TARGET_GLOW = UDim2.new(0.5, -(OpenSize.X.Offset + 12) / 2, 0, CIRCLE_CENTER_Y - (OpenSize.Y.Offset + 12) / 2)
 local savedMainPos = StartPos
 local savedShadowPos = StartPos + UDim2.new(0, 4, 0, 6)
 local savedGlowPos = StartPos - UDim2.new(0, 6, 0, 6)
@@ -702,6 +699,12 @@ local function HideMain()
     savedMainPos = MainFrame.Position
     savedShadowPos = Shadow.Position
     savedGlowPos = Glow.Position
+
+    CircleBtn.Visible = true
+    CircleGlow.Visible = true
+    CircleBtn.Size = UDim2.new(0, 44, 0, 44)
+    CircleGlow.Size = UDim2.new(0, 52, 0, 52)
+    CircleGlow.BackgroundTransparency = 0.82
 
     local circleAbs = CircleBtn.AbsolutePosition
     local circleSize = CircleBtn.AbsoluteSize
@@ -726,8 +729,6 @@ local function HideMain()
         MainFrame.Visible = false
         Shadow.Visible = false
         Glow.Visible = false
-        CircleBtn.Visible = true
-        CircleGlow.Visible = true
         CircleBtn.Size = UDim2.new(0, 0, 0, 0)
         CircleGlow.Size = UDim2.new(0, 0, 0, 0)
         CircleGlow.BackgroundTransparency = 0.82
@@ -740,9 +741,6 @@ local function ShowMain()
     mainOpen = true
     TH.mainOpen = true
 
-    CircleBtn.Visible = false
-    CircleGlow.Visible = false
-
     local circleAbs = CircleBtn.AbsolutePosition
     local circleSize = CircleBtn.AbsoluteSize
     local cx = circleAbs.X + circleSize.X / 2
@@ -751,6 +749,9 @@ local function ShowMain()
     local mainH = MainFrame.AbsoluteSize.Y
     local fromMain = UDim2.fromOffset(cx - mainW / 2, cy - mainH / 2)
     local fromGlow = UDim2.fromOffset(cx - (mainW + 12) / 2, cy - (mainH + 12) / 2)
+
+    CircleBtn.Visible = false
+    CircleGlow.Visible = false
 
     MainFrame.Position = fromMain
     Shadow.Position = fromMain
@@ -885,7 +886,7 @@ CloseBtn.MouseButton1Click:Connect(function()
     noBtn.MouseButton1Click:Connect(closeConfirm)
 end)
 
-local function makeDraggable(handle, frame, shadows)
+local function makeDraggable(handle, frame, shadows, onMoved)
     local dragging = false
     local dragTouchId = nil
     local dragStart = nil
@@ -896,6 +897,7 @@ local function makeDraggable(handle, frame, shadows)
         local newPos = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
         frame.Position = newPos
         for _, s in ipairs(shadows or {}) do s.obj.Position = newPos + s.offset end
+        if onMoved then onMoved(newPos) end
     end
     handle.InputBegan:Connect(function(input)
         if dragging then return end
@@ -919,7 +921,11 @@ local function makeDraggable(handle, frame, shadows)
         end
     end)
 end
-makeDraggable(TitleBar, MainFrame, {{obj = Shadow, offset = UDim2.new(0, 4, 0, 6)}, {obj = Glow, offset = UDim2.new(0, -6, 0, -6)}})
+makeDraggable(TitleBar, MainFrame, {{obj = Shadow, offset = UDim2.new(0, 4, 0, 6)}, {obj = Glow, offset = UDim2.new(0, -6, 0, -6)}}, function(newPos)
+    savedMainPos = newPos
+    savedShadowPos = newPos + UDim2.new(0, 4, 0, 6)
+    savedGlowPos = newPos - UDim2.new(0, 6, 0, 6)
+end)
 
 local Hitbox = {
     sources = {},
