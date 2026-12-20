@@ -78,7 +78,7 @@ OpLoveIcon.Parent = OpLoveContent
 
 local OpLoveText = Instance.new("TextLabel")
 OpLoveText.Size = UDim2.new(0, 0, 1, 0)
-OpLoveText.Position = UDim2.new(0, 24, 0, 0)
+OpLoveText.Position = UDim2.new(0, 28, 0, 0)
 OpLoveText.BackgroundTransparency = 1
 OpLoveText.Text = "Get Loveboard"
 OpLoveText.TextColor3 = tOp.accent
@@ -90,7 +90,7 @@ OpLoveText.Parent = OpLoveContent
 
 local function UpdateContentSize()
     OpLoveText.Size = UDim2.new(0, OpLoveText.TextBounds.X, 1, 0)
-    OpLoveContent.Size = UDim2.new(0, 24 + OpLoveText.TextBounds.X, 1, 0)
+    OpLoveContent.Size = UDim2.new(0, 28 + OpLoveText.TextBounds.X, 1, 0)
 end
 UpdateContentSize()
 OpLoveText:GetPropertyChangedSignal("TextBounds"):Connect(UpdateContentSize)
