@@ -550,18 +550,100 @@ NailsSwitch.MouseButton1Click:Connect(function()
     end
 end)
 
-table.insert(TH.themeRefreshers, function(t)
-    FarmHeader.TextColor3 = t.accent
-    ATMRow.BackgroundColor3 = t.elementBackground
-    ATMLbl.TextColor3 = atmRunning and t.accent or t.text
-    NailsRow.BackgroundColor3 = t.elementBackground
-    NailsLbl.TextColor3 = nailsRunning and t.accent or t.text
-end)
+-- ===== DIVIDER giữa Farm và Farm Slay (giống ComboDivider trong aim.lua) =====
+local SlayDivider = Instance.new("Frame")
+SlayDivider.Size = UDim2.new(1, 0, 0, 1)
+SlayDivider.BackgroundColor3 = tFarm.elementStroke
+SlayDivider.BackgroundTransparency = 0.3
+SlayDivider.BorderSizePixel = 0
+SlayDivider.ZIndex = 5
+SlayDivider.Parent = FarmPage
+SlayDivider.LayoutOrder = 4
 
--- ================= FARM SLAY =================
-local SlayPage = TH.CreatePage("Slay")
-local tSlay = Themes[TH.currentTheme]
+local SlayHeader = Instance.new("TextLabel")
+SlayHeader.Size = UDim2.new(1, 0, 0, 20)
+SlayHeader.BackgroundTransparency = 1
+SlayHeader.Text = "💅🏻  FARM SLAY"
+SlayHeader.TextColor3 = tFarm.accent
+SlayHeader.Font = Enum.Font.GothamBold
+SlayHeader.TextSize = 12
+SlayHeader.TextXAlignment = Enum.TextXAlignment.Left
+SlayHeader.ZIndex = 5
+SlayHeader.Parent = FarmPage
+SlayHeader.LayoutOrder = 5
 
+local SlayRow = Instance.new("Frame")
+SlayRow.Size = UDim2.new(1, 0, 0, 36)
+SlayRow.BackgroundTransparency = 1
+SlayRow.ZIndex = 5
+SlayRow.Parent = FarmPage
+SlayRow.LayoutOrder = 6
+
+local MainBtn = Instance.new("TextButton")
+MainBtn.Size = UDim2.new(0.5, -3, 0, 36)
+MainBtn.Position = UDim2.new(0, 0, 0, 0)
+MainBtn.BackgroundColor3 = tFarm.elementBackground
+MainBtn.BackgroundTransparency = 0.1
+MainBtn.Text = "🟢  MAIN"
+MainBtn.TextColor3 = tFarm.accent
+MainBtn.Font = Enum.Font.GothamBold
+MainBtn.TextSize = 11
+MainBtn.BorderSizePixel = 0
+MainBtn.AutoButtonColor = false
+MainBtn.ZIndex = 5
+MainBtn.Parent = SlayRow
+addCorner(MainBtn, 6)
+local MainStroke = addStroke(MainBtn, tFarm.accent, 1, 0.3)
+MainBtn.MouseEnter:Connect(function() tween(MainBtn, 0.15, {BackgroundTransparency = 0}) tween(MainStroke, 0.15, {Transparency = 0}) end)
+MainBtn.MouseLeave:Connect(function() tween(MainBtn, 0.15, {BackgroundTransparency = 0.1}) tween(MainStroke, 0.15, {Transparency = 0.3}) end)
+
+local CloneBtn = Instance.new("TextButton")
+CloneBtn.Size = UDim2.new(0.5, -3, 0, 36)
+CloneBtn.Position = UDim2.new(0.5, 3, 0, 0)
+CloneBtn.BackgroundColor3 = tFarm.elementBackground
+CloneBtn.BackgroundTransparency = 0.1
+CloneBtn.Text = "👥  CLONE"
+CloneBtn.TextColor3 = tFarm.accent
+CloneBtn.Font = Enum.Font.GothamBold
+CloneBtn.TextSize = 11
+CloneBtn.BorderSizePixel = 0
+CloneBtn.AutoButtonColor = false
+CloneBtn.ZIndex = 5
+CloneBtn.Parent = SlayRow
+addCorner(CloneBtn, 6)
+local CloneStroke = addStroke(CloneBtn, tFarm.accent, 1, 0.3)
+CloneBtn.MouseEnter:Connect(function() tween(CloneBtn, 0.15, {BackgroundTransparency = 0}) tween(CloneStroke, 0.15, {Transparency = 0}) end)
+CloneBtn.MouseLeave:Connect(function() tween(CloneBtn, 0.15, {BackgroundTransparency = 0.1}) tween(CloneStroke, 0.15, {Transparency = 0.3}) end)
+
+local MainPanel = Instance.new("Frame")
+MainPanel.Size = UDim2.new(1, 0, 0, 0)
+MainPanel.BackgroundTransparency = 1
+MainPanel.ZIndex = 5
+MainPanel.Parent = FarmPage
+MainPanel.LayoutOrder = 7
+MainPanel.Visible = false
+MainPanel.AutomaticSize = Enum.AutomaticSize.Y
+
+local mainLayout = Instance.new("UIListLayout")
+mainLayout.SortOrder = Enum.SortOrder.LayoutOrder
+mainLayout.Padding = UDim.new(0, 6)
+mainLayout.Parent = MainPanel
+
+local ClonePanel = Instance.new("Frame")
+ClonePanel.Size = UDim2.new(1, 0, 0, 0)
+ClonePanel.BackgroundTransparency = 1
+ClonePanel.ZIndex = 5
+ClonePanel.Parent = FarmPage
+ClonePanel.LayoutOrder = 8
+ClonePanel.Visible = false
+ClonePanel.AutomaticSize = Enum.AutomaticSize.Y
+
+local cloneLayout = Instance.new("UIListLayout")
+cloneLayout.SortOrder = Enum.SortOrder.LayoutOrder
+cloneLayout.Padding = UDim.new(0, 6)
+cloneLayout.Parent = ClonePanel
+
+-- ===== Logic Farm Slay =====
 local POS = Vector3.new(-8.34, 649.20, -0.28)
 local CFG = {
     Path = {"CentralBank", "Laser"},
@@ -585,98 +667,7 @@ local farmStart = 0
 local mainRunning = false
 local cloneRunning = false
 local currentMode = nil
-local mainThread = nil
-local cloneThread = nil
-local cloneConn = nil
 local floatingGui = nil
-
-local SlayHeader = Instance.new("TextLabel")
-SlayHeader.Size = UDim2.new(1, 0, 0, 20)
-SlayHeader.BackgroundTransparency = 1
-SlayHeader.Text = "💅🏻  FARM SLAY"
-SlayHeader.TextColor3 = tSlay.accent
-SlayHeader.Font = Enum.Font.GothamBold
-SlayHeader.TextSize = 12
-SlayHeader.TextXAlignment = Enum.TextXAlignment.Left
-SlayHeader.ZIndex = 5
-SlayHeader.Parent = SlayPage
-SlayHeader.LayoutOrder = 1
-
-local SlayDivider = Instance.new("Frame")
-SlayDivider.Size = UDim2.new(1, 0, 0, 1)
-SlayDivider.BackgroundColor3 = tSlay.elementStroke
-SlayDivider.BackgroundTransparency = 0.4
-SlayDivider.BorderSizePixel = 0
-SlayDivider.ZIndex = 5
-SlayDivider.Parent = SlayPage
-SlayDivider.LayoutOrder = 2
-
-local ModeRow = Instance.new("Frame")
-ModeRow.Size = UDim2.new(1, 0, 0, 30)
-ModeRow.BackgroundTransparency = 1
-ModeRow.ZIndex = 5
-ModeRow.Parent = SlayPage
-ModeRow.LayoutOrder = 3
-
-local MainModeBtn = Instance.new("TextButton")
-MainModeBtn.Size = UDim2.new(0.5, -4, 1, 0)
-MainModeBtn.Position = UDim2.new(0, 0, 0, 0)
-MainModeBtn.BackgroundColor3 = tSlay.elementBackground
-MainModeBtn.BackgroundTransparency = 0.3
-MainModeBtn.Text = "Main"
-MainModeBtn.TextColor3 = tSlay.text
-MainModeBtn.Font = Enum.Font.GothamBold
-MainModeBtn.TextSize = 10
-MainModeBtn.BorderSizePixel = 0
-MainModeBtn.AutoButtonColor = false
-MainModeBtn.ZIndex = 6
-MainModeBtn.Parent = ModeRow
-addCorner(MainModeBtn, 6)
-addStroke(MainModeBtn, tSlay.elementStroke, 1, 0.4)
-
-local CloneModeBtn = Instance.new("TextButton")
-CloneModeBtn.Size = UDim2.new(0.5, -4, 1, 0)
-CloneModeBtn.Position = UDim2.new(0.5, 4, 0, 0)
-CloneModeBtn.BackgroundColor3 = tSlay.elementBackground
-CloneModeBtn.BackgroundTransparency = 0.3
-CloneModeBtn.Text = "Clone"
-CloneModeBtn.TextColor3 = tSlay.text
-CloneModeBtn.Font = Enum.Font.GothamBold
-CloneModeBtn.TextSize = 10
-CloneModeBtn.BorderSizePixel = 0
-CloneModeBtn.AutoButtonColor = false
-CloneModeBtn.ZIndex = 6
-CloneModeBtn.Parent = ModeRow
-addCorner(CloneModeBtn, 6)
-addStroke(CloneModeBtn, tSlay.elementStroke, 1, 0.4)
-
-local MainPanel = Instance.new("Frame")
-MainPanel.Size = UDim2.new(1, 0, 0, 0)
-MainPanel.BackgroundTransparency = 1
-MainPanel.ZIndex = 5
-MainPanel.Parent = SlayPage
-MainPanel.LayoutOrder = 4
-MainPanel.Visible = false
-MainPanel.AutomaticSize = Enum.AutomaticSize.Y
-
-local mainLayout = Instance.new("UIListLayout")
-mainLayout.SortOrder = Enum.SortOrder.LayoutOrder
-mainLayout.Padding = UDim.new(0, 6)
-mainLayout.Parent = MainPanel
-
-local ClonePanel = Instance.new("Frame")
-ClonePanel.Size = UDim2.new(1, 0, 0, 0)
-ClonePanel.BackgroundTransparency = 1
-ClonePanel.ZIndex = 5
-ClonePanel.Parent = SlayPage
-ClonePanel.LayoutOrder = 5
-ClonePanel.Visible = false
-ClonePanel.AutomaticSize = Enum.AutomaticSize.Y
-
-local cloneLayout = Instance.new("UIListLayout")
-cloneLayout.SortOrder = Enum.SortOrder.LayoutOrder
-cloneLayout.Padding = UDim.new(0, 6)
-cloneLayout.Parent = ClonePanel
 
 local function getHRP()
     local c = Player.Character
@@ -773,25 +764,23 @@ end
 local function cloneStart()
     if cloneRunning then return end
     cloneRunning = true
-    cloneThread = task.spawn(function()
+    task.spawn(function()
         teleport()
         task.wait(CFG.TeleportWait)
         ensureAtPos()
         local laser = getLaser()
-        if not laser then cloneRunning = false; cloneThread = nil; return end
+        if not laser then cloneRunning = false; return end
         touchLoop(laser)
         if not cloneRunning then return end
         ensureAtPos()
         laser = getLaser()
         if laser then touchLoop(laser) end
         cloneRunning = false
-        cloneThread = nil
     end)
 end
 
 local function cloneStop()
     cloneRunning = false
-    if cloneThread then task.cancel(cloneThread); cloneThread = nil end
 end
 
 local function findStompTarget()
@@ -813,30 +802,6 @@ local function findStompTarget()
         end
     end
     return best
-end
-
-local function stompLoop()
-    while mainRunning do
-        local hrp = getHRP()
-        if not hrp then task.wait(0.1) continue end
-        local target = findStompTarget()
-        if target then
-            local tc = target.Character
-            local tr = tc and tc:FindFirstChild("HumanoidRootPart")
-            if tr then
-                hrp.CFrame = CFrame.new(tr.Position)
-                task.wait(0.05)
-                local d = (tr.Position - hrp.Position).Magnitude
-                if d <= CFG.StompRange and remote_stomp then
-                    pcall(function() remote_stomp:FireServer() end)
-                    task.wait(CFG.StompCooldown)
-                end
-            end
-        else
-            if not atPos() then teleport() end
-            task.wait(0.1)
-        end
-    end
 end
 
 local function getSlay()
@@ -879,6 +844,8 @@ local function getRequest()
     if http and typeof(http.request) == "function" then return http.request end
     return nil
 end
+
+local HttpService = game:GetService("HttpService")
 
 local function webhookSend()
     if webhookURL == "" then return false end
@@ -927,97 +894,117 @@ local function webhookEdit()
     end)
 end
 
-local function createWebhookButton()
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 30)
-    btn.BackgroundColor3 = tSlay.elementBackground
-    btn.BackgroundTransparency = 0.3
-    btn.Text = "＋  Add Webhook"
-    btn.TextColor3 = tSlay.text
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 10
-    btn.BorderSizePixel = 0
-    btn.AutoButtonColor = false
-    btn.ZIndex = 6
-    btn.Parent = MainPanel
-    addCorner(btn, 6)
-    addStroke(btn, tSlay.elementStroke, 1, 0.4)
-    return btn
-end
+local webhookBtn = Instance.new("TextButton")
+webhookBtn.Size = UDim2.new(1, 0, 0, 30)
+webhookBtn.BackgroundColor3 = tFarm.elementBackground
+webhookBtn.BackgroundTransparency = 0.3
+webhookBtn.Text = "＋  Add Webhook"
+webhookBtn.TextColor3 = tFarm.text
+webhookBtn.Font = Enum.Font.GothamBold
+webhookBtn.TextSize = 10
+webhookBtn.BorderSizePixel = 0
+webhookBtn.AutoButtonColor = false
+webhookBtn.ZIndex = 6
+webhookBtn.Parent = MainPanel
+webhookBtn.LayoutOrder = 1
+addCorner(webhookBtn, 6)
+addStroke(webhookBtn, tFarm.elementStroke, 1, 0.4)
 
-local function createWebhookInput()
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(1, 0, 0, 76)
-    frame.BackgroundTransparency = 1
-    frame.ZIndex = 6
-    frame.Parent = MainPanel
+local webhookFrame = Instance.new("Frame")
+webhookFrame.Size = UDim2.new(1, 0, 0, 76)
+webhookFrame.BackgroundTransparency = 1
+webhookFrame.ZIndex = 6
+webhookFrame.Parent = MainPanel
+webhookFrame.LayoutOrder = 2
+webhookFrame.Visible = false
 
-    local box = Instance.new("TextBox")
-    box.Size = UDim2.new(1, 0, 0, 32)
-    box.Position = UDim2.new(0, 0, 0, 0)
-    box.BackgroundColor3 = tSlay.elementBackground
-    box.BackgroundTransparency = 0.3
-    box.PlaceholderText = "Dán webhook URL..."
-    box.Text = ""
-    box.TextColor3 = tSlay.text
-    box.Font = Enum.Font.Gotham
-    box.TextSize = 10
-    box.ClearTextOnFocus = false
-    box.TextXAlignment = Enum.TextXAlignment.Left
-    box.BorderSizePixel = 0
-    box.ZIndex = 7
-    box.Parent = frame
-    addCorner(box, 6)
-    addStroke(box, tSlay.elementStroke, 1, 0.4)
+local webhookBox = Instance.new("TextBox")
+webhookBox.Size = UDim2.new(1, 0, 0, 32)
+webhookBox.Position = UDim2.new(0, 0, 0, 0)
+webhookBox.BackgroundColor3 = tFarm.elementBackground
+webhookBox.BackgroundTransparency = 0.3
+webhookBox.PlaceholderText = "Dán webhook URL..."
+webhookBox.Text = ""
+webhookBox.TextColor3 = tFarm.text
+webhookBox.Font = Enum.Font.Gotham
+webhookBox.TextSize = 10
+webhookBox.ClearTextOnFocus = false
+webhookBox.TextXAlignment = Enum.TextXAlignment.Left
+webhookBox.BorderSizePixel = 0
+webhookBox.ZIndex = 7
+webhookBox.Parent = webhookFrame
+addCorner(webhookBox, 6)
+addStroke(webhookBox, tFarm.elementStroke, 1, 0.4)
 
-    local saveBtn = Instance.new("TextButton")
-    saveBtn.Size = UDim2.new(0.5, -3, 0, 28)
-    saveBtn.Position = UDim2.new(0, 0, 0, 38)
-    saveBtn.BackgroundColor3 = tSlay.accent
-    saveBtn.BackgroundTransparency = 0.2
-    saveBtn.Text = "Save"
-    saveBtn.TextColor3 = Color3.new(1, 1, 1)
-    saveBtn.Font = Enum.Font.GothamBold
-    saveBtn.TextSize = 10
-    saveBtn.BorderSizePixel = 0
-    saveBtn.ZIndex = 7
-    saveBtn.Parent = frame
-    addCorner(saveBtn, 6)
+local webhookSave = Instance.new("TextButton")
+webhookSave.Size = UDim2.new(0.5, -3, 0, 28)
+webhookSave.Position = UDim2.new(0, 0, 0, 38)
+webhookSave.BackgroundColor3 = tFarm.accent
+webhookSave.BackgroundTransparency = 0.2
+webhookSave.Text = "Save"
+webhookSave.TextColor3 = Color3.new(1, 1, 1)
+webhookSave.Font = Enum.Font.GothamBold
+webhookSave.TextSize = 10
+webhookSave.BorderSizePixel = 0
+webhookSave.ZIndex = 7
+webhookSave.Parent = webhookFrame
+addCorner(webhookSave, 6)
 
-    local cancelBtn = Instance.new("TextButton")
-    cancelBtn.Size = UDim2.new(0.5, -3, 0, 28)
-    cancelBtn.Position = UDim2.new(0.5, 3, 0, 38)
-    cancelBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
-    cancelBtn.Text = "Cancel"
-    cancelBtn.TextColor3 = Color3.new(1, 1, 1)
-    cancelBtn.Font = Enum.Font.GothamBold
-    cancelBtn.TextSize = 10
-    cancelBtn.BorderSizePixel = 0
-    cancelBtn.ZIndex = 7
-    cancelBtn.Parent = frame
-    addCorner(cancelBtn, 6)
+local webhookCancel = Instance.new("TextButton")
+webhookCancel.Size = UDim2.new(0.5, -3, 0, 28)
+webhookCancel.Position = UDim2.new(0.5, 3, 0, 38)
+webhookCancel.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+webhookCancel.Text = "Cancel"
+webhookCancel.TextColor3 = Color3.new(1, 1, 1)
+webhookCancel.Font = Enum.Font.GothamBold
+webhookCancel.TextSize = 10
+webhookCancel.BorderSizePixel = 0
+webhookCancel.ZIndex = 7
+webhookCancel.Parent = webhookFrame
+addCorner(webhookCancel, 6)
 
-    return frame, box, saveBtn, cancelBtn
-end
+webhookBtn.MouseButton1Click:Connect(function()
+    webhookBtn.Visible = false
+    webhookFrame.Visible = true
+    webhookBox.Text = webhookURL
+end)
+
+webhookSave.MouseButton1Click:Connect(function()
+    local u = webhookBox.Text:gsub("^%s+", ""):gsub("%s+$", "")
+    webhookURL = u
+    webhookFrame.Visible = false
+    webhookBtn.Visible = true
+    webhookBtn.Text = u ~= "" and "✅  Webhook Saved" or "＋  Add Webhook"
+    if u ~= "" then
+        slayStart = getSlay()
+        farmStart = os.time()
+        webhookSend()
+    end
+end)
+
+webhookCancel.MouseButton1Click:Connect(function()
+    webhookFrame.Visible = false
+    webhookBtn.Visible = true
+end)
 
 local function createToggleRow(text, parent, order)
     local row = Instance.new("Frame")
     row.Size = UDim2.new(1, 0, 0, 30)
-    row.BackgroundColor3 = tSlay.elementBackground
+    row.BackgroundColor3 = tFarm.elementBackground
     row.BackgroundTransparency = 0.3
     row.BorderSizePixel = 0
     row.ZIndex = 5
     row.LayoutOrder = order
     row.Parent = parent
     addCorner(row, 6)
-    addStroke(row, tSlay.elementStroke, 1, 0.4)
+    addStroke(row, tFarm.elementStroke, 1, 0.4)
 
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, -60, 1, 0)
     lbl.Position = UDim2.new(0, 10, 0, 0)
     lbl.BackgroundTransparency = 1
     lbl.Text = text
-    lbl.TextColor3 = tSlay.text
+    lbl.TextColor3 = tFarm.text
     lbl.Font = Enum.Font.GothamBold
     lbl.TextSize = 10
     lbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -1047,82 +1034,20 @@ local function createToggleRow(text, parent, order)
     return row, lbl, sw, knob
 end
 
-local function updateModeVisuals()
-    if currentMode == "main" then
-        tween(MainModeBtn, 0.15, {BackgroundColor3 = tSlay.accent, BackgroundTransparency = 0.2})
-        MainModeBtn.TextColor3 = Color3.new(1, 1, 1)
-        tween(CloneModeBtn, 0.15, {BackgroundColor3 = tSlay.elementBackground, BackgroundTransparency = 0.3})
-        CloneModeBtn.TextColor3 = tSlay.text
-    elseif currentMode == "clone" then
-        tween(CloneModeBtn, 0.15, {BackgroundColor3 = tSlay.accent, BackgroundTransparency = 0.2})
-        CloneModeBtn.TextColor3 = Color3.new(1, 1, 1)
-        tween(MainModeBtn, 0.15, {BackgroundColor3 = tSlay.elementBackground, BackgroundTransparency = 0.3})
-        MainModeBtn.TextColor3 = tSlay.text
-    else
-        tween(MainModeBtn, 0.15, {BackgroundColor3 = tSlay.elementBackground, BackgroundTransparency = 0.3})
-        MainModeBtn.TextColor3 = tSlay.text
-        tween(CloneModeBtn, 0.15, {BackgroundColor3 = tSlay.elementBackground, BackgroundTransparency = 0.3})
-        CloneModeBtn.TextColor3 = tSlay.text
-    end
-end
+local mainToggleRow, mainToggleLbl, mainToggleSw, mainToggleKnob = createToggleRow("🟢  Main Slay", MainPanel, 3)
+local cloneToggleRow, cloneToggleLbl, cloneToggleSw, cloneToggleKnob = createToggleRow("👥  Clone Slay", ClonePanel, 1)
 
-local function updateToggleVisuals(sw, knob, lbl, on, accent)
+local function updateToggleVisuals(sw, knob, lbl, on)
     if on then
-        tween(sw, 0.15, {BackgroundColor3 = accent})
+        tween(sw, 0.15, {BackgroundColor3 = tFarm.accent})
         tween(knob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.new(1, 1, 1)})
-        lbl.TextColor3 = accent
+        lbl.TextColor3 = tFarm.accent
     else
         tween(sw, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
         tween(knob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
-        lbl.TextColor3 = tSlay.text
+        lbl.TextColor3 = tFarm.text
     end
 end
-
-local webhookBtn = createWebhookButton()
-webhookBtn.Visible = false
-
-local webhookFrame, webhookBox, webhookSave, webhookCancel = createWebhookInput()
-webhookFrame.Visible = false
-webhookFrame.LayoutOrder = 0
-
-local mainToggleRow, mainToggleLbl, mainToggleSw, mainToggleKnob = createToggleRow("🟢  Main Slay", MainPanel, 1)
-mainToggleRow.Visible = false
-
-local cloneToggleRow, cloneToggleLbl, cloneToggleSw, cloneToggleKnob = createToggleRow("🟢  Clone Slay", ClonePanel, 1)
-
-local function refreshMainPanel()
-    webhookBtn.Visible = true
-    webhookFrame.Visible = false
-    mainToggleRow.Visible = true
-end
-
-local function refreshClonePanel()
-    cloneToggleRow.Visible = true
-end
-
-webhookBtn.MouseButton1Click:Connect(function()
-    webhookBtn.Visible = false
-    webhookFrame.Visible = true
-    webhookBox.Text = webhookURL
-end)
-
-webhookSave.MouseButton1Click:Connect(function()
-    local u = webhookBox.Text:gsub("^%s+", ""):gsub("%s+$", "")
-    webhookURL = u
-    webhookFrame.Visible = false
-    webhookBtn.Visible = true
-    webhookBtn.Text = u ~= "" and "✅  Webhook Saved" or "＋  Add Webhook"
-    if u ~= "" then
-        slayStart = getSlay()
-        farmStart = os.time()
-        webhookSend()
-    end
-end)
-
-webhookCancel.MouseButton1Click:Connect(function()
-    webhookFrame.Visible = false
-    webhookBtn.Visible = true
-end)
 
 local function createFloatingGui()
     if floatingGui then return end
@@ -1136,20 +1061,20 @@ local function createFloatingGui()
     local frame = Instance.new("Frame", gui)
     frame.Size = UDim2.new(0, 240, 0, 120)
     frame.Position = UDim2.new(0, 20, 0, 20)
-    frame.BackgroundColor3 = tSlay.elementBackground
+    frame.BackgroundColor3 = tFarm.elementBackground
     frame.BackgroundTransparency = 0.15
     frame.BorderSizePixel = 0
     frame.Active = true
     frame.ClipsDescendants = true
     addCorner(frame, 10)
-    addStroke(frame, tSlay.accent, 1.5, 0.3)
+    addStroke(frame, tFarm.accent, 1.5, 0.3)
 
     local title = Instance.new("TextLabel", frame)
     title.Size = UDim2.new(1, -16, 0, 24)
     title.Position = UDim2.new(0, 8, 0, 4)
     title.BackgroundTransparency = 1
     title.Text = "📊 SLAY FARMING"
-    title.TextColor3 = tSlay.accent
+    title.TextColor3 = tFarm.accent
     title.Font = Enum.Font.GothamBold
     title.TextSize = 11
     title.TextXAlignment = Enum.TextXAlignment.Left
@@ -1159,7 +1084,7 @@ local function createFloatingGui()
     line1.Position = UDim2.new(0, 8, 0, 30)
     line1.BackgroundTransparency = 1
     line1.Text = "Total: 0"
-    line1.TextColor3 = tSlay.text
+    line1.TextColor3 = tFarm.text
     line1.Font = Enum.Font.Gotham
     line1.TextSize = 10
     line1.TextXAlignment = Enum.TextXAlignment.Left
@@ -1169,7 +1094,7 @@ local function createFloatingGui()
     line2.Position = UDim2.new(0, 8, 0, 48)
     line2.BackgroundTransparency = 1
     line2.Text = "Farmed: 0"
-    line2.TextColor3 = tSlay.text
+    line2.TextColor3 = tFarm.text
     line2.Font = Enum.Font.Gotham
     line2.TextSize = 10
     line2.TextXAlignment = Enum.TextXAlignment.Left
@@ -1179,7 +1104,7 @@ local function createFloatingGui()
     line3.Position = UDim2.new(0, 8, 0, 66)
     line3.BackgroundTransparency = 1
     line3.Text = "Time: 00:00:00"
-    line3.TextColor3 = tSlay.text
+    line3.TextColor3 = tFarm.text
     line3.Font = Enum.Font.Gotham
     line3.TextSize = 10
     line3.TextXAlignment = Enum.TextXAlignment.Left
@@ -1189,7 +1114,7 @@ local function createFloatingGui()
     line4.Position = UDim2.new(0, 8, 0, 84)
     line4.BackgroundTransparency = 1
     line4.Text = "Updated: --:--:--"
-    line4.TextColor3 = tSlay.text
+    line4.TextColor3 = tFarm.text
     line4.Font = Enum.Font.Gotham
     line4.TextSize = 10
     line4.TextXAlignment = Enum.TextXAlignment.Left
@@ -1203,13 +1128,13 @@ local function createFloatingGui()
             startPos = frame.Position
         end
     end)
-    UserInputService.InputChanged:Connect(function(i)
+    TH.UserInputService.InputChanged:Connect(function(i)
         if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
             local d = i.Position - dragStart
             frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
         end
     end)
-    UserInputService.InputEnded:Connect(function(i)
+    TH.UserInputService.InputEnded:Connect(function(i)
         if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
             dragging = false
         end
@@ -1238,88 +1163,21 @@ local function destroyFloatingGui()
     end
 end
 
-local function hasActiveFeature()
-    return mainRunning or cloneRunning
-end
-
-local function confirmSwitch(targetMode, callback)
-    if not hasActiveFeature() then
-        callback()
-        return
-    end
-    local confirmGui = Instance.new("ScreenGui")
-    confirmGui.Name = "SlayConfirmGui"
-    confirmGui.ResetOnSpawn = false
-    confirmGui.DisplayOrder = 999999
-    pcall(function() confirmGui.Parent = game:GetService("CoreGui") end)
-    if not confirmGui.Parent then confirmGui.Parent = Player:WaitForChild("PlayerGui") end
-
-    local box = Instance.new("Frame", confirmGui)
-    box.Size = UDim2.new(0, 260, 0, 130)
-    box.Position = UDim2.new(0.5, -130, 0.5, -65)
-    box.BackgroundColor3 = tSlay.elementBackground
-    box.BackgroundTransparency = 0.1
-    box.BorderSizePixel = 0
-    addCorner(box, 10)
-    addStroke(box, tSlay.accent, 1.5, 0.3)
-
-    local msg = Instance.new("TextLabel", box)
-    msg.Size = UDim2.new(1, -20, 0, 50)
-    msg.Position = UDim2.new(0, 10, 0, 12)
-    msg.BackgroundTransparency = 1
-    msg.Text = "Tính năng đang chạy.\nBạn có chắc muốn chuyển qua " .. targetMode .. " không?"
-    msg.TextColor3 = tSlay.text
-    msg.Font = Enum.Font.Gotham
-    msg.TextSize = 11
-    msg.TextWrapped = true
-
-    local yesBtn = Instance.new("TextButton", box)
-    yesBtn.Size = UDim2.new(0.5, -6, 0, 30)
-    yesBtn.Position = UDim2.new(0, 10, 1, -40)
-    yesBtn.BackgroundColor3 = tSlay.accent
-    yesBtn.Text = "Có"
-    yesBtn.TextColor3 = Color3.new(1, 1, 1)
-    yesBtn.Font = Enum.Font.GothamBold
-    yesBtn.TextSize = 11
-    yesBtn.BorderSizePixel = 0
-    addCorner(yesBtn, 6)
-
-    local noBtn = Instance.new("TextButton", box)
-    noBtn.Size = UDim2.new(0.5, -6, 0, 30)
-    noBtn.Position = UDim2.new(0.5, -4, 1, -40)
-    noBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
-    noBtn.Text = "Không"
-    noBtn.TextColor3 = Color3.new(1, 1, 1)
-    noBtn.Font = Enum.Font.GothamBold
-    noBtn.TextSize = 11
-    noBtn.BorderSizePixel = 0
-    addCorner(noBtn, 6)
-
-    yesBtn.MouseButton1Click:Connect(function()
-        confirmGui:Destroy()
-        callback()
-    end)
-    noBtn.MouseButton1Click:Connect(function()
-        confirmGui:Destroy()
-    end)
-end
-
 local function stopMainSlay()
     mainRunning = false
-    if mainThread then task.cancel(mainThread); mainThread = nil end
     destroyFloatingGui()
-    updateToggleVisuals(mainToggleSw, mainToggleKnob, mainToggleLbl, false, tSlay.accent)
+    updateToggleVisuals(mainToggleSw, mainToggleKnob, mainToggleLbl, false)
 end
 
 local function startMainSlay()
     if webhookURL == "" then return end
     mainRunning = true
-    updateToggleVisuals(mainToggleSw, mainToggleKnob, mainToggleLbl, true, tSlay.accent)
+    updateToggleVisuals(mainToggleSw, mainToggleKnob, mainToggleLbl, true)
     createFloatingGui()
     slayStart = getSlay()
     farmStart = os.time()
     webhookSend()
-    mainThread = task.spawn(function()
+    task.spawn(function()
         while mainRunning do
             task.wait(0.1)
             local target = findStompTarget()
@@ -1359,12 +1217,12 @@ end)
 
 local function stopCloneSlay()
     cloneStop()
-    updateToggleVisuals(cloneToggleSw, cloneToggleKnob, cloneToggleLbl, false, tSlay.accent)
+    updateToggleVisuals(cloneToggleSw, cloneToggleKnob, cloneToggleLbl, false)
 end
 
 local function startCloneSlay()
     cloneStart()
-    updateToggleVisuals(cloneToggleSw, cloneToggleKnob, cloneToggleLbl, true, tSlay.accent)
+    updateToggleVisuals(cloneToggleSw, cloneToggleKnob, cloneToggleLbl, true)
 end
 
 cloneToggleSw.MouseButton1Click:Connect(function()
@@ -1375,46 +1233,26 @@ cloneToggleSw.MouseButton1Click:Connect(function()
     end
 end)
 
-local function switchMode(mode)
-    if currentMode == mode then return end
-    confirmSwitch(mode, function()
-        if currentMode == "main" then
-            stopMainSlay()
-            MainPanel.Visible = false
-        elseif currentMode == "clone" then
-            stopCloneSlay()
-            ClonePanel.Visible = false
-        end
-        currentMode = mode
-        if mode == "main" then
-            MainPanel.Visible = true
-            refreshMainPanel()
-        else
-            ClonePanel.Visible = true
-            refreshClonePanel()
-        end
-        updateModeVisuals()
-    end)
-end
-
-MainModeBtn.MouseButton1Click:Connect(function()
-    switchMode("main")
+MainBtn.MouseButton1Click:Connect(function()
+    MainPanel.Visible = true
+    ClonePanel.Visible = false
 end)
 
-CloneModeBtn.MouseButton1Click:Connect(function()
-    switchMode("clone")
+CloneBtn.MouseButton1Click:Connect(function()
+    ClonePanel.Visible = true
+    MainPanel.Visible = false
 end)
 
 table.insert(TH.themeRefreshers, function(t)
+    FarmHeader.TextColor3 = t.accent
+    ATMRow.BackgroundColor3 = t.elementBackground
+    ATMLbl.TextColor3 = atmRunning and t.accent or t.text
+    NailsRow.BackgroundColor3 = t.elementBackground
+    NailsLbl.TextColor3 = nailsRunning and t.accent or t.text
+    SlayDivider.BackgroundColor3 = t.elementStroke
     SlayHeader.TextColor3 = t.accent
-    MainModeBtn.BackgroundColor3 = currentMode == "main" and t.accent or t.elementBackground
-    CloneModeBtn.BackgroundColor3 = currentMode == "clone" and t.accent or t.elementBackground
-    MainModeBtn.TextColor3 = currentMode == "main" and Color3.new(1,1,1) or t.text
-    CloneModeBtn.TextColor3 = currentMode == "clone" and Color3.new(1,1,1) or t.text
-    if mainToggleLbl then mainToggleLbl.TextColor3 = mainRunning and t.accent or t.text end
-    if cloneToggleLbl then cloneToggleLbl.TextColor3 = cloneRunning and t.accent or t.text end
+    MainBtn.BackgroundColor3 = t.elementBackground
+    MainBtn.TextColor3 = t.accent
+    CloneBtn.BackgroundColor3 = t.elementBackground
+    CloneBtn.TextColor3 = t.accent
 end)
-
-if TH.ApplyTheme then
-    pcall(TH.ApplyTheme, TH.currentTheme)
-end
