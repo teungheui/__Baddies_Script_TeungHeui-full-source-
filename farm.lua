@@ -1256,3 +1256,114 @@ table.insert(TH.themeRefreshers, function(t)
     CloneBtn.BackgroundColor3 = t.elementBackground
     CloneBtn.TextColor3 = t.accent
 end)
+-- ===== FARM SLAY (thêm vào cuối farm.lua, ngay dưới themeRefreshers cũ) =====
+local SlayDivider = Instance.new("Frame")
+SlayDivider.Size = UDim2.new(1, 0, 0, 1)
+SlayDivider.BackgroundColor3 = tFarm.elementStroke
+SlayDivider.BackgroundTransparency = 0.3
+SlayDivider.BorderSizePixel = 0
+SlayDivider.ZIndex = 5
+SlayDivider.Parent = FarmPage
+SlayDivider.LayoutOrder = 10
+
+local SlayHeader = Instance.new("TextLabel")
+SlayHeader.Size = UDim2.new(1, 0, 0, 20)
+SlayHeader.BackgroundTransparency = 1
+SlayHeader.Text = "💅🏻  FARM SLAY"
+SlayHeader.TextColor3 = tFarm.accent
+SlayHeader.Font = Enum.Font.GothamBold
+SlayHeader.TextSize = 12
+SlayHeader.TextXAlignment = Enum.TextXAlignment.Left
+SlayHeader.ZIndex = 5
+SlayHeader.Parent = FarmPage
+SlayHeader.LayoutOrder = 11
+
+local SlayRow = Instance.new("Frame")
+SlayRow.Size = UDim2.new(1, 0, 0, 36)
+SlayRow.BackgroundTransparency = 1
+SlayRow.ZIndex = 5
+SlayRow.Parent = FarmPage
+SlayRow.LayoutOrder = 12
+
+local MainBtn = Instance.new("TextButton")
+MainBtn.Size = UDim2.new(0.5, -3, 0, 36)
+MainBtn.Position = UDim2.new(0, 0, 0, 0)
+MainBtn.BackgroundColor3 = tFarm.elementBackground
+MainBtn.BackgroundTransparency = 0.1
+MainBtn.Text = "🟢  MAIN"
+MainBtn.TextColor3 = tFarm.accent
+MainBtn.Font = Enum.Font.GothamBold
+MainBtn.TextSize = 11
+MainBtn.BorderSizePixel = 0
+MainBtn.AutoButtonColor = false
+MainBtn.ZIndex = 5
+MainBtn.Parent = SlayRow
+addCorner(MainBtn, 6)
+local MainStroke = addStroke(MainBtn, tFarm.accent, 1, 0.3)
+
+local CloneBtn = Instance.new("TextButton")
+CloneBtn.Size = UDim2.new(0.5, -3, 0, 36)
+CloneBtn.Position = UDim2.new(0.5, 3, 0, 0)
+CloneBtn.BackgroundColor3 = tFarm.elementBackground
+CloneBtn.BackgroundTransparency = 0.1
+CloneBtn.Text = "👥  CLONE"
+CloneBtn.TextColor3 = tFarm.accent
+CloneBtn.Font = Enum.Font.GothamBold
+CloneBtn.TextSize = 11
+CloneBtn.BorderSizePixel = 0
+CloneBtn.AutoButtonColor = false
+CloneBtn.ZIndex = 5
+CloneBtn.Parent = SlayRow
+addCorner(CloneBtn, 6)
+local CloneStroke = addStroke(CloneBtn, tFarm.accent, 1, 0.3)
+
+local MainPanel = Instance.new("Frame")
+MainPanel.Size = UDim2.new(1, 0, 0, 0)
+MainPanel.BackgroundTransparency = 1
+MainPanel.ZIndex = 5
+MainPanel.Parent = FarmPage
+MainPanel.LayoutOrder = 13
+MainPanel.Visible = false
+MainPanel.AutomaticSize = Enum.AutomaticSize.Y
+
+local mainLayout = Instance.new("UIListLayout")
+mainLayout.SortOrder = Enum.SortOrder.LayoutOrder
+mainLayout.Padding = UDim.new(0, 6)
+mainLayout.Parent = MainPanel
+
+local ClonePanel = Instance.new("Frame")
+ClonePanel.Size = UDim2.new(1, 0, 0, 0)
+ClonePanel.BackgroundTransparency = 1
+ClonePanel.ZIndex = 5
+ClonePanel.Parent = FarmPage
+ClonePanel.LayoutOrder = 14
+ClonePanel.Visible = false
+ClonePanel.AutomaticSize = Enum.AutomaticSize.Y
+
+local cloneLayout = Instance.new("UIListLayout")
+cloneLayout.SortOrder = Enum.SortOrder.LayoutOrder
+cloneLayout.Padding = UDim.new(0, 6)
+cloneLayout.Parent = ClonePanel
+
+-- Logic ngắn gọn cho 2 nút
+local slayMainOn = false
+local slayCloneOn = false
+
+MainBtn.MouseButton1Click:Connect(function()
+    MainPanel.Visible = not MainPanel.Visible
+    if MainPanel.Visible then ClonePanel.Visible = false end
+end)
+
+CloneBtn.MouseButton1Click:Connect(function()
+    ClonePanel.Visible = not ClonePanel.Visible
+    if ClonePanel.Visible then MainPanel.Visible = false end
+end)
+
+table.insert(TH.themeRefreshers, function(t)
+    SlayDivider.BackgroundColor3 = t.elementStroke
+    SlayHeader.TextColor3 = t.accent
+    MainBtn.BackgroundColor3 = t.elementBackground
+    MainBtn.TextColor3 = t.accent
+    CloneBtn.BackgroundColor3 = t.elementBackground
+    CloneBtn.TextColor3 = t.accent
+end)
