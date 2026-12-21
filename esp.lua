@@ -134,8 +134,9 @@ local function createEspForPlayer(plr)
             nameLbl.BackgroundTransparency = 1
             nameLbl.Text = plr.DisplayName
             nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-            nameLbl.TextTransparency = 1
-            nameLbl.TextStrokeTransparency = 1
+            nameLbl.TextTransparency = 0
+            nameLbl.TextStrokeTransparency = 0
+            nameLbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
             nameLbl.Font = Enum.Font.GothamBold
             nameLbl.TextSize = 14
             nameLbl.ZIndex = 10
@@ -152,7 +153,7 @@ local function createEspForPlayer(plr)
             pvpLbl.BackgroundTransparency = 1
             pvpLbl.Text = ""
             pvpLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
-            pvpLbl.TextTransparency = 1
+            pvpLbl.TextTransparency = 0
             pvpLbl.TextStrokeTransparency = 0
             pvpLbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
             pvpLbl.Font = Enum.Font.GothamBold
@@ -281,7 +282,7 @@ for _, def in ipairs(EspToggleDefs) do
     lbl.Position = UDim2.new(0, 10, 0, 0)
     lbl.BackgroundTransparency = 1
     lbl.Text = def.label
-    lbl.TextColor3 = tEsp.accent
+    lbl.TextColor3 = tEsp.text
     lbl.Font = Enum.Font.GothamBold
     lbl.TextSize = 10
     lbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -365,7 +366,7 @@ table.insert(TH.themeRefreshers, function(t)
     EspHeader.TextColor3 = t.accent
     for _, r in ipairs(EspToggleRows) do
         r.row.BackgroundColor3 = t.elementBackground
-        r.lbl.TextColor3 = t.accent
+        r.lbl.TextColor3 = t.text
         if r.state then
             r.toggleBg.BackgroundColor3 = t.accent
             r.knob.BackgroundColor3 = t.tabSelectedText
