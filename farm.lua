@@ -739,21 +739,30 @@ local function ensureAtPos()
     end
 end
 
+-- touchLoop: không return khi ragdoll, chỉ chờ hồi sinh rồi tiếp tục
 local function touchLoop(laser)
-    for _ = 1, CFG.MaxTouches do
-        if not cloneRunning then return end
-        if isRagdoll() then return end
-        local hrp = getHRP()
-        if not hrp then return end
-        for _ = 1, CFG.TouchPerCycle do touchOnce(laser, hrp) end
-        task.wait(CFG.CheckInterval)
-    end
+    local touched = 0
     while cloneRunning do
-        if isRagdoll() then return end
+        if isRagdoll() then
+            task.wait(0.2)
+            -- chờ respawn
+            continue
+        end
         local hrp = getHRP()
-        if not hrp then return end
-        for _ = 1, CFG.TouchPerCycle do touchOnce(laser, hrp) end
+        if not hrp then
+            task.wait(0.2)
+            continue
+        end
+        for _ = 1, CFG.TouchPerCycle do
+            touchOnce(laser, hrp)
+        end
+        touched = touched + CFG.TouchPerCycle
         task.wait(CFG.CheckInterval)
+        -- sau MaxTouches thì nghỉ ngắn rồi tiếp tục vòng lặp
+        if touched >= CFG.MaxTouches then
+            touched = 0
+            task.wait(0.05)
+        end
     end
 end
 
@@ -761,19 +770,25 @@ local function cloneStart()
     if cloneRunning then return end
     cloneRunning = true
     cloneThread = task.spawn(function()
-        teleport()
-        task.wait(CFG.TeleportWait)
-        ensureAtPos()
-        if not cloneRunning then return end
-        local laser = getLaser()
-        if not laser then cloneRunning = false; return end
-        touchLoop(laser)
-        if not cloneRunning then return end
-        ensureAtPos()
-        if not cloneRunning then return end
-        laser = getLaser()
-        if laser then touchLoop(laser) end
-        cloneRunning = false
+        while cloneRunning do
+            local hrp = getHRP()
+            if not hrp then
+                task.wait(0.2)
+                continue
+            end
+            teleport()
+            task.wait(CFG.TeleportWait)
+            if not cloneRunning then break end
+            ensureAtPos()
+            if not cloneRunning then break end
+            local laser = getLaser()
+            if not laser then
+                task.wait(0.3)
+                continue
+            end
+            touchLoop(laser)
+            if not cloneRunning then break end
+        end
     end)
 end
 
@@ -1326,6 +1341,7 @@ CloneBtn.MouseButton1Click:Connect(function()
     end
 end)
 
+-- CharacterAdded: luôn tele lên POS sau khi respawn nếu clone đang bật
 Player.CharacterAdded:Connect(function(char)
     if not cloneRunning then return end
     local hrp = char:WaitForChild("HumanoidRootPart", 5)
