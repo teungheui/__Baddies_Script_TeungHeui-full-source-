@@ -661,6 +661,9 @@ local farmStart = 0
 local mainRunning = false
 local cloneRunning = false
 local floatingGui = nil
+local mainThread = nil
+local cloneThread = nil
+local webhookThread = nil
 
 local function getHRP()
     local c = Player.Character
@@ -729,7 +732,7 @@ local function ensureAtPos()
     teleport()
     task.wait(CFG.TeleportWait)
     local tries = 0
-    while (mainRunning or cloneRunning) and not atPos() and tries < 10 do
+    while cloneRunning and not atPos() and tries < 10 do
         teleport()
         task.wait(CFG.CheckInterval)
         tries = tries + 1
@@ -738,14 +741,14 @@ end
 
 local function touchLoop(laser)
     for _ = 1, CFG.MaxTouches do
-        if not mainRunning and not cloneRunning then return end
+        if not cloneRunning then return end
         if isRagdoll() then return end
         local hrp = getHRP()
         if not hrp then return end
         for _ = 1, CFG.TouchPerCycle do touchOnce(laser, hrp) end
         task.wait(CFG.CheckInterval)
     end
-    while mainRunning or cloneRunning do
+    while cloneRunning do
         if isRagdoll() then return end
         local hrp = getHRP()
         if not hrp then return end
@@ -757,15 +760,17 @@ end
 local function cloneStart()
     if cloneRunning then return end
     cloneRunning = true
-    task.spawn(function()
+    cloneThread = task.spawn(function()
         teleport()
         task.wait(CFG.TeleportWait)
         ensureAtPos()
+        if not cloneRunning then return end
         local laser = getLaser()
         if not laser then cloneRunning = false; return end
         touchLoop(laser)
         if not cloneRunning then return end
         ensureAtPos()
+        if not cloneRunning then return end
         laser = getLaser()
         if laser then touchLoop(laser) end
         cloneRunning = false
@@ -774,6 +779,10 @@ end
 
 local function cloneStop()
     cloneRunning = false
+    if cloneThread then
+        pcall(task.cancel, cloneThread)
+        cloneThread = nil
+    end
 end
 
 local function findStompTarget()
@@ -1026,6 +1035,53 @@ end
 updateActionBtn(mainActionBtn, mainActionStroke, false)
 updateActionBtn(cloneActionBtn, cloneActionStroke, false)
 
+local function showWarnPopup(featureOn, featureWant)
+    local old = TH.MainGui:FindFirstChild("SlayWarnPopup")
+    if old then old:Destroy() end
+    local popup = Instance.new("Frame")
+    popup.Name = "SlayWarnPopup"
+    popup.Size = UDim2.new(0, 280, 0, 110)
+    popup.Position = UDim2.new(0.5, -140, 0.5, -55)
+    popup.BackgroundColor3 = tFarm.background
+    popup.BorderSizePixel = 0
+    popup.ZIndex = 2000
+    popup.Parent = TH.MainGui
+    addCorner(popup, 10)
+    addStroke(popup, tFarm.accent, 1.2, 0.3)
+
+    local msg = Instance.new("TextLabel")
+    msg.Size = UDim2.new(1, -20, 0, 70)
+    msg.Position = UDim2.new(0, 10, 0, 10)
+    msg.BackgroundTransparency = 1
+    msg.Text = "You currently have " .. featureOn .. " enabled. Please disable it before enabling the " .. featureWant .. "."
+    msg.TextColor3 = tFarm.text
+    msg.Font = Enum.Font.Gotham
+    msg.TextSize = 11
+    msg.TextWrapped = true
+    msg.TextXAlignment = Enum.TextXAlignment.Left
+    msg.TextYAlignment = Enum.TextYAlignment.Center
+    msg.ZIndex = 2001
+    msg.Parent = popup
+
+    local closeBtn = Instance.new("TextButton")
+    closeBtn.Size = UDim2.new(0, 80, 0, 26)
+    closeBtn.Position = UDim2.new(1, -90, 1, -34)
+    closeBtn.BackgroundColor3 = tFarm.accent
+    closeBtn.Text = "Close"
+    closeBtn.TextColor3 = tFarm.tabSelectedText
+    closeBtn.Font = Enum.Font.GothamBold
+    closeBtn.TextSize = 10
+    closeBtn.BorderSizePixel = 0
+    closeBtn.AutoButtonColor = false
+    closeBtn.ZIndex = 2001
+    closeBtn.Parent = popup
+    addCorner(closeBtn, 6)
+
+    closeBtn.MouseButton1Click:Connect(function()
+        if popup.Parent then popup:Destroy() end
+    end)
+end
+
 local function createFloatingGui()
     if floatingGui then return end
     local gui = Instance.new("ScreenGui")
@@ -1142,19 +1198,38 @@ end
 
 local function stopMainSlay()
     mainRunning = false
+    if mainThread then
+        pcall(task.cancel, mainThread)
+        mainThread = nil
+    end
+    if webhookThread then
+        pcall(task.cancel, webhookThread)
+        webhookThread = nil
+    end
     destroyFloatingGui()
     updateActionBtn(mainActionBtn, mainActionStroke, false)
 end
 
 local function startMainSlay()
-    if webhookURL == "" then return end
+    if cloneRunning then
+        showWarnPopup("Clone", "Main")
+        return
+    end
     mainRunning = true
     updateActionBtn(mainActionBtn, mainActionStroke, true)
     createFloatingGui()
     slayStart = getSlay()
     farmStart = os.time()
-    webhookSend()
-    task.spawn(function()
+    if webhookURL ~= "" then
+        webhookSend()
+        webhookThread = task.spawn(function()
+            while mainRunning do
+                task.wait(10)
+                if mainRunning then webhookEdit() end
+            end
+        end)
+    end
+    mainThread = task.spawn(function()
         while mainRunning do
             task.wait(0.1)
             local target = findStompTarget()
@@ -1176,12 +1251,6 @@ local function startMainSlay()
             end
         end
     end)
-    task.spawn(function()
-        while mainRunning do
-            task.wait(10)
-            if mainRunning then webhookEdit() end
-        end
-    end)
 end
 
 mainActionBtn.MouseButton1Click:Connect(function()
@@ -1198,6 +1267,10 @@ local function stopCloneSlay()
 end
 
 local function startCloneSlay()
+    if mainRunning then
+        showWarnPopup("Main", "Clone")
+        return
+    end
     cloneStart()
     updateActionBtn(cloneActionBtn, cloneActionStroke, true)
 end
