@@ -562,7 +562,7 @@ SlayDivider.LayoutOrder = 4
 local SlayHeader = Instance.new("TextLabel")
 SlayHeader.Size = UDim2.new(1, 0, 0, 20)
 SlayHeader.BackgroundTransparency = 1
-SlayHeader.Text = "💅🏻  FARM SLAY"
+SlayHeader.Text = "⚔️  FARM SLAY"
 SlayHeader.TextColor3 = tFarm.accent
 SlayHeader.Font = Enum.Font.GothamBold
 SlayHeader.TextSize = 12
@@ -583,7 +583,7 @@ MainBtn.Size = UDim2.new(0.5, -3, 0, 36)
 MainBtn.Position = UDim2.new(0, 0, 0, 0)
 MainBtn.BackgroundColor3 = tFarm.elementBackground
 MainBtn.BackgroundTransparency = 0.1
-MainBtn.Text = "🟢  MAIN"
+MainBtn.Text = "👤  MAIN"
 MainBtn.TextColor3 = tFarm.accent
 MainBtn.Font = Enum.Font.GothamBold
 MainBtn.TextSize = 11
@@ -1142,16 +1142,6 @@ local function createFloatingGui()
     line3.TextSize = 10
     line3.TextXAlignment = Enum.TextXAlignment.Left
 
-    local line4 = Instance.new("TextLabel", frame)
-    line4.Size = UDim2.new(1, -16, 0, 16)
-    line4.Position = UDim2.new(0, 8, 0, 84)
-    line4.BackgroundTransparency = 1
-    line4.Text = "Updated: --:--:--"
-    line4.TextColor3 = tFarm.text
-    line4.Font = Enum.Font.Gotham
-    line4.TextSize = 10
-    line4.TextXAlignment = Enum.TextXAlignment.Left
-
     local dragging = false
     local dragStart, startPos
     frame.InputBegan:Connect(function(i)
@@ -1183,7 +1173,6 @@ local function createFloatingGui()
             line1.Text = "Total: " .. tostring(total)
             line2.Text = "Farmed: " .. tostring(farmed)
             line3.Text = string.format("Time: %02d:%02d:%02d", math.floor(elapsed / 3600), math.floor((elapsed % 3600) / 60), math.floor(elapsed % 60))
-            line4.Text = "Updated: " .. os.date("%H:%M:%S")
             task.wait(1)
         end
     end)
