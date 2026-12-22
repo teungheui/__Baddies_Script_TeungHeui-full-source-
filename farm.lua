@@ -1327,11 +1327,15 @@ CloneBtn.MouseButton1Click:Connect(function()
 end)
 
 Player.CharacterAdded:Connect(function(char)
+    if not cloneRunning then return end
+    local hrp = char:WaitForChild("HumanoidRootPart", 5)
+    if not hrp then return end
     task.wait(CFG.TeleportWait)
-    if cloneRunning then
-        teleport()
-        task.wait(0.1)
-        teleport()
+    if not cloneRunning or not hrp.Parent then return end
+    hrp.CFrame = CFrame.new(POS)
+    task.wait(0.15)
+    if cloneRunning and hrp.Parent then
+        hrp.CFrame = CFrame.new(POS)
     end
 end)
 
