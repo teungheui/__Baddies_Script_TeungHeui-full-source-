@@ -1327,12 +1327,11 @@ CloneBtn.MouseButton1Click:Connect(function()
 end)
 
 Player.CharacterAdded:Connect(function(char)
+    task.wait(CFG.TeleportWait)
     if cloneRunning then
-        task.wait(CFG.TeleportWait)
-        if cloneRunning then
-            cloneStop()
-            cloneStart()
-        end
+        teleport()
+        task.wait(0.1)
+        teleport()
     end
 end)
 
