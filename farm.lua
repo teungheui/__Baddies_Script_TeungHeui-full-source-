@@ -562,7 +562,7 @@ SlayDivider.LayoutOrder = 4
 local SlayHeader = Instance.new("TextLabel")
 SlayHeader.Size = UDim2.new(1, 0, 0, 20)
 SlayHeader.BackgroundTransparency = 1
-SlayHeader.Text = "⚔️  FARM SLAY"
+SlayHeader.Text = "💅🏻  FARM SLAY"
 SlayHeader.TextColor3 = tFarm.accent
 SlayHeader.Font = Enum.Font.GothamBold
 SlayHeader.TextSize = 12
@@ -583,7 +583,7 @@ MainBtn.Size = UDim2.new(0.5, -3, 0, 36)
 MainBtn.Position = UDim2.new(0, 0, 0, 0)
 MainBtn.BackgroundColor3 = tFarm.elementBackground
 MainBtn.BackgroundTransparency = 0.1
-MainBtn.Text = "👤  MAIN"
+MainBtn.Text = "🟢  MAIN"
 MainBtn.TextColor3 = tFarm.accent
 MainBtn.Font = Enum.Font.GothamBold
 MainBtn.TextSize = 11
@@ -643,7 +643,7 @@ local CFG = {
     Path = {"CentralBank", "Laser"},
     MaxTouches = 7,
     CheckInterval = 0.01,
-    TeleportWait = 0.5,
+    TeleportWait = 0.3,
     DistanceThreshold = 5,
     TouchPerCycle = 3,
     StompRadius = 100,
@@ -815,18 +815,25 @@ local function getSlay()
     return 0
 end
 
+local function formatTime(sec)
+    sec = math.max(0, math.floor(tonumber(sec) or 0))
+    local h = math.floor(sec / 3600)
+    local m = math.floor((sec % 3600) / 60)
+    local s = math.floor(sec % 60)
+    return string.format("%02d:%02d:%02d", h, m, s)
+end
+
 local function buildEmbed()
     local total = getSlay()
     local farmed = total - slayStart
-    local elapsed = os.time() - farmStart
-    local h = math.floor(elapsed / 3600)
-    local m = math.floor((elapsed % 3600) / 60)
+    local elapsed = (farmStart > 0) and (os.time() - farmStart) or 0
+    local timeStr = formatTime(elapsed)
     local now = os.date("!%Y-%m-%dT%H:%M:%SZ", os.time())
     return {
         title = "˚₊‧꒰ა 📊 **SLAY FARMING PROGRESS** 📊 ໒꒱ ‧₊˚",
         description = string.format(
-            "💅 Total Slay goal: `%d\n`💥 Slay farmed: `%d\n`⏰ Time spent: `%d` hours `%d` minutes\n\n╭─────── ⋅ʚ♡ɞ⋅ ───────╮\n 🕒 Last updated: `%s\n`╰─────── ⋅ʚ♡ɞ⋅ ───────╯",
-            total, farmed, h, m, os.date("%H:%M:%S")
+            "💅 Total Slay goal: `%d\n`💥 Slay farmed: `%d\n`⏰ Time spent: `%s\n`\n╭─────── ⋅ʚ♡ɞ⋅ ───────╮\n 🕒 Last updated: `%s\n`╰─────── ⋅ʚ♡ɞ⋅ ───────╯",
+            total, farmed, timeStr, os.date("%H:%M:%S")
         ),
         color = tonumber("a8d8ff", 16),
         author = {
@@ -979,7 +986,7 @@ webhookSave.MouseButton1Click:Connect(function()
     webhookBtn.Text = u ~= "" and "✅  Webhook Saved" or "＋  Add Webhook"
     if u ~= "" then
         slayStart = getSlay()
-        farmStart = os.time()
+        if farmStart == 0 then farmStart = os.time() end
         webhookSend()
     end
 end)
@@ -1142,6 +1149,16 @@ local function createFloatingGui()
     line3.TextSize = 10
     line3.TextXAlignment = Enum.TextXAlignment.Left
 
+    local line4 = Instance.new("TextLabel", frame)
+    line4.Size = UDim2.new(1, -16, 0, 16)
+    line4.Position = UDim2.new(0, 8, 0, 84)
+    line4.BackgroundTransparency = 1
+    line4.Text = "Updated: --:--:--"
+    line4.TextColor3 = tFarm.text
+    line4.Font = Enum.Font.Gotham
+    line4.TextSize = 10
+    line4.TextXAlignment = Enum.TextXAlignment.Left
+
     local dragging = false
     local dragStart, startPos
     frame.InputBegan:Connect(function(i)
@@ -1169,10 +1186,11 @@ local function createFloatingGui()
         while floatingGui == gui and gui.Parent do
             local total = getSlay()
             local farmed = total - slayStart
-            local elapsed = os.time() - farmStart
+            local elapsed = (farmStart > 0) and (os.time() - farmStart) or 0
             line1.Text = "Total: " .. tostring(total)
             line2.Text = "Farmed: " .. tostring(farmed)
-            line3.Text = string.format("Time: %02d:%02d:%02d", math.floor(elapsed / 3600), math.floor((elapsed % 3600) / 60), math.floor(elapsed % 60))
+            line3.Text = "Time: " .. formatTime(elapsed)
+            line4.Text = "Updated: " .. os.date("%H:%M:%S")
             task.wait(1)
         end
     end)
@@ -1305,6 +1323,16 @@ CloneBtn.MouseButton1Click:Connect(function()
         tween(CloneBtn, 0.15, {BackgroundColor3 = tFarm.elementBackground, BackgroundTransparency = 0.1})
         CloneBtn.TextColor3 = tFarm.accent
         tween(CloneStroke, 0.15, {Color = tFarm.accent, Transparency = 0.3})
+    end
+end)
+
+Player.CharacterAdded:Connect(function(char)
+    if cloneRunning then
+        task.wait(CFG.TeleportWait)
+        if cloneRunning then
+            cloneStop()
+            cloneStart()
+        end
     end
 end)
 
