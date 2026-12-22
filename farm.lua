@@ -550,7 +550,6 @@ NailsSwitch.MouseButton1Click:Connect(function()
     end
 end)
 
--- ===== DIVIDER giữa Farm và Farm Slay (giống ComboDivider trong aim.lua) =====
 local SlayDivider = Instance.new("Frame")
 SlayDivider.Size = UDim2.new(1, 0, 0, 1)
 SlayDivider.BackgroundColor3 = tFarm.elementStroke
@@ -594,8 +593,6 @@ MainBtn.ZIndex = 5
 MainBtn.Parent = SlayRow
 addCorner(MainBtn, 6)
 local MainStroke = addStroke(MainBtn, tFarm.accent, 1, 0.3)
-MainBtn.MouseEnter:Connect(function() tween(MainBtn, 0.15, {BackgroundTransparency = 0}) tween(MainStroke, 0.15, {Transparency = 0}) end)
-MainBtn.MouseLeave:Connect(function() tween(MainBtn, 0.15, {BackgroundTransparency = 0.1}) tween(MainStroke, 0.15, {Transparency = 0.3}) end)
 
 local CloneBtn = Instance.new("TextButton")
 CloneBtn.Size = UDim2.new(0.5, -3, 0, 36)
@@ -612,8 +609,6 @@ CloneBtn.ZIndex = 5
 CloneBtn.Parent = SlayRow
 addCorner(CloneBtn, 6)
 local CloneStroke = addStroke(CloneBtn, tFarm.accent, 1, 0.3)
-CloneBtn.MouseEnter:Connect(function() tween(CloneBtn, 0.15, {BackgroundTransparency = 0}) tween(CloneStroke, 0.15, {Transparency = 0}) end)
-CloneBtn.MouseLeave:Connect(function() tween(CloneBtn, 0.15, {BackgroundTransparency = 0.1}) tween(CloneStroke, 0.15, {Transparency = 0.3}) end)
 
 local MainPanel = Instance.new("Frame")
 MainPanel.Size = UDim2.new(1, 0, 0, 0)
@@ -643,7 +638,6 @@ cloneLayout.SortOrder = Enum.SortOrder.LayoutOrder
 cloneLayout.Padding = UDim.new(0, 6)
 cloneLayout.Parent = ClonePanel
 
--- ===== Logic Farm Slay =====
 local POS = Vector3.new(-8.34, 649.20, -0.28)
 local CFG = {
     Path = {"CentralBank", "Laser"},
@@ -666,7 +660,6 @@ local slayStart = 0
 local farmStart = 0
 local mainRunning = false
 local cloneRunning = false
-local currentMode = nil
 local floatingGui = nil
 
 local function getHRP()
@@ -987,67 +980,51 @@ webhookCancel.MouseButton1Click:Connect(function()
     webhookBtn.Visible = true
 end)
 
-local function createToggleRow(text, parent, order)
+local function createActionRow(parent, order)
     local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, 0, 0, 30)
-    row.BackgroundColor3 = tFarm.elementBackground
-    row.BackgroundTransparency = 0.3
-    row.BorderSizePixel = 0
+    row.Size = UDim2.new(1, 0, 0, 28)
+    row.BackgroundTransparency = 1
     row.ZIndex = 5
     row.LayoutOrder = order
     row.Parent = parent
-    addCorner(row, 6)
-    addStroke(row, tFarm.elementStroke, 1, 0.4)
 
-    local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(1, -60, 1, 0)
-    lbl.Position = UDim2.new(0, 10, 0, 0)
-    lbl.BackgroundTransparency = 1
-    lbl.Text = text
-    lbl.TextColor3 = tFarm.text
-    lbl.Font = Enum.Font.GothamBold
-    lbl.TextSize = 10
-    lbl.TextXAlignment = Enum.TextXAlignment.Left
-    lbl.ZIndex = 6
-    lbl.Parent = row
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 1, 0)
+    btn.BackgroundColor3 = Color3.fromRGB(50, 80, 60)
+    btn.BackgroundTransparency = 0.2
+    btn.Text = "ON"
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 10
+    btn.BorderSizePixel = 0
+    btn.AutoButtonColor = false
+    btn.ZIndex = 6
+    btn.Parent = row
+    addCorner(btn, 6)
+    local stroke = addStroke(btn, tFarm.accent, 1, 0.3)
 
-    local sw = Instance.new("TextButton")
-    sw.Size = UDim2.new(0, 34, 0, 18)
-    sw.Position = UDim2.new(1, -44, 0.5, -9)
-    sw.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
-    sw.Text = ""
-    sw.BorderSizePixel = 0
-    sw.AutoButtonColor = false
-    sw.ZIndex = 6
-    sw.Parent = row
-    addCorner(sw, 9)
-
-    local knob = Instance.new("Frame")
-    knob.Size = UDim2.new(0, 14, 0, 14)
-    knob.Position = UDim2.new(0, 2, 0.5, -7)
-    knob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
-    knob.BorderSizePixel = 0
-    knob.ZIndex = 7
-    knob.Parent = sw
-    addCorner(knob, 7)
-
-    return row, lbl, sw, knob
+    return row, btn, stroke
 end
 
-local mainToggleRow, mainToggleLbl, mainToggleSw, mainToggleKnob = createToggleRow("🟢  Main Slay", MainPanel, 3)
-local cloneToggleRow, cloneToggleLbl, cloneToggleSw, cloneToggleKnob = createToggleRow("👥  Clone Slay", ClonePanel, 1)
+local mainActionRow, mainActionBtn, mainActionStroke = createActionRow(MainPanel, 3)
+local cloneActionRow, cloneActionBtn, cloneActionStroke = createActionRow(ClonePanel, 1)
 
-local function updateToggleVisuals(sw, knob, lbl, on)
+local function updateActionBtn(btn, stroke, on)
     if on then
-        tween(sw, 0.15, {BackgroundColor3 = tFarm.accent})
-        tween(knob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.new(1, 1, 1)})
-        lbl.TextColor3 = tFarm.accent
+        btn.Text = "ON"
+        btn.BackgroundColor3 = tFarm.accent
+        btn.TextColor3 = tFarm.tabSelectedText
+        tween(stroke, 0.15, {Color = tFarm.accentLight, Transparency = 0})
     else
-        tween(sw, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
-        tween(knob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
-        lbl.TextColor3 = tFarm.text
+        btn.Text = "OFF"
+        btn.BackgroundColor3 = tFarm.elementBackground
+        btn.TextColor3 = tFarm.accent
+        tween(stroke, 0.15, {Color = tFarm.elementStroke, Transparency = 0.4})
     end
 end
+
+updateActionBtn(mainActionBtn, mainActionStroke, false)
+updateActionBtn(cloneActionBtn, cloneActionStroke, false)
 
 local function createFloatingGui()
     if floatingGui then return end
@@ -1166,13 +1143,13 @@ end
 local function stopMainSlay()
     mainRunning = false
     destroyFloatingGui()
-    updateToggleVisuals(mainToggleSw, mainToggleKnob, mainToggleLbl, false)
+    updateActionBtn(mainActionBtn, mainActionStroke, false)
 end
 
 local function startMainSlay()
     if webhookURL == "" then return end
     mainRunning = true
-    updateToggleVisuals(mainToggleSw, mainToggleKnob, mainToggleLbl, true)
+    updateActionBtn(mainActionBtn, mainActionStroke, true)
     createFloatingGui()
     slayStart = getSlay()
     farmStart = os.time()
@@ -1207,7 +1184,7 @@ local function startMainSlay()
     end)
 end
 
-mainToggleSw.MouseButton1Click:Connect(function()
+mainActionBtn.MouseButton1Click:Connect(function()
     if mainRunning then
         stopMainSlay()
     else
@@ -1217,15 +1194,15 @@ end)
 
 local function stopCloneSlay()
     cloneStop()
-    updateToggleVisuals(cloneToggleSw, cloneToggleKnob, cloneToggleLbl, false)
+    updateActionBtn(cloneActionBtn, cloneActionStroke, false)
 end
 
 local function startCloneSlay()
     cloneStart()
-    updateToggleVisuals(cloneToggleSw, cloneToggleKnob, cloneToggleLbl, true)
+    updateActionBtn(cloneActionBtn, cloneActionStroke, true)
 end
 
-cloneToggleSw.MouseButton1Click:Connect(function()
+cloneActionBtn.MouseButton1Click:Connect(function()
     if cloneRunning then
         stopCloneSlay()
     else
@@ -1234,13 +1211,39 @@ cloneToggleSw.MouseButton1Click:Connect(function()
 end)
 
 MainBtn.MouseButton1Click:Connect(function()
-    MainPanel.Visible = true
+    local willOpen = not MainPanel.Visible
+    MainPanel.Visible = willOpen
     ClonePanel.Visible = false
+    if willOpen then
+        tween(MainBtn, 0.15, {BackgroundColor3 = tFarm.accent, BackgroundTransparency = 0.2})
+        MainBtn.TextColor3 = tFarm.tabSelectedText
+        tween(MainStroke, 0.15, {Color = tFarm.accentLight, Transparency = 0})
+        tween(CloneBtn, 0.15, {BackgroundColor3 = tFarm.elementBackground, BackgroundTransparency = 0.1})
+        CloneBtn.TextColor3 = tFarm.accent
+        tween(CloneStroke, 0.15, {Color = tFarm.accent, Transparency = 0.3})
+    else
+        tween(MainBtn, 0.15, {BackgroundColor3 = tFarm.elementBackground, BackgroundTransparency = 0.1})
+        MainBtn.TextColor3 = tFarm.accent
+        tween(MainStroke, 0.15, {Color = tFarm.accent, Transparency = 0.3})
+    end
 end)
 
 CloneBtn.MouseButton1Click:Connect(function()
-    ClonePanel.Visible = true
+    local willOpen = not ClonePanel.Visible
+    ClonePanel.Visible = willOpen
     MainPanel.Visible = false
+    if willOpen then
+        tween(CloneBtn, 0.15, {BackgroundColor3 = tFarm.accent, BackgroundTransparency = 0.2})
+        CloneBtn.TextColor3 = tFarm.tabSelectedText
+        tween(CloneStroke, 0.15, {Color = tFarm.accentLight, Transparency = 0})
+        tween(MainBtn, 0.15, {BackgroundColor3 = tFarm.elementBackground, BackgroundTransparency = 0.1})
+        MainBtn.TextColor3 = tFarm.accent
+        tween(MainStroke, 0.15, {Color = tFarm.accent, Transparency = 0.3})
+    else
+        tween(CloneBtn, 0.15, {BackgroundColor3 = tFarm.elementBackground, BackgroundTransparency = 0.1})
+        CloneBtn.TextColor3 = tFarm.accent
+        tween(CloneStroke, 0.15, {Color = tFarm.accent, Transparency = 0.3})
+    end
 end)
 
 table.insert(TH.themeRefreshers, function(t)
@@ -1251,119 +1254,24 @@ table.insert(TH.themeRefreshers, function(t)
     NailsLbl.TextColor3 = nailsRunning and t.accent or t.text
     SlayDivider.BackgroundColor3 = t.elementStroke
     SlayHeader.TextColor3 = t.accent
-    MainBtn.BackgroundColor3 = t.elementBackground
-    MainBtn.TextColor3 = t.accent
-    CloneBtn.BackgroundColor3 = t.elementBackground
-    CloneBtn.TextColor3 = t.accent
-end)
--- ===== FARM SLAY (thêm vào cuối farm.lua, ngay dưới themeRefreshers cũ) =====
-local SlayDivider = Instance.new("Frame")
-SlayDivider.Size = UDim2.new(1, 0, 0, 1)
-SlayDivider.BackgroundColor3 = tFarm.elementStroke
-SlayDivider.BackgroundTransparency = 0.3
-SlayDivider.BorderSizePixel = 0
-SlayDivider.ZIndex = 5
-SlayDivider.Parent = FarmPage
-SlayDivider.LayoutOrder = 10
-
-local SlayHeader = Instance.new("TextLabel")
-SlayHeader.Size = UDim2.new(1, 0, 0, 20)
-SlayHeader.BackgroundTransparency = 1
-SlayHeader.Text = "💅🏻  FARM SLAY"
-SlayHeader.TextColor3 = tFarm.accent
-SlayHeader.Font = Enum.Font.GothamBold
-SlayHeader.TextSize = 12
-SlayHeader.TextXAlignment = Enum.TextXAlignment.Left
-SlayHeader.ZIndex = 5
-SlayHeader.Parent = FarmPage
-SlayHeader.LayoutOrder = 11
-
-local SlayRow = Instance.new("Frame")
-SlayRow.Size = UDim2.new(1, 0, 0, 36)
-SlayRow.BackgroundTransparency = 1
-SlayRow.ZIndex = 5
-SlayRow.Parent = FarmPage
-SlayRow.LayoutOrder = 12
-
-local MainBtn = Instance.new("TextButton")
-MainBtn.Size = UDim2.new(0.5, -3, 0, 36)
-MainBtn.Position = UDim2.new(0, 0, 0, 0)
-MainBtn.BackgroundColor3 = tFarm.elementBackground
-MainBtn.BackgroundTransparency = 0.1
-MainBtn.Text = "🟢  MAIN"
-MainBtn.TextColor3 = tFarm.accent
-MainBtn.Font = Enum.Font.GothamBold
-MainBtn.TextSize = 11
-MainBtn.BorderSizePixel = 0
-MainBtn.AutoButtonColor = false
-MainBtn.ZIndex = 5
-MainBtn.Parent = SlayRow
-addCorner(MainBtn, 6)
-local MainStroke = addStroke(MainBtn, tFarm.accent, 1, 0.3)
-
-local CloneBtn = Instance.new("TextButton")
-CloneBtn.Size = UDim2.new(0.5, -3, 0, 36)
-CloneBtn.Position = UDim2.new(0.5, 3, 0, 0)
-CloneBtn.BackgroundColor3 = tFarm.elementBackground
-CloneBtn.BackgroundTransparency = 0.1
-CloneBtn.Text = "👥  CLONE"
-CloneBtn.TextColor3 = tFarm.accent
-CloneBtn.Font = Enum.Font.GothamBold
-CloneBtn.TextSize = 11
-CloneBtn.BorderSizePixel = 0
-CloneBtn.AutoButtonColor = false
-CloneBtn.ZIndex = 5
-CloneBtn.Parent = SlayRow
-addCorner(CloneBtn, 6)
-local CloneStroke = addStroke(CloneBtn, tFarm.accent, 1, 0.3)
-
-local MainPanel = Instance.new("Frame")
-MainPanel.Size = UDim2.new(1, 0, 0, 0)
-MainPanel.BackgroundTransparency = 1
-MainPanel.ZIndex = 5
-MainPanel.Parent = FarmPage
-MainPanel.LayoutOrder = 13
-MainPanel.Visible = false
-MainPanel.AutomaticSize = Enum.AutomaticSize.Y
-
-local mainLayout = Instance.new("UIListLayout")
-mainLayout.SortOrder = Enum.SortOrder.LayoutOrder
-mainLayout.Padding = UDim.new(0, 6)
-mainLayout.Parent = MainPanel
-
-local ClonePanel = Instance.new("Frame")
-ClonePanel.Size = UDim2.new(1, 0, 0, 0)
-ClonePanel.BackgroundTransparency = 1
-ClonePanel.ZIndex = 5
-ClonePanel.Parent = FarmPage
-ClonePanel.LayoutOrder = 14
-ClonePanel.Visible = false
-ClonePanel.AutomaticSize = Enum.AutomaticSize.Y
-
-local cloneLayout = Instance.new("UIListLayout")
-cloneLayout.SortOrder = Enum.SortOrder.LayoutOrder
-cloneLayout.Padding = UDim.new(0, 6)
-cloneLayout.Parent = ClonePanel
-
--- Logic ngắn gọn cho 2 nút
-local slayMainOn = false
-local slayCloneOn = false
-
-MainBtn.MouseButton1Click:Connect(function()
-    MainPanel.Visible = not MainPanel.Visible
-    if MainPanel.Visible then ClonePanel.Visible = false end
-end)
-
-CloneBtn.MouseButton1Click:Connect(function()
-    ClonePanel.Visible = not ClonePanel.Visible
-    if ClonePanel.Visible then MainPanel.Visible = false end
-end)
-
-table.insert(TH.themeRefreshers, function(t)
-    SlayDivider.BackgroundColor3 = t.elementStroke
-    SlayHeader.TextColor3 = t.accent
-    MainBtn.BackgroundColor3 = t.elementBackground
-    MainBtn.TextColor3 = t.accent
-    CloneBtn.BackgroundColor3 = t.elementBackground
-    CloneBtn.TextColor3 = t.accent
+    if MainPanel.Visible then
+        MainBtn.BackgroundColor3 = t.accent
+        MainBtn.TextColor3 = t.tabSelectedText
+        MainStroke.Color = t.accentLight
+    else
+        MainBtn.BackgroundColor3 = t.elementBackground
+        MainBtn.TextColor3 = t.accent
+        MainStroke.Color = t.accent
+    end
+    if ClonePanel.Visible then
+        CloneBtn.BackgroundColor3 = t.accent
+        CloneBtn.TextColor3 = t.tabSelectedText
+        CloneStroke.Color = t.accentLight
+    else
+        CloneBtn.BackgroundColor3 = t.elementBackground
+        CloneBtn.TextColor3 = t.accent
+        CloneStroke.Color = t.accent
+    end
+    updateActionBtn(mainActionBtn, mainActionStroke, mainRunning)
+    updateActionBtn(cloneActionBtn, cloneActionStroke, cloneRunning)
 end)
