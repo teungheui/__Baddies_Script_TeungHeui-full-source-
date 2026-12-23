@@ -179,8 +179,8 @@ AFKHeader.ZIndex = 5
 AFKHeader.Parent = CustomizePage
 AFKHeader.LayoutOrder = 10
 
-local afkRunning = true
-local afkStartTime = os.time()
+local afkRunning = false
+local afkStartTime = 0
 local afkKickCount = 0
 local afkIdledConn = nil
 
@@ -223,8 +223,8 @@ local AFKStatus = Instance.new("TextLabel")
 AFKStatus.Size = UDim2.new(0, 40, 1, 0)
 AFKStatus.Position = UDim2.new(1, -50, 0, 0)
 AFKStatus.BackgroundTransparency = 1
-AFKStatus.Text = "ON"
-AFKStatus.TextColor3 = tCustom.accent
+AFKStatus.Text = "OFF"
+AFKStatus.TextColor3 = tCustom.subText
 AFKStatus.Font = Enum.Font.GothamBold
 AFKStatus.TextSize = 9
 AFKStatus.TextXAlignment = Enum.TextXAlignment.Right
@@ -291,8 +291,12 @@ end)
 
 task.spawn(function()
     while TH.MainGui and TH.MainGui.Parent do
-        local elapsed = os.time() - afkStartTime
-        AFKSub.Text = formatAFKTime(elapsed) .. "  •  Kick: " .. tostring(afkKickCount)
+        if afkRunning then
+            local elapsed = os.time() - afkStartTime
+            AFKSub.Text = formatAFKTime(elapsed) .. "  •  Kick: " .. tostring(afkKickCount)
+        else
+            AFKSub.Text = "00:00:00  •  Kick: " .. tostring(afkKickCount)
+        end
         task.wait(1)
     end
 end)
