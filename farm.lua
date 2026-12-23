@@ -739,13 +739,83 @@ local function ensureAtPos()
     end
 end
 
--- touchLoop: không return khi ragdoll, chỉ chờ hồi sinh rồi tiếp tục
+local needsTeleport = false
+local lastChar = nil
+local respawnConn = nil
+local watchdogConn = nil
+
+local function forceTeleportUntilAtPos()
+    local tries = 0
+    while cloneRunning and tries < 200 do
+        local hrp = getHRP()
+        if hrp then
+            pcall(function() hrp.CFrame = CFrame.new(POS) end)
+            task.wait(0.05)
+            if atPos() then
+                needsTeleport = false
+                return true
+            end
+        end
+        tries = tries + 1
+        task.wait(0.05)
+    end
+    return false
+end
+
+local function onCharacterSpawned(char)
+    if not cloneRunning then return end
+    needsTeleport = true
+    task.spawn(function()
+        local hrp = char:WaitForChild("HumanoidRootPart", 10)
+        if not hrp then return end
+        task.wait(0.1)
+        if not cloneRunning then return end
+        forceTeleportUntilAtPos()
+    end)
+end
+
+local function startRespawnWatchdog()
+    if respawnConn then respawnConn:Disconnect() end
+    if watchdogConn then watchdogConn:Disconnect() end
+
+    respawnConn = Player.CharacterAdded:Connect(function(char)
+        onCharacterSpawned(char)
+    end)
+
+    watchdogConn = TH.RunService.Heartbeat:Connect(function()
+        if not cloneRunning then return end
+        if needsTeleport then return end
+        local char = Player.Character
+        if not char then return end
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        if not hrp then return end
+        if char ~= lastChar then
+            lastChar = char
+            needsTeleport = true
+            task.spawn(function()
+                task.wait(0.05)
+                if cloneRunning then forceTeleportUntilAtPos() end
+            end)
+        end
+    end)
+end
+
+local function stopRespawnWatchdog()
+    if respawnConn then respawnConn:Disconnect(); respawnConn = nil end
+    if watchdogConn then watchdogConn:Disconnect(); watchdogConn = nil end
+    needsTeleport = false
+    lastChar = nil
+end
+
 local function touchLoop(laser)
     local touched = 0
     while cloneRunning do
+        if needsTeleport then
+            task.wait(0.05)
+            continue
+        end
         if isRagdoll() then
             task.wait(0.2)
-            -- chờ respawn
             continue
         end
         local hrp = getHRP()
@@ -753,12 +823,16 @@ local function touchLoop(laser)
             task.wait(0.2)
             continue
         end
+        if not atPos() then
+            pcall(function() hrp.CFrame = CFrame.new(POS) end)
+            task.wait(0.05)
+            continue
+        end
         for _ = 1, CFG.TouchPerCycle do
             touchOnce(laser, hrp)
         end
         touched = touched + CFG.TouchPerCycle
         task.wait(CFG.CheckInterval)
-        -- sau MaxTouches thì nghỉ ngắn rồi tiếp tục vòng lặp
         if touched >= CFG.MaxTouches then
             touched = 0
             task.wait(0.05)
@@ -769,12 +843,19 @@ end
 local function cloneStart()
     if cloneRunning then return end
     cloneRunning = true
+    needsTeleport = false
+    lastChar = Player.Character
+    startRespawnWatchdog()
     cloneThread = task.spawn(function()
         while cloneRunning do
             local hrp = getHRP()
             if not hrp then
                 task.wait(0.2)
                 continue
+            end
+            if needsTeleport then
+                forceTeleportUntilAtPos()
+                if not cloneRunning then break end
             end
             teleport()
             task.wait(CFG.TeleportWait)
@@ -794,6 +875,8 @@ end
 
 local function cloneStop()
     cloneRunning = false
+    needsTeleport = false
+    stopRespawnWatchdog()
     if cloneThread then
         pcall(task.cancel, cloneThread)
         cloneThread = nil
@@ -1341,18 +1424,16 @@ CloneBtn.MouseButton1Click:Connect(function()
     end
 end)
 
--- CharacterAdded: luôn tele lên POS sau khi respawn nếu clone đang bật
 Player.CharacterAdded:Connect(function(char)
     if not cloneRunning then return end
-    local hrp = char:WaitForChild("HumanoidRootPart", 5)
-    if not hrp then return end
-    task.wait(CFG.TeleportWait)
-    if not cloneRunning or not hrp.Parent then return end
-    hrp.CFrame = CFrame.new(POS)
-    task.wait(0.15)
-    if cloneRunning and hrp.Parent then
-        hrp.CFrame = CFrame.new(POS)
-    end
+    needsTeleport = true
+    task.spawn(function()
+        local hrp = char:WaitForChild("HumanoidRootPart", 10)
+        if not hrp then return end
+        task.wait(0.1)
+        if not cloneRunning then return end
+        forceTeleportUntilAtPos()
+    end)
 end)
 
 table.insert(TH.themeRefreshers, function(t)
