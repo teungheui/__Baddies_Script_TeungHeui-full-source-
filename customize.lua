@@ -10,6 +10,7 @@ local addStroke = TH.addStroke
 local addGradient = TH.addGradient
 local seq = TH.seq
 local CreateSlider = TH.CreateSlider
+local VirtualUser = game:GetService("VirtualUser")
 
 local CustomizePage = TH.CreatePage("Customize")
 local tCustom = Themes[TH.currentTheme]
@@ -26,9 +27,9 @@ MovementHeader.ZIndex = 5
 MovementHeader.Parent = CustomizePage
 MovementHeader.LayoutOrder = 1
 
-
 local SpeedSlider = CreateSlider({parent = CustomizePage, name = "Tốc độ chạy", min = 16, max = 80, default = 16, decimals = 0, warnThreshold = 70, hasToggle = true, toggleDefault = false, callback = function(v) end})
 SpeedSlider.frame.LayoutOrder = 3
+
 local JumpSlider = CreateSlider({parent = CustomizePage, name = "Lực nhảy", min = 7.2, max = 100, default = 7.2, decimals = 1, warnThreshold = 50, hasToggle = true, toggleDefault = false, callback = function(v) end})
 JumpSlider.frame.LayoutOrder = 4
 
@@ -157,174 +158,157 @@ local ExpandHitboxSlider = CreateSlider({
 })
 ExpandHitboxSlider.frame.LayoutOrder = 8
 
-local ThemeHeader = Instance.new("TextLabel")
-ThemeHeader.Size = UDim2.new(1, 0, 0, 22)
-ThemeHeader.BackgroundTransparency = 1
-ThemeHeader.Text = "🎨  Giao diện"
-ThemeHeader.TextColor3 = tCustom.accent
-ThemeHeader.Font = Enum.Font.GothamBold
-ThemeHeader.TextSize = 13
-ThemeHeader.TextXAlignment = Enum.TextXAlignment.Left
-ThemeHeader.ZIndex = 5
-ThemeHeader.Parent = CustomizePage
-ThemeHeader.LayoutOrder = 9
+local AFKDivider = Instance.new("Frame")
+AFKDivider.Size = UDim2.new(1, 0, 0, 1)
+AFKDivider.BackgroundColor3 = tCustom.elementStroke
+AFKDivider.BackgroundTransparency = 0.3
+AFKDivider.BorderSizePixel = 0
+AFKDivider.ZIndex = 5
+AFKDivider.Parent = CustomizePage
+AFKDivider.LayoutOrder = 9
 
-local ThemeToggleBtn = Instance.new("TextButton")
-ThemeToggleBtn.Size = UDim2.new(1, 0, 0, 28)
-ThemeToggleBtn.BackgroundColor3 = tCustom.elementBackground
-ThemeToggleBtn.BackgroundTransparency = 0.2
-ThemeToggleBtn.Text = "▼  Mở danh sách giao diện"
-ThemeToggleBtn.TextColor3 = tCustom.text
-ThemeToggleBtn.Font = Enum.Font.GothamBold
-ThemeToggleBtn.TextSize = 11
-ThemeToggleBtn.TextXAlignment = Enum.TextXAlignment.Left
-ThemeToggleBtn.BorderSizePixel = 0
-ThemeToggleBtn.AutoButtonColor = false
-ThemeToggleBtn.ZIndex = 5
-ThemeToggleBtn.Parent = CustomizePage
-ThemeToggleBtn.LayoutOrder = 10
-addCorner(ThemeToggleBtn, 6)
-local ThemeToggleStroke = addStroke(ThemeToggleBtn, tCustom.elementStroke, 1, 0.4)
-local ThemeTogglePad = Instance.new("UIPadding"); ThemeTogglePad.PaddingLeft = UDim.new(0, 12); ThemeTogglePad.Parent = ThemeToggleBtn
+local AFKHeader = Instance.new("TextLabel")
+AFKHeader.Size = UDim2.new(1, 0, 0, 22)
+AFKHeader.BackgroundTransparency = 1
+AFKHeader.Text = "💤  AFK"
+AFKHeader.TextColor3 = tCustom.accent
+AFKHeader.Font = Enum.Font.GothamBold
+AFKHeader.TextSize = 13
+AFKHeader.TextXAlignment = Enum.TextXAlignment.Left
+AFKHeader.ZIndex = 5
+AFKHeader.Parent = CustomizePage
+AFKHeader.LayoutOrder = 10
 
-local ThemeGridContainer = Instance.new("Frame")
-ThemeGridContainer.Size = UDim2.new(1, 0, 0, 0)
-ThemeGridContainer.ClipsDescendants = true
-ThemeGridContainer.BackgroundTransparency = 1
-ThemeGridContainer.Visible = false
-ThemeGridContainer.ZIndex = 5
-ThemeGridContainer.Parent = CustomizePage
-ThemeGridContainer.LayoutOrder = 11
+local afkRunning = true
+local afkStartTime = os.time()
+local afkKickCount = 0
+local afkIdledConn = nil
 
-local Grid = Instance.new("Frame")
-Grid.Size = UDim2.new(1, 0, 0, 210)
-Grid.BackgroundTransparency = 1
-Grid.ZIndex = 5
-Grid.Parent = ThemeGridContainer
+local AFKRow = Instance.new("Frame")
+AFKRow.Size = UDim2.new(1, 0, 0, 44)
+AFKRow.BackgroundColor3 = tCustom.elementBackground
+AFKRow.BackgroundTransparency = 0.3
+AFKRow.BorderSizePixel = 0
+AFKRow.ZIndex = 5
+AFKRow.Parent = CustomizePage
+AFKRow.LayoutOrder = 11
+addCorner(AFKRow, 6)
+addStroke(AFKRow, tCustom.elementStroke, 1, 0.4)
 
-local GridLayout = Instance.new("UIGridLayout")
-GridLayout.CellSize = UDim2.new(0, 175, 0, 96)
-GridLayout.CellPadding = UDim2.new(0, 8, 0, 10)
-GridLayout.SortOrder = Enum.SortOrder.LayoutOrder
-GridLayout.FillDirectionMaxCells = 2
-GridLayout.Parent = Grid
+local AFKTitle = Instance.new("TextLabel")
+AFKTitle.Size = UDim2.new(1, -60, 0, 18)
+AFKTitle.Position = UDim2.new(0, 10, 0, 4)
+AFKTitle.BackgroundTransparency = 1
+AFKTitle.Text = "💤  Anti-AFK"
+AFKTitle.TextColor3 = tCustom.text
+AFKTitle.Font = Enum.Font.GothamBold
+AFKTitle.TextSize = 10
+AFKTitle.TextXAlignment = Enum.TextXAlignment.Left
+AFKTitle.ZIndex = 6
+AFKTitle.Parent = AFKRow
 
-local themeExpanded = false
-local function SetThemeExpanded(state)
-    themeExpanded = state
-    if state then
-        ThemeToggleBtn.Text = "▲  Đóng danh sách giao diện"
-        ThemeGridContainer.Visible = true
-        ThemeGridContainer.Size = UDim2.new(1, 0, 0, 0)
-        tween(ThemeGridContainer, 0.3, {Size = UDim2.new(1, 0, 0, 210)}, Enum.EasingStyle.Quart)
+local AFKSub = Instance.new("TextLabel")
+AFKSub.Size = UDim2.new(1, -60, 0, 14)
+AFKSub.Position = UDim2.new(0, 10, 0, 22)
+AFKSub.BackgroundTransparency = 1
+AFKSub.Text = "00:00:00  •  Kick: 0"
+AFKSub.TextColor3 = tCustom.subText
+AFKSub.Font = Enum.Font.Gotham
+AFKSub.TextSize = 9
+AFKSub.TextXAlignment = Enum.TextXAlignment.Left
+AFKSub.ZIndex = 6
+AFKSub.Parent = AFKRow
+
+local AFKStatus = Instance.new("TextLabel")
+AFKStatus.Size = UDim2.new(0, 40, 1, 0)
+AFKStatus.Position = UDim2.new(1, -50, 0, 0)
+AFKStatus.BackgroundTransparency = 1
+AFKStatus.Text = "ON"
+AFKStatus.TextColor3 = tCustom.accent
+AFKStatus.Font = Enum.Font.GothamBold
+AFKStatus.TextSize = 9
+AFKStatus.TextXAlignment = Enum.TextXAlignment.Right
+AFKStatus.ZIndex = 6
+AFKStatus.Parent = AFKRow
+
+local AFKBtn = Instance.new("TextButton")
+AFKBtn.Size = UDim2.new(1, 0, 1, 0)
+AFKBtn.BackgroundTransparency = 1
+AFKBtn.Text = ""
+AFKBtn.ZIndex = 7
+AFKBtn.Parent = AFKRow
+
+local function formatAFKTime(sec)
+    sec = math.max(0, math.floor(tonumber(sec) or 0))
+    local h = math.floor(sec / 3600)
+    local m = math.floor((sec % 3600) / 60)
+    local s = math.floor(sec % 60)
+    return string.format("%02d:%02d:%02d", h, m, s)
+end
+
+local function updateAFKVisuals()
+    local t = Themes[TH.currentTheme]
+    if afkRunning then
+        AFKStatus.Text = "ON"
+        AFKStatus.TextColor3 = t.accent
+        tween(AFKRow, 0.2, {BackgroundTransparency = 0.15})
     else
-        ThemeToggleBtn.Text = "▼  Mở danh sách giao diện"
-        local tw = tween(ThemeGridContainer, 0.3, {Size = UDim2.new(1, 0, 0, 0)}, Enum.EasingStyle.Quart)
-        tw.Completed:Connect(function() if not themeExpanded then ThemeGridContainer.Visible = false end end)
+        AFKStatus.Text = "OFF"
+        AFKStatus.TextColor3 = t.subText
+        tween(AFKRow, 0.2, {BackgroundTransparency = 0.3})
     end
 end
-ThemeToggleBtn.MouseButton1Click:Connect(function() SetThemeExpanded(not themeExpanded) end)
 
-local ThemeButtons = {}
-local function CreateThemeButton(themeKey, order)
-    local t = Themes[themeKey]
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 175, 0, 96)
-    btn.BackgroundColor3 = t.background
-    btn.Text = ""
-    btn.BorderSizePixel = 0
-    btn.AutoButtonColor = false
-    btn.LayoutOrder = order
-    btn.ZIndex = 6
-    btn.Parent = Grid
-    addCorner(btn, 10)
-    local stroke = addStroke(btn, t.elementStroke, 1.5, 0.4)
-    local preview = Instance.new("Frame")
-    preview.Size = UDim2.new(1, -16, 0, 50)
-    preview.Position = UDim2.new(0, 8, 0, 8)
-    preview.BackgroundColor3 = t.backgroundGrad
-    preview.BackgroundTransparency = t.backgroundTransparency
-    preview.BorderSizePixel = 0
-    preview.ZIndex = 7
-    preview.Parent = btn
-    addCorner(preview, 6)
-    addGradient(preview, seq({0, t.backgroundGrad}, {1, t.topbar}), 135)
-    addStroke(preview, t.elementStroke, 1, 0.5)
-    for i, color in ipairs({t.accent, t.topbar, t.text}) do
-        local dot = Instance.new("Frame")
-        dot.Size = UDim2.new(0, 8, 0, 8)
-        dot.Position = UDim2.new(0, 8 + (i - 1) * 12, 0, 8)
-        dot.BackgroundColor3 = color
-        dot.BorderSizePixel = 0
-        dot.ZIndex = 8
-        dot.Parent = preview
-        addCorner(dot, 999)
-    end
-    local stripe = Instance.new("Frame")
-    stripe.Size = UDim2.new(1, -16, 0, 3)
-    stripe.Position = UDim2.new(0, 8, 1, -11)
-    stripe.BackgroundColor3 = t.accent
-    stripe.BorderSizePixel = 0
-    stripe.ZIndex = 8
-    stripe.Parent = preview
-    addCorner(stripe, 2)
-    local nameLbl = Instance.new("TextLabel")
-    nameLbl.Size = UDim2.new(1, -16, 0, 22)
-    nameLbl.Position = UDim2.new(0, 8, 1, -28)
-    nameLbl.BackgroundTransparency = 1
-    nameLbl.Text = t.name
-    nameLbl.TextColor3 = t.text
-    nameLbl.Font = Enum.Font.GothamBold
-    nameLbl.TextSize = 11
-    nameLbl.TextXAlignment = Enum.TextXAlignment.Left
-    nameLbl.ZIndex = 8
-    nameLbl.Parent = btn
-    local check = Instance.new("TextLabel")
-    check.Size = UDim2.new(0, 20, 0, 20)
-    check.Position = UDim2.new(1, -26, 0, 12)
-    check.BackgroundColor3 = t.accent
-    check.Text = "✓"
-    check.TextColor3 = t.tabSelectedText
-    check.Font = Enum.Font.GothamBold
-    check.TextSize = 12
-    check.BorderSizePixel = 0
-    check.Visible = false
-    check.ZIndex = 9
-    check.Parent = btn
-    addCorner(check, 999)
-    local data = {key = themeKey, btn = btn, stroke = stroke, check = check, active = false}
-    table.insert(ThemeButtons, data)
-    btn.MouseEnter:Connect(function() if not data.active then tween(stroke, 0.2, {Transparency = 0, Color = Themes[TH.currentTheme].accent}) tween(btn, 0.2, {Size = UDim2.new(0, 178, 0, 99)}, Enum.EasingStyle.Back) end end)
-    btn.MouseLeave:Connect(function() if not data.active then tween(stroke, 0.2, {Transparency = 0.4, Color = Themes[TH.currentTheme].elementStroke}) tween(btn, 0.2, {Size = UDim2.new(0, 175, 0, 96)}, Enum.EasingStyle.Back) end end)
-    btn.MouseButton1Click:Connect(function() TH.ApplyTheme(themeKey) task.wait(0.15) SetThemeExpanded(false) end)
-    return data
+local function startAFK()
+    if afkRunning then return end
+    afkRunning = true
+    afkStartTime = os.time()
+    updateAFKVisuals()
 end
 
-for i, key in ipairs(TH.ThemeOrder) do CreateThemeButton(key, i) end
+local function stopAFK()
+    if not afkRunning then return end
+    afkRunning = false
+    updateAFKVisuals()
+end
+
+AFKBtn.MouseButton1Click:Connect(function()
+    if afkRunning then
+        stopAFK()
+    else
+        startAFK()
+    end
+end)
+
+afkIdledConn = Player.Idled:Connect(function()
+    if not afkRunning then return end
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end)
+    afkKickCount = afkKickCount + 1
+end)
+
+task.spawn(function()
+    while TH.MainGui and TH.MainGui.Parent do
+        local elapsed = os.time() - afkStartTime
+        AFKSub.Text = formatAFKTime(elapsed) .. "  •  Kick: " .. tostring(afkKickCount)
+        task.wait(1)
+    end
+end)
+
+updateAFKVisuals()
 
 table.insert(TH.themeRefreshers, function(t)
     MovementHeader.TextColor3 = t.accent
-    MovementDesc.TextColor3 = t.subText
     HitboxHeader.TextColor3 = t.accent
-    HitboxDesc.TextColor3 = t.subText
     ExpandHitboxRow.BackgroundColor3 = t.elementBackground
     ExpandHitboxLbl.TextColor3 = t.text
     ExpandHitboxStatus.TextColor3 = t.subText
-    ThemeHeader.TextColor3 = t.accent
-    ThemeToggleBtn.BackgroundColor3 = t.elementBackground
-    ThemeToggleBtn.TextColor3 = t.text
-    ThemeToggleStroke.Color = t.elementStroke
-    for _, d in ipairs(ThemeButtons) do
-        if d.key == TH.currentTheme then
-            d.active = true
-            d.check.Visible = true
-            d.check.BackgroundColor3 = t.accent
-            d.check.TextColor3 = t.tabSelectedText
-            tween(d.stroke, 0.25, {Color = t.accent, Transparency = 0, Thickness = 2.5})
-        else
-            d.active = false
-            d.check.Visible = false
-            tween(d.stroke, 0.25, {Color = Themes[d.key].elementStroke, Transparency = 0.4, Thickness = 1.5})
-        end
-    end
+    AFKDivider.BackgroundColor3 = t.elementStroke
+    AFKHeader.TextColor3 = t.accent
+    AFKRow.BackgroundColor3 = t.elementBackground
+    AFKTitle.TextColor3 = t.text
+    AFKSub.TextColor3 = t.subText
+    AFKStatus.TextColor3 = afkRunning and t.accent or t.subText
 end)
