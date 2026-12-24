@@ -260,28 +260,28 @@ end
 workspace.DescendantAdded:Connect(function(obj) if EspState.Cash and obj:IsA("BasePart") and obj.Name == "Cash" then createCashEsp(obj) end end)
 
 local EspToggleDefs = {
-    {key = "Outline", label = "ESP Outline", desc = "", order = 1},
-    {key = "Name", label = "ESP Tên", desc = "", order = 2},
-    {key = "Health", label = "ESP Máu", desc = "", order = 3},
-    {key = "Pvp", label = "ESP PVP", desc = "", order = 4},
-    {key = "Cash", label = "ESP Tiền", desc = "", order = 5},
+    {key = "Outline", label = "ESP Outline", order = 1},
+    {key = "Name", label = "ESP Tên", order = 2},
+    {key = "Health", label = "ESP Máu", order = 3},
+    {key = "Cash", label = "ESP Tiền", order = 4},
+    {key = "Pvp", label = "ESP PVP", order = 5},
 }
 local EspToggleRows = {}
 
 for _, def in ipairs(EspToggleDefs) do
     local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, 0, 0, 44)
+    row.Size = UDim2.new(1, 0, 0, 22)
     row.BackgroundColor3 = tEsp.elementBackground
-    row.BackgroundTransparency = 0.3
+    row.BackgroundTransparency = 0.4
     row.BorderSizePixel = 0
     row.ZIndex = 5
     row.Parent = EspPage
     setLO(row, 2 + def.order)
-    addCorner(row, 6)
+    addCorner(row, 4)
 
     local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(1, -60, 0, 18)
-    title.Position = UDim2.new(0, 10, 0, 4)
+    title.Size = UDim2.new(1, -50, 1, 0)
+    title.Position = UDim2.new(0, 10, 0, 0)
     title.BackgroundTransparency = 1
     title.Text = def.label
     title.TextColor3 = tEsp.text
@@ -291,21 +291,9 @@ for _, def in ipairs(EspToggleDefs) do
     title.ZIndex = 6
     title.Parent = row
 
-    local sub = Instance.new("TextLabel")
-    sub.Size = UDim2.new(1, -60, 0, 14)
-    sub.Position = UDim2.new(0, 10, 0, 22)
-    sub.BackgroundTransparency = 1
-    sub.Text = def.desc
-    sub.TextColor3 = tEsp.subText
-    sub.Font = Enum.Font.Gotham
-    sub.TextSize = 9
-    sub.TextXAlignment = Enum.TextXAlignment.Left
-    sub.ZIndex = 6
-    sub.Parent = row
-
     local status = Instance.new("TextLabel")
-    status.Size = UDim2.new(0, 40, 1, 0)
-    status.Position = UDim2.new(1, -50, 0, 0)
+    status.Size = UDim2.new(0, 36, 1, 0)
+    status.Position = UDim2.new(1, -42, 0, 0)
     status.BackgroundTransparency = 1
     status.Text = "OFF"
     status.TextColor3 = tEsp.subText
@@ -326,7 +314,6 @@ for _, def in ipairs(EspToggleDefs) do
     local rowData = {
         row = row,
         title = title,
-        sub = sub,
         status = status,
         btn = btn,
         state = false,
@@ -345,7 +332,7 @@ for _, def in ipairs(EspToggleDefs) do
         else
             status.Text = "OFF"
             status.TextColor3 = t.subText
-            tween(row, 0.2, {BackgroundTransparency = 0.3})
+            tween(row, 0.2, {BackgroundTransparency = 0.4})
         end
         if def.key == "Cash" then
             if state then scanCash() else clearCashEsp() end
@@ -389,7 +376,6 @@ table.insert(TH.themeRefreshers, function(t)
     for _, r in ipairs(EspToggleRows) do
         r.row.BackgroundColor3 = t.elementBackground
         r.title.TextColor3 = t.text
-        r.sub.TextColor3 = t.subText
         r.status.TextColor3 = r.state and t.accent or t.subText
     end
 end)
