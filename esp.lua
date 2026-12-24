@@ -6,6 +6,7 @@ local Player = TH.Player
 local Themes = TH.Themes
 local tween = TH.tween
 local addCorner = TH.addCorner
+local addStroke = TH.addStroke
 
 local EspPage = TH.CreatePage("Esp")
 local tEsp = Themes[TH.currentTheme]
@@ -270,14 +271,15 @@ local EspToggleRows = {}
 
 for _, def in ipairs(EspToggleDefs) do
     local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, 0, 0, 22)
+    row.Size = UDim2.new(1, 0, 0, 30)
     row.BackgroundColor3 = tEsp.elementBackground
-    row.BackgroundTransparency = 0.4
+    row.BackgroundTransparency = 0.3
     row.BorderSizePixel = 0
     row.ZIndex = 5
     row.Parent = EspPage
     setLO(row, 2 + def.order)
-    addCorner(row, 4)
+    addCorner(row, 6)
+    addStroke(row, tEsp.elementStroke, 1, 0.4)
 
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, -60, 1, 0)
