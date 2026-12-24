@@ -7,8 +7,6 @@ local Themes = TH.Themes
 local tween = TH.tween
 local addCorner = TH.addCorner
 local addStroke = TH.addStroke
-local addGradient = TH.addGradient
-local seq = TH.seq
 local CreateSlider = TH.CreateSlider
 local VirtualUser = game:GetService("VirtualUser")
 
@@ -68,13 +66,6 @@ ExpandHitboxLbl.TextXAlignment = Enum.TextXAlignment.Left
 ExpandHitboxLbl.ZIndex = 6
 ExpandHitboxLbl.Parent = ExpandHitboxRow
 
-local ExpandHitboxBtn = Instance.new("TextButton")
-ExpandHitboxBtn.Size = UDim2.new(1, 0, 1, 0)
-ExpandHitboxBtn.BackgroundTransparency = 1
-ExpandHitboxBtn.Text = ""
-ExpandHitboxBtn.ZIndex = 7
-ExpandHitboxBtn.Parent = ExpandHitboxRow
-
 local ExpandHitboxStatus = Instance.new("TextLabel")
 ExpandHitboxStatus.Size = UDim2.new(0, 40, 1, 0)
 ExpandHitboxStatus.Position = UDim2.new(1, -50, 0, 0)
@@ -86,6 +77,13 @@ ExpandHitboxStatus.TextSize = 9
 ExpandHitboxStatus.TextXAlignment = Enum.TextXAlignment.Right
 ExpandHitboxStatus.ZIndex = 6
 ExpandHitboxStatus.Parent = ExpandHitboxRow
+
+local ExpandHitboxBtn = Instance.new("TextButton")
+ExpandHitboxBtn.Size = UDim2.new(1, 0, 1, 0)
+ExpandHitboxBtn.BackgroundTransparency = 1
+ExpandHitboxBtn.Text = ""
+ExpandHitboxBtn.ZIndex = 7
+ExpandHitboxBtn.Parent = ExpandHitboxRow
 
 local expandEnabled = false
 local expandConn = nil
@@ -262,10 +260,12 @@ local function updateAFKVisuals()
         tween(AFKSwitch, 0.15, {BackgroundColor3 = t.accent})
         tween(AFKKnob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
         AFKTitle.TextColor3 = t.accent
+        tween(AFKRow, 0.2, {BackgroundTransparency = 0.15})
     else
         tween(AFKSwitch, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
         tween(AFKKnob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
         AFKTitle.TextColor3 = t.text
+        tween(AFKRow, 0.2, {BackgroundTransparency = 0.3})
     end
 end
 
