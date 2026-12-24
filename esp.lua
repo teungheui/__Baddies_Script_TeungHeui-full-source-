@@ -3,59 +3,13 @@ assert(TH and TH.MainGui, "")
 
 local Players = TH.Players
 local Player = TH.Player
-local RunService = TH.RunService
 local Themes = TH.Themes
 local tween = TH.tween
 local addCorner = TH.addCorner
-local addStroke = TH.addStroke
 
 local EspPage = TH.CreatePage("Esp")
 local tEsp = Themes[TH.currentTheme]
 local function setLO(obj, n) if obj and obj:IsA("GuiObject") then obj.LayoutOrder = n end end
-
-local BASE_GUI_W = 100
-local BASE_GUI_H = 44
-local BASE_CORNER = 10
-local BASE_STROKE = 2
-
-local espGuiSize = 100
-local espGuiAlpha = 5
-
-local function applyGuiLook(frame, w, alphaPct)
-    if not frame or not frame.Parent then return end
-    local scale = w / BASE_GUI_W
-    local a = math.clamp(alphaPct / 100, 0, 1)
-    frame.Size = UDim2.new(0, w, 0, math.floor(BASE_GUI_H * scale))
-    frame.BackgroundTransparency = a
-    for _, d in ipairs(frame:GetDescendants()) do
-        if d:IsA("UICorner") then
-            d.CornerRadius = UDim.new(0, math.floor(BASE_CORNER * scale))
-        elseif d:IsA("UIStroke") then
-            local baseT = d:GetAttribute("TH_BaseTransparency")
-            if not baseT then
-                baseT = d.Transparency
-                d:SetAttribute("TH_BaseTransparency", baseT)
-            end
-            d.Thickness = math.max(1, BASE_STROKE * scale)
-            d.Transparency = math.clamp(baseT + a * (1 - baseT), 0, 1)
-        elseif d:IsA("TextButton") or d:IsA("TextLabel") then
-            if d.TextSize and d.TextSize > 0 then
-                local base = d:GetAttribute("TH_BaseTextSize")
-                if not base then
-                    base = d.TextSize
-                    d:SetAttribute("TH_BaseTextSize", base)
-                end
-                d.TextSize = math.max(6, math.floor(base * scale))
-            end
-            local baseTT = d:GetAttribute("TH_BaseTextTransparency")
-            if not baseTT then
-                baseTT = d.TextTransparency
-                d:SetAttribute("TH_BaseTextTransparency", baseTT)
-            end
-            d.TextTransparency = math.clamp(baseTT + a * (1 - baseTT), 0, 1)
-        end
-    end
-end
 
 local EspHeader = Instance.new("TextLabel")
 EspHeader.Size = UDim2.new(1, 0, 0, 20)
@@ -305,166 +259,25 @@ local function clearCashEsp()
 end
 workspace.DescendantAdded:Connect(function(obj) if EspState.Cash and obj:IsA("BasePart") and obj.Name == "Cash" then createCashEsp(obj) end end)
 
-local espHubGui = nil
-local espHubFrame = nil
-local espHubBtn = nil
-local espHubStroke = nil
-local espGuiVisible = false
-local espEnabled = false
-local savedEspPos = UDim2.new(0.5, -50, 0.5, -22)
-
-local function SyncEspHub()
-    if not espHubBtn or not espHubFrame or not espHubStroke then return end
-    espHubBtn.Text = espEnabled and "ON" or "OFF"
-    if espEnabled then
-        tween(espHubFrame, 0.2, {BackgroundColor3 = Color3.fromRGB(30, 40, 30)})
-        tween(espHubStroke, 0.2, {Color = Color3.fromRGB(100, 255, 100), Transparency = 0.05})
-        espHubBtn.TextColor3 = Color3.fromRGB(100, 255, 100)
-    else
-        tween(espHubFrame, 0.2, {BackgroundColor3 = Color3.fromRGB(24, 24, 29)})
-        tween(espHubStroke, 0.2, {Color = Color3.fromRGB(212, 175, 55), Transparency = 0.35})
-        espHubBtn.TextColor3 = Color3.fromRGB(212, 175, 55)
-    end
-end
-
-local function CreateEspHubGui()
-    if espHubGui and espHubGui.Parent then return espHubGui end
-
-    local gui = Instance.new("ScreenGui")
-    gui.Name = "EspHub"
-    gui.ResetOnSpawn = false
-    gui.DisplayOrder = 999999
-    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.Parent = Player:WaitForChild("PlayerGui")
-
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(0, 100, 0, 44)
-    frame.Position = savedEspPos
-    frame.BackgroundColor3 = Color3.fromRGB(24, 24, 29)
-    frame.BackgroundTransparency = 0.05
-    frame.BorderSizePixel = 0
-    frame.Active = true
-    frame.Parent = gui
-    addCorner(frame, 10)
-
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(212, 175, 55)
-    stroke.Thickness = 2
-    stroke.Transparency = 0.35
-    stroke.Parent = frame
-
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 1, 0)
-    btn.BackgroundTransparency = 1
-    btn.Text = espEnabled and "ON" or "OFF"
-    btn.TextColor3 = espEnabled and Color3.fromRGB(100, 255, 100) or Color3.fromRGB(212, 175, 55)
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 16
-    btn.BorderSizePixel = 0
-    btn.AutoButtonColor = false
-    btn.Parent = frame
-
-    local dragHint = Instance.new("TextLabel")
-    dragHint.Size = UDim2.new(0, 12, 0, 12)
-    dragHint.Position = UDim2.new(1, -14, 0, 2)
-    dragHint.BackgroundTransparency = 1
-    dragHint.Text = "👁"
-    dragHint.TextColor3 = Color3.fromRGB(155, 155, 165)
-    dragHint.Font = Enum.Font.GothamBold
-    dragHint.TextSize = 9
-    dragHint.Parent = frame
-
-    local dragging, dragInput, dragStart, startPos, didMove = false, nil, nil, nil, false
-
-    btn.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragInput = input
-            dragStart = input.Position
-            startPos = frame.Position
-            didMove = false
-            dragging = true
-        end
-    end)
-
-    TH.UserInputService.InputChanged:Connect(function(input)
-        if input == dragInput and dragging then
-            local delta = input.Position - dragStart
-            if delta.Magnitude > 5 then
-                didMove = true
-                frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-                savedEspPos = frame.Position
-            end
-        end
-    end)
-
-    TH.UserInputService.InputEnded:Connect(function(input)
-        if input == dragInput then
-            local wasClick = not didMove
-            dragging = false
-            dragInput = nil
-            if wasClick then
-                espEnabled = not espEnabled
-                SyncEspHub()
-            end
-        end
-    end)
-
-    espHubGui = gui
-    espHubFrame = frame
-    espHubBtn = btn
-    espHubStroke = stroke
-    applyGuiLook(frame, espGuiSize, espGuiAlpha)
-    SyncEspHub()
-    return gui
-end
-
-local espSizeSlider = TH.CreateSlider({
-    parent = EspPage,
-    name = "Size GUI (ESP)",
-    min = 60, max = 200, default = espGuiSize, decimals = 0,
-    callback = function(v)
-        espGuiSize = v
-        if espHubFrame then
-            applyGuiLook(espHubFrame, espGuiSize, espGuiAlpha)
-        end
-    end,
-})
-espSizeSlider.frame.LayoutOrder = 7
-espSizeSlider.frame.Visible = espGuiVisible
-
-local espAlphaSlider = TH.CreateSlider({
-    parent = EspPage,
-    name = "Độ đậm GUI (ESP)",
-    min = 0, max = 100, default = espGuiAlpha, decimals = 0, suffix = "%",
-    callback = function(v)
-        espGuiAlpha = v
-        if espHubFrame then
-            applyGuiLook(espHubFrame, espGuiSize, espGuiAlpha)
-        end
-    end,
-})
-espAlphaSlider.frame.LayoutOrder = 8
-espAlphaSlider.frame.Visible = espGuiVisible
-
 local EspToggleDefs = {
-    {key = "Outline", label = "ESP Outline", order = 2},
-    {key = "Name", label = "ESP Tên", order = 3},
-    {key = "Health", label = "ESP Máu", order = 4},
-    {key = "Cash", label = "ESP Tiền", order = 5},
-    {key = "Pvp", label = "ESP PVP", order = 6},
+    {key = "Outline", label = "ESP Outline", order = 1},
+    {key = "Name", label = "ESP Tên", order = 2},
+    {key = "Health", label = "ESP Máu", order = 3},
+    {key = "Cash", label = "ESP Tiền", order = 4},
+    {key = "Pvp", label = "ESP PVP", order = 5},
 }
+local EspToggleRows = {}
 
 for _, def in ipairs(EspToggleDefs) do
     local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, 0, 0, 30)
+    row.Size = UDim2.new(1, 0, 0, 22)
     row.BackgroundColor3 = tEsp.elementBackground
-    row.BackgroundTransparency = 0.3
+    row.BackgroundTransparency = 0.4
     row.BorderSizePixel = 0
     row.ZIndex = 5
     row.Parent = EspPage
     setLO(row, 2 + def.order)
-    addCorner(row, 6)
-    addStroke(row, tEsp.elementStroke, 1, 0.4)
+    addCorner(row, 4)
 
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, -60, 1, 0)
@@ -499,8 +312,12 @@ for _, def in ipairs(EspToggleDefs) do
     addCorner(knob, 7)
 
     local state = false
+    local rowData = {row = row, lbl = lbl, switch = switch, knob = knob, state = false}
+    table.insert(EspToggleRows, rowData)
+
     switch.MouseButton1Click:Connect(function()
         state = not state
+        rowData.state = state
         EspState[def.key] = state
         local t = Themes[TH.currentTheme]
         if state then
@@ -551,4 +368,15 @@ end)
 
 table.insert(TH.themeRefreshers, function(t)
     EspHeader.TextColor3 = t.accent
+    for _, r in ipairs(EspToggleRows) do
+        r.row.BackgroundColor3 = t.elementBackground
+        r.lbl.TextColor3 = r.state and t.accent or t.text
+        if r.state then
+            r.switch.BackgroundColor3 = t.accent
+            r.knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        else
+            r.switch.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+            r.knob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+        end
+    end
 end)
