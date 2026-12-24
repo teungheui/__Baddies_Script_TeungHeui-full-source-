@@ -3,6 +3,7 @@ assert(TH and TH.MainGui, "")
 
 local Players = TH.Players
 local Player = TH.Player
+local RunService = TH.RunService
 local Themes = TH.Themes
 local tween = TH.tween
 local addCorner = TH.addCorner
@@ -179,13 +180,58 @@ AFKHeader.ZIndex = 5
 AFKHeader.Parent = CustomizePage
 AFKHeader.LayoutOrder = 10
 
+local BASE_GUI_W = 100
+local BASE_GUI_H = 44
+local BASE_CORNER = 10
+local BASE_STROKE = 2
+
+local afkGuiSize = 100
+local afkGuiAlpha = 5
+
+local function applyGuiLook(frame, w, alphaPct)
+    if not frame or not frame.Parent then return end
+    local scale = w / BASE_GUI_W
+    local a = math.clamp(alphaPct / 100, 0, 1)
+    frame.Size = UDim2.new(0, w, 0, math.floor(BASE_GUI_H * scale))
+    frame.BackgroundTransparency = a
+    for _, d in ipairs(frame:GetDescendants()) do
+        if d:IsA("UICorner") then
+            d.CornerRadius = UDim.new(0, math.floor(BASE_CORNER * scale))
+        elseif d:IsA("UIStroke") then
+            local baseT = d:GetAttribute("TH_BaseTransparency")
+            if not baseT then
+                baseT = d.Transparency
+                d:SetAttribute("TH_BaseTransparency", baseT)
+            end
+            d.Thickness = math.max(1, BASE_STROKE * scale)
+            d.Transparency = math.clamp(baseT + a * (1 - baseT), 0, 1)
+        elseif d:IsA("TextButton") or d:IsA("TextLabel") then
+            if d.TextSize and d.TextSize > 0 then
+                local base = d:GetAttribute("TH_BaseTextSize")
+                if not base then
+                    base = d.TextSize
+                    d:SetAttribute("TH_BaseTextSize", base)
+                end
+                d.TextSize = math.max(6, math.floor(base * scale))
+            end
+            local baseTT = d:GetAttribute("TH_BaseTextTransparency")
+            if not baseTT then
+                baseTT = d.TextTransparency
+                d:SetAttribute("TH_BaseTextTransparency", baseTT)
+            end
+            d.TextTransparency = math.clamp(baseTT + a * (1 - baseTT), 0, 1)
+        end
+    end
+end
+
 local afkRunning = false
 local afkStartTime = 0
+local afkAccumulated = 0
 local afkKickCount = 0
 local afkIdledConn = nil
 
 local AFKRow = Instance.new("Frame")
-AFKRow.Size = UDim2.new(1, 0, 0, 44)
+AFKRow.Size = UDim2.new(1, 0, 0, 30)
 AFKRow.BackgroundColor3 = tCustom.elementBackground
 AFKRow.BackgroundTransparency = 0.3
 AFKRow.BorderSizePixel = 0
@@ -196,8 +242,8 @@ addCorner(AFKRow, 6)
 addStroke(AFKRow, tCustom.elementStroke, 1, 0.4)
 
 local AFKTitle = Instance.new("TextLabel")
-AFKTitle.Size = UDim2.new(1, -60, 0, 18)
-AFKTitle.Position = UDim2.new(0, 10, 0, 4)
+AFKTitle.Size = UDim2.new(1, -60, 1, 0)
+AFKTitle.Position = UDim2.new(0, 10, 0, 0)
 AFKTitle.BackgroundTransparency = 1
 AFKTitle.Text = "💤  Anti-AFK"
 AFKTitle.TextColor3 = tCustom.text
@@ -207,36 +253,33 @@ AFKTitle.TextXAlignment = Enum.TextXAlignment.Left
 AFKTitle.ZIndex = 6
 AFKTitle.Parent = AFKRow
 
-local AFKSub = Instance.new("TextLabel")
-AFKSub.Size = UDim2.new(1, -60, 0, 14)
-AFKSub.Position = UDim2.new(0, 10, 0, 22)
-AFKSub.BackgroundTransparency = 1
-AFKSub.Text = "00:00:00  •  Kick: 0"
-AFKSub.TextColor3 = tCustom.subText
-AFKSub.Font = Enum.Font.Gotham
-AFKSub.TextSize = 9
-AFKSub.TextXAlignment = Enum.TextXAlignment.Left
-AFKSub.ZIndex = 6
-AFKSub.Parent = AFKRow
+local AFKSwitch = Instance.new("TextButton")
+AFKSwitch.Size = UDim2.new(0, 34, 0, 18)
+AFKSwitch.Position = UDim2.new(1, -44, 0.5, -9)
+AFKSwitch.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+AFKSwitch.Text = ""
+AFKSwitch.BorderSizePixel = 0
+AFKSwitch.AutoButtonColor = false
+AFKSwitch.ZIndex = 10
+AFKSwitch.Parent = AFKRow
+addCorner(AFKSwitch, 9)
 
-local AFKStatus = Instance.new("TextLabel")
-AFKStatus.Size = UDim2.new(0, 40, 1, 0)
-AFKStatus.Position = UDim2.new(1, -50, 0, 0)
-AFKStatus.BackgroundTransparency = 1
-AFKStatus.Text = "OFF"
-AFKStatus.TextColor3 = tCustom.subText
-AFKStatus.Font = Enum.Font.GothamBold
-AFKStatus.TextSize = 9
-AFKStatus.TextXAlignment = Enum.TextXAlignment.Right
-AFKStatus.ZIndex = 6
-AFKStatus.Parent = AFKRow
+local AFKKnob = Instance.new("Frame")
+AFKKnob.Size = UDim2.new(0, 14, 0, 14)
+AFKKnob.Position = UDim2.new(0, 2, 0.5, -7)
+AFKKnob.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+AFKKnob.BorderSizePixel = 0
+AFKKnob.ZIndex = 11
+AFKKnob.Parent = AFKSwitch
+addCorner(AFKKnob, 7)
 
-local AFKBtn = Instance.new("TextButton")
-AFKBtn.Size = UDim2.new(1, 0, 1, 0)
-AFKBtn.BackgroundTransparency = 1
-AFKBtn.Text = ""
-AFKBtn.ZIndex = 7
-AFKBtn.Parent = AFKRow
+local afkHubGui = nil
+local afkHubFrame = nil
+local afkHubBtn = nil
+local afkHubStroke = nil
+local afkGuiVisible = false
+local afkEnabled = false
+local savedAfkPos = UDim2.new(0.5, -50, 0.5, -22)
 
 local function formatAFKTime(sec)
     sec = math.max(0, math.floor(tonumber(sec) or 0))
@@ -246,38 +289,189 @@ local function formatAFKTime(sec)
     return string.format("%02d:%02d:%02d", h, m, s)
 end
 
-local function updateAFKVisuals()
+local function getAFKElapsed()
+    if afkRunning then
+        return afkAccumulated + (os.time() - afkStartTime)
+    else
+        return afkAccumulated
+    end
+end
+
+local function SyncAfkHub()
+    if not afkHubBtn or not afkHubFrame or not afkHubStroke then return end
+    afkHubBtn.Text = afkEnabled and "ON" or "OFF"
+    if afkEnabled then
+        tween(afkHubFrame, 0.2, {BackgroundColor3 = Color3.fromRGB(30, 40, 30)})
+        tween(afkHubStroke, 0.2, {Color = Color3.fromRGB(100, 255, 100), Transparency = 0.05})
+        afkHubBtn.TextColor3 = Color3.fromRGB(100, 255, 100)
+    else
+        tween(afkHubFrame, 0.2, {BackgroundColor3 = Color3.fromRGB(24, 24, 29)})
+        tween(afkHubStroke, 0.2, {Color = Color3.fromRGB(212, 175, 55), Transparency = 0.35})
+        afkHubBtn.TextColor3 = Color3.fromRGB(212, 175, 55)
+    end
+end
+
+local function CreateAfkHubGui()
+    if afkHubGui and afkHubGui.Parent then return afkHubGui end
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "AfkHub"
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 999999
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.Parent = Player:WaitForChild("PlayerGui")
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 100, 0, 44)
+    frame.Position = savedAfkPos
+    frame.BackgroundColor3 = Color3.fromRGB(24, 24, 29)
+    frame.BackgroundTransparency = 0.05
+    frame.BorderSizePixel = 0
+    frame.Active = true
+    frame.Parent = gui
+    addCorner(frame, 10)
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(212, 175, 55)
+    stroke.Thickness = 2
+    stroke.Transparency = 0.35
+    stroke.Parent = frame
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 1, 0)
+    btn.BackgroundTransparency = 1
+    btn.Text = afkEnabled and "ON" or "OFF"
+    btn.TextColor3 = afkEnabled and Color3.fromRGB(100, 255, 100) or Color3.fromRGB(212, 175, 55)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 16
+    btn.BorderSizePixel = 0
+    btn.AutoButtonColor = false
+    btn.Parent = frame
+
+    local dragHint = Instance.new("TextLabel")
+    dragHint.Size = UDim2.new(0, 12, 0, 12)
+    dragHint.Position = UDim2.new(1, -14, 0, 2)
+    dragHint.BackgroundTransparency = 1
+    dragHint.Text = "💤"
+    dragHint.TextColor3 = Color3.fromRGB(155, 155, 165)
+    dragHint.Font = Enum.Font.GothamBold
+    dragHint.TextSize = 9
+    dragHint.Parent = frame
+
+    local timeLbl = Instance.new("TextLabel")
+    timeLbl.Size = UDim2.new(1, 0, 0, 12)
+    timeLbl.Position = UDim2.new(0, 0, 1, 2)
+    timeLbl.BackgroundTransparency = 1
+    timeLbl.Text = "00:00:00  •  Kick: 0"
+    timeLbl.TextColor3 = Color3.fromRGB(155, 155, 165)
+    timeLbl.Font = Enum.Font.Gotham
+    timeLbl.TextSize = 8
+    timeLbl.Parent = frame
+
+    local dragging, dragInput, dragStart, startPos, didMove = false, nil, nil, nil, false
+
+    btn.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+            dragStart = input.Position
+            startPos = frame.Position
+            didMove = false
+            dragging = true
+        end
+    end)
+
+    TH.UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            if delta.Magnitude > 5 then
+                didMove = true
+                frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+                savedAfkPos = frame.Position
+            end
+        end
+    end)
+
+    TH.UserInputService.InputEnded:Connect(function(input)
+        if input == dragInput then
+            local wasClick = not didMove
+            dragging = false
+            dragInput = nil
+            if wasClick then
+                if afkEnabled then
+                    afkAccumulated = getAFKElapsed()
+                    afkEnabled = false
+                    afkRunning = false
+                else
+                    afkEnabled = true
+                    afkRunning = true
+                    afkStartTime = os.time()
+                end
+                SyncAfkHub()
+            end
+        end
+    end)
+
+    afkHubGui = gui
+    afkHubFrame = frame
+    afkHubBtn = btn
+    afkHubStroke = stroke
+    applyGuiLook(frame, afkGuiSize, afkGuiAlpha)
+    SyncAfkHub()
+    return gui
+end
+
+local afkSizeSlider = TH.CreateSlider({
+    parent = CustomizePage,
+    name = "Size GUI (AFK)",
+    min = 60, max = 200, default = afkGuiSize, decimals = 0,
+    callback = function(v)
+        afkGuiSize = v
+        if afkHubFrame then
+            applyGuiLook(afkHubFrame, afkGuiSize, afkGuiAlpha)
+        end
+    end,
+})
+afkSizeSlider.frame.LayoutOrder = 12
+afkSizeSlider.frame.Visible = afkGuiVisible
+
+local afkAlphaSlider = TH.CreateSlider({
+    parent = CustomizePage,
+    name = "Độ đậm GUI (AFK)",
+    min = 0, max = 100, default = afkGuiAlpha, decimals = 0, suffix = "%",
+    callback = function(v)
+        afkGuiAlpha = v
+        if afkHubFrame then
+            applyGuiLook(afkHubFrame, afkGuiSize, afkGuiAlpha)
+        end
+    end,
+})
+afkAlphaSlider.frame.LayoutOrder = 13
+afkAlphaSlider.frame.Visible = afkGuiVisible
+
+local function UpdateAFKVisuals()
     local t = Themes[TH.currentTheme]
-    if afkRunning then
-        AFKStatus.Text = "ON"
-        AFKStatus.TextColor3 = t.accent
-        tween(AFKRow, 0.2, {BackgroundTransparency = 0.15})
+    if afkEnabled then
+        tween(AFKSwitch, 0.15, {BackgroundColor3 = t.accent})
+        tween(AFKKnob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
+        AFKTitle.TextColor3 = t.accent
     else
-        AFKStatus.Text = "OFF"
-        AFKStatus.TextColor3 = t.subText
-        tween(AFKRow, 0.2, {BackgroundTransparency = 0.3})
+        tween(AFKSwitch, 0.15, {BackgroundColor3 = Color3.fromRGB(60, 60, 70)})
+        tween(AFKKnob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.fromRGB(200, 200, 200)})
+        AFKTitle.TextColor3 = t.text
     end
+    afkSizeSlider.frame.Visible = afkGuiVisible
+    afkAlphaSlider.frame.Visible = afkGuiVisible
 end
 
-local function startAFK()
-    if afkRunning then return end
-    afkRunning = true
-    afkStartTime = os.time()
-    updateAFKVisuals()
-end
-
-local function stopAFK()
-    if not afkRunning then return end
-    afkRunning = false
-    updateAFKVisuals()
-end
-
-AFKBtn.MouseButton1Click:Connect(function()
-    if afkRunning then
-        stopAFK()
+AFKSwitch.MouseButton1Click:Connect(function()
+    afkGuiVisible = not afkGuiVisible
+    if afkGuiVisible then
+        CreateAfkHubGui()
+        if afkHubGui then afkHubGui.Enabled = true end
     else
-        startAFK()
+        if afkHubGui then afkHubGui.Enabled = false end
     end
+    UpdateAFKVisuals()
 end)
 
 afkIdledConn = Player.Idled:Connect(function()
@@ -291,17 +485,26 @@ end)
 
 task.spawn(function()
     while TH.MainGui and TH.MainGui.Parent do
-        if afkRunning then
-            local elapsed = os.time() - afkStartTime
-            AFKSub.Text = formatAFKTime(elapsed) .. "  •  Kick: " .. tostring(afkKickCount)
-        else
-            AFKSub.Text = "00:00:00  •  Kick: " .. tostring(afkKickCount)
+        local elapsed = getAFKElapsed()
+        if afkHubGui and afkHubGui.Parent then
+            local timeLbl = afkHubGui:FindFirstChild("timeLbl", true)
+            if not timeLbl then
+                for _, d in ipairs(afkHubGui:GetDescendants()) do
+                    if d:IsA("TextLabel") and d.Text:find("Kick") then
+                        timeLbl = d
+                        break
+                    end
+                end
+            end
+            if timeLbl then
+                timeLbl.Text = formatAFKTime(elapsed) .. "  •  Kick: " .. tostring(afkKickCount)
+            end
         end
         task.wait(1)
     end
 end)
 
-updateAFKVisuals()
+UpdateAFKVisuals()
 
 table.insert(TH.themeRefreshers, function(t)
     MovementHeader.TextColor3 = t.accent
@@ -312,7 +515,5 @@ table.insert(TH.themeRefreshers, function(t)
     AFKDivider.BackgroundColor3 = t.elementStroke
     AFKHeader.TextColor3 = t.accent
     AFKRow.BackgroundColor3 = t.elementBackground
-    AFKTitle.TextColor3 = t.text
-    AFKSub.TextColor3 = t.subText
-    AFKStatus.TextColor3 = afkRunning and t.accent or t.subText
+    AFKTitle.TextColor3 = afkEnabled and t.accent or t.text
 end)
